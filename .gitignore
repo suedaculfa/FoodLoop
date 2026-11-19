@@ -1,0 +1,20 @@
+
+# Python
+backend/.venv/
+backend/__pycache__/
+**/__pycache__/
+*.py[cod]
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# React
+frontend/node_modules/
+frontend/dist/
+
+# IDE and operating system
+.vscode/
+.DS_Store
+Thumbs.db
