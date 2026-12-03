@@ -39,6 +39,16 @@ class ListingUpdateRequest(BaseModel):
         return _ensure_utc(value)
 
 
+class ActiveReservationSummary(BaseModel):
+    reservation_id: int
+    recipient_organization_id: int
+    reserved_portions: int
+    scheduled_pickup_at: datetime | None
+    is_confirmed: bool = False
+    confirmed_at: datetime | None = None
+    reserved_at: datetime
+
+
 class ListingResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -49,11 +59,15 @@ class ListingResponse(BaseModel):
     description: str | None
     food_category: str
     portion_count: int
+    available_portions: int = 0
+    reserved_portions: int = 0
+    completed_portions: int = 0
     pickup_location: str
     pickup_deadline: datetime
     status: str
     created_at: datetime
     updated_at: datetime
+    active_reservations: list[ActiveReservationSummary] = Field(default_factory=list)
 
 
 class PaginatedListingsResponse(BaseModel):

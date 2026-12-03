@@ -1,6 +1,6 @@
 from datetime import datetime
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, text
-from sqlalchemy.dialects.mssql import DATETIMEOFFSET, VARCHAR
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, Integer, text
+from sqlalchemy.dialects.mssql import BIT, DATETIMEOFFSET, VARCHAR
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -27,9 +27,19 @@ class Reservation(Base):
         ForeignKey("Users.user_id", ondelete="NO ACTION"),
         nullable=False,
     )
+    reserved_portions: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
+    )
+    scheduled_pickup_at: Mapped[datetime | None] = mapped_column(
+        DATETIMEOFFSET(0), nullable=True
+    )
     status: Mapped[str] = mapped_column(
         VARCHAR(20), nullable=False, server_default=text("'RESERVED'")
     )
+    is_confirmed: Mapped[bool] = mapped_column(
+        BIT, nullable=False, server_default=text("0")
+    )
+    confirmed_at: Mapped[datetime | None] = mapped_column(DATETIMEOFFSET(0), nullable=True)
     reserved_at: Mapped[datetime] = mapped_column(
         DATETIMEOFFSET(0), nullable=False, server_default=UTC_NOW_DEFAULT
     )
@@ -38,15 +48,10 @@ class Reservation(Base):
     no_show_at: Mapped[datetime | None] = mapped_column(DATETIMEOFFSET(0), nullable=True)
 
     __table_args__ = (
+        CheckConstraint("reserved_portions > 0", name="ck_reservations_portions"),
         CheckConstraint(
             "status IN ('RESERVED', 'COMPLETED', 'CANCELLED', 'NO_SHOW')",
             name="ck_reservations_status",
-        ),
-        Index(
-            "uq_reservations_active_listing",
-            "listing_id",
-            unique=True,
-            mssql_where=text("status = 'RESERVED'"),
         ),
         Index("ix_reservations_listing_id", "listing_id"),
         Index("ix_reservations_recipient_org_reserved_at", "recipient_organization_id", "reserved_at"),

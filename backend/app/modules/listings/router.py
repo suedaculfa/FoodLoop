@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -13,6 +14,7 @@ from app.modules.auth.dependencies import (
 from app.modules.auth.models import User
 from app.modules.listings.models import FoodListing
 from app.modules.listings.schemas import (
+    ActiveReservationSummary,
     ListingCreateRequest,
     ListingResponse,
     ListingUpdateRequest,
@@ -22,6 +24,118 @@ from app.modules.organizations.models import Organization
 from app.modules.reservations.models import Reservation
 
 router = APIRouter(prefix="/api/v1/listings", tags=["Listings"])
+
+NO_SHOW_GRACE_MINUTES = 15
+
+
+def release_overdue_reservations(db: Session, now_utc) -> int:
+    active_bookings = list(
+        db.scalars(
+            select(Reservation).where(Reservation.status == "RESERVED")
+        ).all()
+    )
+    if not active_bookings:
+        return 0
+
+    listing_ids = {b.listing_id for b in active_bookings}
+    listings_map = {
+        l.listing_id: l
+        for l in db.scalars(
+            select(FoodListing).where(FoodListing.listing_id.in_(listing_ids))
+        ).all()
+    }
+
+    released_count = 0
+    affected_listing_ids: set[int] = set()
+
+    for booking in active_bookings:
+        listing = listings_map.get(booking.listing_id)
+        if not listing:
+            continue
+
+        if booking.scheduled_pickup_at is not None:
+            grace_cutoff = booking.scheduled_pickup_at + timedelta(minutes=NO_SHOW_GRACE_MINUTES)
+            cutoff = min(grace_cutoff, listing.pickup_deadline)
+        else:
+            cutoff = listing.pickup_deadline
+
+        if now_utc >= cutoff:
+            booking.status = "NO_SHOW"
+            booking.no_show_at = now_utc
+            released_count += 1
+            affected_listing_ids.add(listing.listing_id)
+
+    for lid in affected_listing_ids:
+        listing = listings_map.get(lid)
+        if not listing:
+            continue
+        if listing.pickup_deadline <= now_utc:
+            if listing.status in ("OPEN", "RESERVED"):
+                listing.status = "EXPIRED"
+                listing.updated_at = now_utc
+        elif listing.status == "RESERVED":
+            listing.status = "OPEN"
+            listing.updated_at = now_utc
+
+    if released_count > 0:
+        db.commit()
+
+    return released_count
+
+
+def enrich_listings_with_stock(
+    db: Session, items: list[FoodListing], include_active_details: bool = False
+) -> list[ListingResponse]:
+    if not items:
+        return []
+
+    listing_ids = [item.listing_id for item in items]
+    reservations = list(
+        db.scalars(
+            select(Reservation).where(
+                Reservation.listing_id.in_(listing_ids),
+                Reservation.status.in_(["RESERVED", "COMPLETED"]),
+            )
+        ).all()
+    )
+
+    reserved_sum: dict[int, int] = {lid: 0 for lid in listing_ids}
+    completed_sum: dict[int, int] = {lid: 0 for lid in listing_ids}
+    active_list_map: dict[int, list[ActiveReservationSummary]] = {lid: [] for lid in listing_ids}
+
+    for r in reservations:
+        if r.status == "COMPLETED":
+            completed_sum[r.listing_id] += r.reserved_portions
+        elif r.status == "RESERVED":
+            reserved_sum[r.listing_id] += r.reserved_portions
+            if include_active_details:
+                active_list_map[r.listing_id].append(
+                    ActiveReservationSummary(
+                        reservation_id=r.reservation_id,
+                        recipient_organization_id=r.recipient_organization_id,
+                        reserved_portions=r.reserved_portions,
+                        scheduled_pickup_at=r.scheduled_pickup_at,
+                        reserved_at=r.reserved_at,
+                    )
+                )
+
+    result: list[ListingResponse] = []
+    for item in items:
+        dto = ListingResponse.model_validate(item)
+        comp = completed_sum[item.listing_id]
+        resv = reserved_sum[item.listing_id]
+        avail = max(0, item.portion_count - comp - resv)
+        dto.completed_portions = comp
+        dto.reserved_portions = resv
+        dto.available_portions = avail
+        if include_active_details:
+            active_list_map[item.listing_id].sort(
+                key=lambda x: x.scheduled_pickup_at or x.reserved_at
+            )
+            dto.active_reservations = active_list_map[item.listing_id]
+        result.append(dto)
+
+    return result
 
 
 @router.post("", response_model=ListingResponse, status_code=status.HTTP_201_CREATED)
@@ -53,7 +167,7 @@ def create_listing(
     db.add(listing)
     db.commit()
     db.refresh(listing)
-    return listing
+    return enrich_listings_with_stock(db, [listing], include_active_details=True)[0]
 
 
 @router.get("", response_model=PaginatedListingsResponse)
@@ -66,6 +180,7 @@ def list_active_listings(
     _: tuple[User, Organization] = Depends(require_approved_recipient),
 ):
     now_utc = get_db_utc_now(db)
+    release_overdue_reservations(db, now_utc)
 
     base_filters = [
         FoodListing.status == "OPEN",
@@ -86,9 +201,10 @@ def list_active_listings(
         .limit(page_size)
     )
     items = list(db.scalars(stmt).all())
+    enriched = enrich_listings_with_stock(db, items, include_active_details=False)
 
     return PaginatedListingsResponse(
-        data=items,
+        data=enriched,
         page=page,
         page_size=page_size,
         total_records=total_records,
@@ -106,6 +222,8 @@ def list_my_organization_listings(
     donor_ctx: tuple[User, Organization] = Depends(require_approved_donor),
 ):
     _, org = donor_ctx
+    now_utc = get_db_utc_now(db)
+    release_overdue_reservations(db, now_utc)
 
     base_filters = [FoodListing.donor_organization_id == org.organization_id]
     if listing_status:
@@ -121,9 +239,10 @@ def list_my_organization_listings(
         .limit(page_size)
     )
     items = list(db.scalars(stmt).all())
+    enriched = enrich_listings_with_stock(db, items, include_active_details=True)
 
     return PaginatedListingsResponse(
-        data=items,
+        data=enriched,
         page=page,
         page_size=page_size,
         total_records=total_records,
@@ -147,11 +266,11 @@ def get_listing_detail(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You can only view your own organization's listings",
             )
-        return listing
+        return enrich_listings_with_stock(db, [listing], include_active_details=True)[0]
 
     now_utc = get_db_utc_now(db)
     if listing.status == "OPEN" and listing.pickup_deadline > now_utc:
-        return listing
+        return enrich_listings_with_stock(db, [listing], include_active_details=False)[0]
 
     has_reservation = db.scalar(
         select(Reservation.reservation_id).where(
@@ -165,7 +284,7 @@ def get_listing_detail(
             detail="Listing is not available",
         )
 
-    return listing
+    return enrich_listings_with_stock(db, [listing], include_active_details=False)[0]
 
 
 @router.patch("/{listing_id}", response_model=ListingResponse)
@@ -201,6 +320,22 @@ def update_listing(
                 detail="pickup_deadline must be in the future (UTC)",
             )
 
+    if "portion_count" in update_data and update_data["portion_count"] is not None:
+        committed_portions = (
+            db.scalar(
+                select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
+                    Reservation.listing_id == listing_id,
+                    Reservation.status.in_(["RESERVED", "COMPLETED"]),
+                )
+            )
+            or 0
+        )
+        if update_data["portion_count"] < committed_portions:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"portion_count cannot be lower than already reserved/completed portions ({committed_portions})",
+            )
+
     for field, value in update_data.items():
         if isinstance(value, str):
             value = value.strip()
@@ -209,7 +344,7 @@ def update_listing(
     listing.updated_at = now_utc
     db.commit()
     db.refresh(listing)
-    return listing
+    return enrich_listings_with_stock(db, [listing], include_active_details=True)[0]
 
 
 @router.delete("/{listing_id}", response_model=ListingResponse)
@@ -240,4 +375,4 @@ def cancel_listing(
     listing.updated_at = now_utc
     db.commit()
     db.refresh(listing)
-    return listing
+    return enrich_listings_with_stock(db, [listing], include_active_details=True)[0]

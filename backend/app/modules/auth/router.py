@@ -24,12 +24,28 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
             detail="Email is already registered",
         )
 
+    org_name = (
+        payload.organization_name.strip()
+        if payload.organization_name and payload.organization_name.strip()
+        else payload.full_name.strip()
+    )
+    contact_mail = (
+        payload.contact_email.strip().lower()
+        if payload.contact_email
+        else normalized_email
+    )
+    org_address = (
+        payload.address.strip()
+        if payload.address and payload.address.strip()
+        else None
+    )
+
     organization = Organization(
-        name=payload.organization_name.strip(),
+        name=org_name,
         organization_type=payload.organization_type,
         verification_status="PENDING",
-        address=payload.address.strip() if payload.address else None,
-        contact_email=payload.contact_email.strip().lower(),
+        address=org_address,
+        contact_email=contact_mail,
     )
     db.add(organization)
     db.flush()
