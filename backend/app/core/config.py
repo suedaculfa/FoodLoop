@@ -8,7 +8,11 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 30
     cookie_secure: bool = False
 
+    google_api_key: str | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    
 
 
 settings = Settings()

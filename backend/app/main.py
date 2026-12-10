@@ -13,6 +13,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.listings.router import router as listings_router
 from app.modules.reservations.router import router as reservations_router
 from app.modules.listings.router import release_overdue_reservations
+from app.modules.ai.router import router as ai_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -46,7 +47,7 @@ app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(listings_router)
 app.include_router(reservations_router)
-
+app.include_router(ai_router)
 
 @app.get("/health/live", tags=["Health"])
 def health_live():
