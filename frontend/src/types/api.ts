@@ -49,3 +49,27 @@ export interface PaginatedResponse<T> {
   page_size: number;
   total_records: number;
 }
+
+export interface UserProfile {
+  user_id: number;
+  full_name: string;
+  email: string;
+  role: "DONOR" | "RECIPIENT" | "ADMIN";
+  is_active: boolean;
+  organization_id: number | null;
+  organization_name: string | null;
+  organization_type: "DONOR" | "RECIPIENT" | null;
+  verification_status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED" | null;
+}
+
+export interface OrganizationItem {
+  organization_id: number;
+  name: string;
+  organization_type: "DONOR" | "RECIPIENT";
+  verification_status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
+  address: string | null;
+  contact_email: string;
+  reviewed_by_user_id: number | null;
+  reviewed_at: string | null;
+  created_at: string;
+}

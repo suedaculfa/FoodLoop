@@ -28,6 +28,17 @@ router = APIRouter(prefix="/api/v1/listings", tags=["Listings"])
 NO_SHOW_GRACE_MINUTES = 15
 
 
+def lock_listing(db: Session, listing_id: int) -> FoodListing | None:
+    """Ilan satirini commit/rollback olana kadar kilitler (SQL Server)."""
+    stmt = (
+        select(FoodListing)
+        .where(FoodListing.listing_id == listing_id)
+        .with_hint(FoodListing, "WITH (UPDLOCK, ROWLOCK)", "mssql")
+        .execution_options(populate_existing=True)
+    )
+    return db.scalar(stmt)
+
+
 def release_overdue_reservations(db: Session, now_utc) -> int:
     active_bookings = list(
         db.scalars(
@@ -54,8 +65,7 @@ def release_overdue_reservations(db: Session, now_utc) -> int:
             continue
 
         if booking.scheduled_pickup_at is not None:
-            grace_cutoff = booking.scheduled_pickup_at + timedelta(minutes=NO_SHOW_GRACE_MINUTES)
-            cutoff = min(grace_cutoff, listing.pickup_deadline)
+            cutoff = booking.scheduled_pickup_at + timedelta(minutes=NO_SHOW_GRACE_MINUTES)
         else:
             cutoff = listing.pickup_deadline
 
@@ -295,7 +305,7 @@ def update_listing(
     donor_ctx: tuple[User, Organization] = Depends(require_approved_donor),
 ):
     _, org = donor_ctx
-    listing = db.get(FoodListing, listing_id)
+    listing = lock_listing(db, listing_id)
     if not listing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
 
@@ -354,7 +364,7 @@ def cancel_listing(
     donor_ctx: tuple[User, Organization] = Depends(require_approved_donor),
 ):
     _, org = donor_ctx
-    listing = db.get(FoodListing, listing_id)
+    listing = lock_listing(db, listing_id)
     if not listing:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
 

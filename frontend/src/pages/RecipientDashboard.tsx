@@ -9,6 +9,7 @@ import type {
 import { FOOD_TYPES } from "../utils/categories";
 import { formatEuropeanDateTime } from "../utils/dateFormat";
 import { FALLBACK_FOOD_IMAGE, resolveFoodImage } from "../utils/foodImages";
+import { DisputeButton, PenaltyBanner } from "../components/Disputes";
 
 function sanitizePortionInput(rawValue: string): string {
   return rawValue.replace(/^0+(?=\d)/, "");
@@ -295,6 +296,7 @@ export function RecipientDashboard() {
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Recipient Dashboard</h2>
       {error && <div className="alert-error">{error}</div>}
+      <PenaltyBanner refresh={reservations} />
 
       <div
         style={{
@@ -430,6 +432,11 @@ export function RecipientDashboard() {
                           )
                         }
                       />
+                      {Number(reservePortionsInput) > item.available_portions && (
+                        <div className="alert-error" role="alert">
+                          Only {item.available_portions} portion(s) left.
+                        </div>
+                      )}
                     </div>
                     <div className="field">
                       <label>Pickup Time (24h HH:mm)</label>
@@ -452,7 +459,9 @@ export function RecipientDashboard() {
                       <button
                         type="button"
                         className="btn btn-outline"
-                        disabled={reserving}
+                        disabled={
+                          reserving || Number(reservePortionsInput) > item.available_portions
+                        }
                         onClick={() => setReserveFormListingId(null)}
                       >
                         Cancel
@@ -573,7 +582,8 @@ export function RecipientDashboard() {
                           : "Awaiting donor confirmation"
                         : `Reserved: ${formatEuropeanDateTime(r.reserved_at)}`}
                     </div>
-
+                    
+                    <DisputeButton r={r} onDone={loadData} />
                     {r.status === "RESERVED" && (
                       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
                         <button

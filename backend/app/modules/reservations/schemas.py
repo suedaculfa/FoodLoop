@@ -32,6 +32,10 @@ class ReservationUpdateRequest(BaseModel):
         return _ensure_utc(value)
 
 
+class DisputeResolveRequest(BaseModel):
+    received: bool
+
+
 class ReservationResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -48,6 +52,8 @@ class ReservationResponse(BaseModel):
     completed_at: datetime | None
     cancelled_at: datetime | None
     no_show_at: datetime | None
+    dispute_status: str | None = None
+    disputed_at: datetime | None = None
 
 
 class PaginatedReservationsResponse(BaseModel):
