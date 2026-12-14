@@ -47,7 +47,14 @@ class Reservation(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DATETIMEOFFSET(0), nullable=True)
     no_show_at: Mapped[datetime | None] = mapped_column(DATETIMEOFFSET(0), nullable=True)
 
+    dispute_status: Mapped[str | None] = mapped_column(VARCHAR(20), nullable=True)
+    disputed_at: Mapped[datetime | None] = mapped_column(DATETIMEOFFSET(0), nullable=True)
+
     __table_args__ = (
+        CheckConstraint(
+            "dispute_status IN ('PENDING', 'ACCEPTED', 'REJECTED')",
+            name="ck_reservations_dispute_status",
+        ),
         CheckConstraint("reserved_portions > 0", name="ck_reservations_portions"),
         CheckConstraint(
             "status IN ('RESERVED', 'COMPLETED', 'CANCELLED', 'NO_SHOW')",

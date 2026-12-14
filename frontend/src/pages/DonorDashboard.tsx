@@ -9,6 +9,7 @@ import type {
 } from "../types/api";
 import { FOOD_TYPES } from "../utils/categories";
 import { formatEuropeanDateTime } from "../utils/dateFormat";
+import { DonorDisputes } from "../components/Disputes";
 
 function formatIsoToEuropeanDateTime(isoString: string): string {
   const date = new Date(isoString);
@@ -303,6 +304,7 @@ export function DonorDashboard() {
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Donor Dashboard</h2>
       {error && <div className="alert-error">{error}</div>}
+      <DonorDisputes refresh={listings} onDone={loadListings} />
       {feedback && (
         <div
           style={{

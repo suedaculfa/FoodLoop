@@ -4,6 +4,10 @@ backend/.venv/
 backend/__pycache__/
 **/__pycache__/
 *.py[cod]
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
 
 # Environment variables
 .env
@@ -18,3 +22,5 @@ frontend/dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+.copilot-tracking/

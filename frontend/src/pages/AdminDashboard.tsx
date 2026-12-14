@@ -299,8 +299,7 @@ export function AdminDashboard() {
                   </button>
                 )}
 
-                {(org.verification_status === "SUSPENDED" ||
-                  org.verification_status === "REJECTED") && (
+                {org.verification_status === "SUSPENDED" && (
                   <button
                     type="button"
                     className="btn"
