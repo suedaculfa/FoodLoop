@@ -1,0 +1,78 @@
+---
+title: FoodLoop Requirements Traceability
+description: Draft mapping from FoodLoop requirements to source evidence and planned, not-yet-implemented verification
+ms.date: 2026-12-14
+---
+
+## Document control
+
+> **Status: DRAFT. Decision approvals are recorded; tests and implementation evidence remain outstanding.**
+
+This matrix maps requirements to current code and verification work. The
+repository has no tracked automated tests in `test/`, no `pytest` dependency,
+and no frontend test script. Every `T-*` identifier below is a proposed test
+case reference, not an existing test or a completed result. See the
+[functional requirements](./functional-requirements.md), [non-functional
+requirements](./non-functional-requirements.md), and
+[backlog](./backlog.md).
+
+## Functional requirement traceability
+
+| Requirement IDs | Primary code evidence | Verification reference | Current test evidence |
+|---|---|---|---|
+| FR-AUTH-01 to FR-AUTH-05 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/organizations/models.py` | T-AUTH-01 registration validation and atomic record creation | None found |
+| FR-AUTH-06 to FR-AUTH-12 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-AUTH-02 login/cookie; T-AUTH-03 roles, active user, and organization approval | None found |
+| FR-AUTH-13 to FR-AUTH-18 | `../frontend/src/App.tsx`; `../frontend/src/context/AuthContext.tsx`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/auth/router.py` | T-AUTH-04 role routing; T-AUTH-05 registration defaults and validation | None found |
+| FR-DON-01 to FR-DON-05 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-01 create/update/cancel ownership and state; T-DON-02 committed-stock edit boundaries | None found |
+| FR-DON-06 to FR-DON-07 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-03 listing ownership, filters, and pagination | None found |
+| FR-DON-08 to FR-DON-11 | `../backend/app/modules/reservations/router.py`; `../frontend/src/pages/DonorDashboard.tsx`; `../frontend/src/components/Disputes.tsx` | T-DON-04 owning-Donor confirmation/completion; T-DON-05 approved dispute lifecycle; BL-CORE-03 | None found |
+| FR-DON-12 to FR-DON-15 | `../backend/app/modules/listings/schemas.py` | T-DON-06 input bounds, timezone, and future-deadline validation | None found |
+| FR-REC-01 to FR-REC-06 | `../backend/app/modules/listings/router.py`; `../frontend/src/pages/RecipientDashboard.tsx` | T-REC-01 browse/detail/filter consistency; T-REC-02 stock enrichment; partial-reservation allocation and cancellation edge cases; BL-CORE-01 | None found |
+| FR-REC-07 to FR-REC-10 | `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/schemas.py` | T-REC-03 eligibility, partial portions, concurrency, ownership, and pickup-time validation; BL-TEST-02 | None found |
+| FR-REC-11 to FR-REC-15 | `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/penalties.py`; `../frontend/src/components/Disputes.tsx` | T-REC-04 reservation filtering/edit/cancel; T-REC-05 approved block and dispute boundaries; BL-TEST-02 | None found |
+| FR-ADMIN-01 to FR-ADMIN-10 | `../backend/app/modules/admin/router.py`; `../backend/app/modules/admin/schemas.py`; `../frontend/src/pages/AdminDashboard.tsx` | T-ADMIN-01 review/suspension/user-status transitions | None found |
+| FR-ADMIN-11 | No implementation found | T-ADMIN-02 sum of completed reservation portions and Admin authorization; BL-ADMIN-01 | None found |
+| FR-ADMIN-12 | `../backend/app/main.py`; `../backend/app/core/scheduler.py`; `../frontend/src/pages/AdminDashboard.tsx` | T-ADMIN-03 manual sweep authentication, outcomes, and counts | None found |
+| FR-SYS-01 to FR-SYS-02 | `../backend/app/core/scheduler.py`; `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py` | T-SYS-01 deadline boundary and API enforcement; verify worker behavior with min 0/max 1 under BL-DEV-DEPLOY-01 | None found |
+| FR-SYS-03 to FR-SYS-04 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/models.py` | T-SYS-02 scheduled pickup plus 15-minute no-show boundary; T-SYS-03 status matrix with terminal `CANCELLED`; BL-CORE-01 and BL-CORE-02 | None found |
+| FR-SYS-05 to FR-SYS-07 | `../backend/app/core/scheduler.py`; `../backend/app/modules/reservations/penalties.py`; `../backend/app/modules/reservations/router.py` | T-SYS-04 one-replica dev worker and scale-to-zero behavior; T-SYS-05 concurrent partial reservations; T-SYS-06 approved penalty/dispute effects; BL-TEST-02 | None found |
+| FR-SYS-08 to FR-SYS-09 | `../backend/app/main.py` | T-SYS-07 liveness and database readiness: 200 reachable, 503 unavailable; BL-OPS-01 | Liveness exists; readiness not implemented |
+
+## AI requirement traceability
+
+| Requirement IDs | Primary code evidence | Verification reference | Current test evidence |
+|---|---|---|---|
+| FR-AI-REC-01 to FR-AI-REC-04 | `../backend/app/modules/ai/router.py`; `../backend/app/modules/ai/services/recommendation_service.py`; `../backend/app/modules/ai/services/listing_match_service.py`; `../backend/app/modules/ai/services/ranking_service.py` | T-AI-REC-01 interpretation; T-AI-REC-02 candidate eligibility and ID integrity; T-AI-REC-03 language behavior; BL-AI-01 | Backend partial implementation; UI and tests absent |
+| FR-AI-REC-05 to FR-AI-REC-08 | No matching user-facing feature found | T-AI-REC-04 Donor-evidence-only output, no allergen inference, no-results state, standard reservation path, and outage fallback; BL-AI-01 | None found |
+| FR-AI-REC-09 to FR-AI-REC-10 | `../backend/app/modules/ai/services/ranking_service.py`; `../backend/app/modules/ai/services/gemini_service.py` | T-AI-REC-05 user notice, outbound-data inspection, no prompt logging, provider-retention verification; BL-AI-01 | Notice and release-gate evidence absent; AI publication blocked |
+| FR-AI-DON-01 to FR-AI-DON-09 | `../backend/app/modules/ai/schemas.py` contains draft schemas; no draft endpoint or service found | Deferred under DR-15 and DR-17; no current implementation test task | Deferred; no feature implementation |
+
+## Non-functional requirement traceability
+
+| Requirement IDs | Primary code or planned resource | Verification reference | Current evidence |
+|---|---|---|---|
+| NFR-SEC-01 to NFR-SEC-02 | `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-NFR-SEC-01 auth matrix; T-NFR-SEC-02 password persistence and verification | Source present; tests absent |
+| NFR-SEC-03 to NFR-SEC-05 | `../backend/app/modules/auth/router.py`; `../backend/app/main.py`; `../backend/app/core/config.py`; `../docker-compose.yml`; `../backend/seed_admin.py` | T-NFR-SEC-03 production rate-limit behavior; T-NFR-SEC-04 dev Origin/Secure-cookie and production CSRF checks; T-NFR-SEC-05 external Admin secret and origin review; BL-SEC-01 to BL-SEC-03 | Required protections/configuration not fully present; production gates remain mandatory |
+| NFR-PRIV-01 | `../backend/app/modules/ai/router.py`; `../backend/app/modules/ai/services/recommendation_service.py`; deployment log configuration | T-NFR-PRIV-01 notice visibility, provider-retention verification, and prompt-log inspection; BL-AI-01 | No notice or provider verification evidence; AI publication remains blocked |
+| NFR-PERF-01 | API and database deployment under test | T-NFR-PERF-01 load test: 100 concurrent virtual users, P95 at or below 2 seconds | No load-test code or result found |
+| NFR-AVL-01 | Azure deployment and monitoring | T-NFR-AVL-01 full-month availability evidence | No deployment or measurement found |
+| NFR-DATA-01 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/alembic/versions/` | T-NFR-DATA-01 partial-allocation, terminal-state, active-reservation cancellation, no-show, and dispute tests; BL-TEST-02 and BL-CORE-01 | Source present; approved edge cases not yet tested |
+| NFR-TIME-01 | `../backend/app/core/database.py`; listing/reservation schemas; frontend date utilities | T-NFR-TIME-01 UTC serialization and boundary tests | Source checks present; tests absent |
+| NFR-OBS-01 to NFR-OBS-02 | `../backend/app/main.py`; Azure Container Apps and Azure SQL development diagnostics | T-NFR-OBS-01 secret/prompt redaction and health tests; T-NFR-OBS-02 lifecycle and readiness checks; BL-OPS-01 and BL-OBS-01 | Liveness exists; readiness, prompt-log verification, and diagnostics remain outstanding |
+| NFR-REC-01 | Azure SQL free offer under Azure for Students | T-NFR-REC-01 verify offer eligibility/limits for dev; production restore exercise with approved RPO/RTO; BL-DEV-DEPLOY-01 | No resource or recovery evidence found |
+| NFR-API-01 | Current routers and FastAPI schema | T-NFR-API-01 current OpenAPI route/error contract tests; BL-API-01 | No contract tests found |
+| NFR-DEP-01 | Combined Docker image, GHCR, Azure Container Apps, Azure SQL | T-NFR-DEP-01 migration failure gate and post-deploy health validation; BL-DOCKER-01 and BL-DEV-DEPLOY-01 | No image or deployment pipeline found |
+| NFR-TEST-01 | Test suites and evidence storage | T-NFR-TEST-01 audit that every approved requirement has retained verification | No test suite found |
+
+## Test evidence rules
+
+* A code path is implementation evidence, not a passing test.
+* Test IDs in this matrix are planning identifiers only. They must be linked to
+  actual test files and execution results before a requirement can be marked
+  verified.
+* Tests for approved behavior must encode the decision-register outcome.
+  Future changes to an approved decision require human review before test
+  expectations are changed.
+* The expected concurrency test uses separate database sessions and asserts
+  that successful allocations never exceed the listing's available portions.
+* CI must retain test, build, migration, and deployment validation results.
