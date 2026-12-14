@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend tests (SQL Server)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TEST_DATABASE_USER: sa
+      TEST_DATABASE_HOST: 127.0.0.1
+      TEST_DATABASE_PORT: "1433"
+      TEST_DATABASE_DRIVER: ODBC Driver 18 for SQL Server
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Start SQL Server with a temporary password
+        shell: bash
+        run: |
+          password="$(python -c 'import secrets,string; groups=(string.ascii_uppercase,string.ascii_lowercase,string.digits,"!@#$%^&*_-"); alphabet="".join(groups); print("".join(secrets.choice(group) for group in groups) + "".join(secrets.choice(alphabet) for _ in range(32)))')"
+          echo "::add-mask::$password"
+          echo "TEST_DATABASE_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker run --detach \
+            --name foodloop-test-sqlserver \
+            --env ACCEPT_EULA=Y \
+            --env MSSQL_SA_PASSWORD="$password" \
+            --env MSSQL_PID=Developer \
+            --publish 1433:1433 \
+            mcr.microsoft.com/mssql/server:2022-latest
+
+      - name: Install backend test dependencies
+        working-directory: backend
+        run: python -m pip install -r requirements-test.txt
+
+      - name: Run backend integration tests
+        working-directory: backend
+        run: python -m pytest -q tests
+
+  frontend-checks:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
