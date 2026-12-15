@@ -73,6 +73,9 @@ not define production lifecycle scheduling.
 * Never commit passwords, tokens, connection strings, or other secrets.
 * Supply the development Admin password as a strong, unique deployment
   secret. Do not copy its value into this document, the backlog, or logs.
+  Run `python seed_admin.py` in the application image with `ADMIN_PASSWORD`
+  injected through the runtime environment. The seeder requires at least 16
+  characters and does not print the password.
 * Serve React and API from one HTTPS origin in development.
 * Set the authentication cookie `Secure` and validate request Origin.
 * Implement login throttling and CSRF-token validation before production.

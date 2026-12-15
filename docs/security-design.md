@@ -38,7 +38,7 @@ Evidence: [security.py](../backend/app/core/security.py),
 | Public login | Credential guessing and account enumeration | DR-10 requires five failed attempts per account/IP in 15 minutes before production; implementation technology is not selected and Redis is excluded from development |
 | API to database | Cross-organization access, over-allocation, inconsistent transitions | Per-request authorization and ownership checks exist; concurrency and status behavior need tests |
 | API to Gemini | Free-text recipient query can contain personal data; listing text can contain untrusted content | Show the user notice, do not log prompts, verify provider retention before release, use only Donor-written facts, constrain candidate IDs, and keep AI output untrusted under DR-09 and DR-14 |
-| Deployment configuration | Secrets or development credentials reused in production | Inject strong unique development Admin secret outside source control; no secret values in documents, source, images, or logs |
+| Deployment configuration | Secrets or development credentials reused in production | Inject the strong unique development Admin password through `ADMIN_PASSWORD`; the seed script refuses missing or short values and never prints it |
 
 ## Target security requirements
 
@@ -57,9 +57,10 @@ approved development and production boundaries are:
   retains the TDD threshold of five failed attempts per account and source IP
   in 15 minutes; the production counter technology is not selected. Redis is
   excluded from the approved development topology.
-* Do not commit any secret. The development Admin password must be a strong,
-  unique secret supplied outside the repository. No password or secret value
-  is recorded in this design.
+* Do not commit any secret. Supply the strong, unique development Admin
+  password through the `ADMIN_PASSWORD` runtime secret. The seed script
+  rejects missing values and passwords shorter than 16 characters, and never
+  prints the password. The Docker image contains the seeder but no password.
 * Redact passwords, tokens, cookies, CSRF values, and sensitive request data
   from logs.
 * The development one-origin topology does not require cross-origin CORS.
