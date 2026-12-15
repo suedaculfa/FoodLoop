@@ -62,18 +62,18 @@ dependent implementation tasks below remain open.
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; `python -m pytest -q tests`: 6 passed against SQL Server | - |
+| BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; latest suite including Docker SPA tests: 8 passed against SQL Server | `cc8058c`; PR #1; merged as `696120c` |
 | BL-TEST-02 | P0 | Not started | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | - |
 | BL-TEST-03 | P1 | Not started | QA agent; Frontend agent | Approved documentation baseline | Approve frontend test approach and cover role navigation, filters, pagination, reservation states, and user-visible errors | - |
 | BL-DB-01 | P1 | Not started | QA agent; Backend agent | BL-TEST-01 | Verify migration upgrade from an empty database and a supported existing revision; record recovery expectations | - |
-| BL-CI-01 | P0 | Done | Platform/DevOps agent; QA agent; Backend agent; Frontend agent | BL-TEST-01 | Added GitHub Actions backend-test and frontend lint/build jobs with no deployment; YAML parsed; local checks: backend 6 passed, frontend lint exit 0 with 7 warnings, build succeeded. GitHub-hosted execution has not yet been triggered | - |
+| BL-CI-01 | P0 | Done | Platform/DevOps agent; QA agent; Backend agent; Frontend agent | BL-TEST-01 | Added GitHub Actions backend-test and frontend lint/build jobs with no deployment; user confirmed GitHub Actions passed after ODBC Driver 18 installation | `ea846c9`; PR #1; merged as `696120c` |
 | BL-API-01 | P0 | Not started | Architecture agent; Backend agent; QA agent | BL-TEST-01, BL-CI-01 | Capture OpenAPI for the approved current routes; test authorization, methods, schemas, status codes, and existing FastAPI error behavior | - |
 
 ## M2: Combined Docker image
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-DOCKER-01 | P1 | Not started | Backend agent; Frontend agent; Platform/DevOps agent | BL-TEST-01, BL-CI-01 | Build one image containing FastAPI and the React production build; FastAPI serves the client and API from one origin; secrets are externalized | - |
+| BL-DOCKER-01 | P1 | Done | Backend agent; Frontend agent; Platform/DevOps agent | BL-TEST-01, BL-CI-01 | Built and ran the combined image with SQL Server; all four migrations applied; `/health/live`, SPA refresh, and authenticated `/users/me` returned 200; registration returned 201, login 200, unknown API 404; 8 backend tests passed; image excludes environment files and runtime secrets | - |
 
 ## M3: Development deployment
 

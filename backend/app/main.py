@@ -1,8 +1,10 @@
 import asyncio
 from contextlib import asynccontextmanager
-from fastapi.middleware.cors import CORSMiddleware
+from pathlib import Path
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -14,6 +16,9 @@ from app.modules.listings.router import router as listings_router
 from app.modules.reservations.router import router as reservations_router
 from app.modules.listings.router import release_overdue_reservations
 from app.modules.ai.router import router as ai_router
+
+FRONTEND_DIST_DIR = Path(__file__).resolve().parents[1] / "public"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -60,3 +65,34 @@ def trigger_manual_sweep(
     _admin=Depends(require_admin),
 ):
     return run_lifecycle_sweep(db)
+
+
+def _serve_frontend(path: str) -> FileResponse:
+    if path == "api" or path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    frontend_root = FRONTEND_DIST_DIR.resolve()
+    requested_file = (frontend_root / path).resolve()
+    try:
+        requested_file.relative_to(frontend_root)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Not Found")
+
+    if requested_file.is_file():
+        return FileResponse(requested_file)
+
+    index_file = frontend_root / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
+
+    raise HTTPException(status_code=404, detail="Frontend build not found")
+
+
+@app.get("/", include_in_schema=False)
+def serve_frontend_root():
+    return _serve_frontend("index.html")
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def serve_frontend_path(path: str):
+    return _serve_frontend(path)
