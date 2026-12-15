@@ -1,6 +1,7 @@
 from sqlalchemy.exc import OperationalError
 from starlette.testclient import TestClient
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.main import app
 
@@ -10,6 +11,16 @@ def test_liveness_health_endpoint(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+    assert response.headers["access-control-allow-origin"] == settings.app_origin
+
+
+def test_health_endpoint_rejects_untrusted_origin(client: TestClient) -> None:
+    response = client.get(
+        "/health/live",
+        headers={"Origin": "https://untrusted.example"},
+    )
+
+    assert response.status_code == 403
 
 
 def test_readiness_returns_ok_when_database_is_reachable(

@@ -25,7 +25,9 @@ The frontend API client uses a relative API path by default, with an optional
 `/health` to the backend at `http://127.0.0.1:8000` by default; configure
 `FOODLOOP_API_PROXY_TARGET` to use another local backend address. Backend
 database and JWT settings are injected at runtime; `.dockerignore` excludes
-environment files from the build context.
+environment files from the build context. Set `APP_ORIGIN` to the exact
+frontend origin for both local development and deployment; `COOKIE_SECURE`
+defaults to `true`.
 
 ## Approved development target
 

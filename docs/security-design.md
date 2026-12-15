@@ -16,10 +16,13 @@ ms.date: 2026-12-14
 * JWT is placed in an HttpOnly cookie with `SameSite=Lax`.
 * Protected requests load the current user from the database, reject inactive
   users, and enforce role and organization approval in dependencies.
-* CORS currently allows two localhost origins with credentials.
-* The default cookie `Secure` setting is false.
-* No login rate limit, CSRF token validation, Origin validation, or production
-  secret-provider integration was found.
+* CORS allows the single application origin configured through `APP_ORIGIN`.
+* State-changing requests require an exact matching Origin; requests carrying
+  any other Origin are rejected.
+* The authentication cookie defaults to `Secure` and remains `HttpOnly` with
+  `SameSite=Lax`.
+* No login rate limit, CSRF token validation, or production secret-provider
+  integration was found.
 
 Evidence: [security.py](../backend/app/core/security.py),
 [auth/router.py](../backend/app/modules/auth/router.py),
@@ -46,8 +49,10 @@ approved development and production boundaries are:
 * Authentication, role authorization, active-user checks, and organization
   approval on protected operations.
 * Development is served from one origin. Set the session cookie `Secure` and
-  validate the request Origin. The approved Container Apps ingress must use
-  HTTPS.
+  validate the request Origin against the required `APP_ORIGIN` environment
+  setting. For local Vite development, configure that setting to the Vite
+  origin and use the Vite `/api` proxy. The approved Container Apps ingress
+  must use HTTPS.
 * A CSRF token and login throttling are mandatory before production. DR-10
   retains the TDD threshold of five failed attempts per account and source IP
   in 15 minutes; the production counter technology is not selected. Redis is

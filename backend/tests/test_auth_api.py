@@ -51,6 +51,7 @@ def test_login_sets_cookie_and_allows_current_user_read(client: TestClient) -> N
     assert response.status_code == 200, response.text
     assert response.json()["role"] == "RECIPIENT"
     assert "httponly" in response.headers["set-cookie"].lower()
+    assert "secure" in response.headers["set-cookie"].lower()
     assert client.cookies.get("access_token")
 
     current_user = client.get("/api/v1/users/me")
@@ -67,6 +68,30 @@ def test_login_rejects_incorrect_password(client: TestClient) -> None:
     )
 
     assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "origin",
+    ["https://untrusted.example", ""],
+    ids=["untrusted-origin", "missing-origin"],
+)
+def test_registration_rejects_untrusted_or_missing_origin(
+    client: TestClient,
+    origin: str,
+) -> None:
+    response = client.post(
+        "/api/v1/auth/register",
+        headers={"Origin": origin},
+        json={
+            "organization_type": "RECIPIENT",
+            "full_name": "Rejected User",
+            "email": f"rejected-{uuid4().hex}@example.com",
+            "password": "FoodLoop-test-password-2026!",
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Untrusted request origin"
 
 
 @pytest.mark.parametrize("cookie_value", [None, "invalid-token"])

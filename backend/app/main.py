@@ -8,8 +8,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from starlette.middleware.base import RequestResponseEndpoint
+from starlette.requests import Request
+from starlette.responses import Response
 
 from app.core.database import get_db
+from app.core.config import settings
 from app.core.scheduler import periodic_lifecycle_worker, run_lifecycle_sweep
 from app.modules.admin.router import router as admin_router
 from app.modules.auth.dependencies import require_admin
@@ -41,14 +45,29 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=[settings.app_origin],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def validate_request_origin(
+    request: Request,
+    call_next: RequestResponseEndpoint,
+) -> Response:
+    origin = request.headers.get("origin")
+    state_changing_method = request.method in {"POST", "PUT", "PATCH", "DELETE"}
+    if origin != settings.app_origin and (
+        origin is not None or state_changing_method
+    ):
+        return JSONResponse(
+            status_code=403,
+            content={"detail": "Untrusted request origin"},
+        )
+    return await call_next(request)
+
 
 app.include_router(auth_router)
 app.include_router(admin_router)
