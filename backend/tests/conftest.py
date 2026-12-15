@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from starlette.testclient import TestClient
 
 TEST_DATABASE_NAME = "FoodLoopTest"
+os.environ.setdefault("APP_ORIGIN", "http://localhost:5173")
+os.environ["COOKIE_SECURE"] = "true"
 
 
 def _test_database_url() -> URL:
@@ -111,6 +113,7 @@ def database_engine() -> Iterator[Engine]:
 
 @pytest.fixture
 def client(database_engine: Engine) -> Iterator[TestClient]:
+    from app.core.config import settings
     from app.core.database import get_db
     from app.main import app
 
@@ -126,7 +129,11 @@ def client(database_engine: Engine) -> Iterator[TestClient]:
 
     app.dependency_overrides[get_db] = override_get_db
     try:
-        with TestClient(app) as test_client:
+        with TestClient(
+            app,
+            base_url="https://testserver",
+            headers={"Origin": settings.app_origin},
+        ) as test_client:
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)

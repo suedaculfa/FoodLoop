@@ -43,7 +43,7 @@ as evidence to verify, not as approval or test results.
 | Authentication | Argon2 password hashing and JWT access token in an HttpOnly cookie |
 | AI | Google Gemini client for recipient request interpretation and listing ranking |
 | Local infrastructure | Docker Compose starts SQL Server; a multi-stage application Dockerfile builds the React client and serves it from FastAPI |
-| Operational support | `/health/live`, in-process lifecycle worker, and authenticated manual lifecycle sweep |
+| Operational support | `/health/live`, database-backed `/health/ready`, in-process lifecycle worker, and authenticated manual lifecycle sweep |
 
 Primary evidence: [backend/app/main.py](../backend/app/main.py),
 [backend/app/core](../backend/app/core),
@@ -96,10 +96,9 @@ The repository now has SQL Server-backed health, registration, login, and
 authorization tests; GitHub Actions backend/frontend checks; and a combined
 local application image. Container Apps resources, infrastructure-as-code,
 GHCR publication, and Azure deployment evidence remain absent. The admin
-statistics feature and readiness endpoint are absent. Recipient
-recommendation code exists in the backend but is not connected to the
-frontend; DR-16 approves completing its UI subject to DR-14. Donor AI drafting
-is deferred. See
+statistics feature is absent. Recipient recommendation code exists in the
+backend but is not connected to the frontend; DR-16 approves completing its
+UI subject to DR-14. Donor AI drafting is deferred. See
 [requirements traceability](./requirements-traceability.md) and
 [deployment architecture](./deployment-architecture.md).
 

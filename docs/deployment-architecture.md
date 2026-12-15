@@ -17,15 +17,17 @@ development database and a persistent volume. The root
 them with FastAPI in one image. FastAPI serves both from the same origin; the
 image can be run locally with SQL Server but is not deployed to Azure. No
 Container Apps configuration, infrastructure template, Azure resource,
-deployment migration gate, readiness endpoint, or Azure deployment evidence
-exists.
+deployment migration gate, or Azure deployment evidence exists. The app
+exposes `/health/live` and the database-backed `/health/ready` endpoint.
 
 The frontend API client uses a relative API path by default, with an optional
 `VITE_API_BASE_URL` override. The Vite development server proxies `/api` and
 `/health` to the backend at `http://127.0.0.1:8000` by default; configure
 `FOODLOOP_API_PROXY_TARGET` to use another local backend address. Backend
 database and JWT settings are injected at runtime; `.dockerignore` excludes
-environment files from the build context.
+environment files from the build context. Set `APP_ORIGIN` to the exact
+frontend origin for both local development and deployment; `COOKIE_SECURE`
+defaults to `true`.
 
 ## Approved development target
 
@@ -71,6 +73,9 @@ not define production lifecycle scheduling.
 * Never commit passwords, tokens, connection strings, or other secrets.
 * Supply the development Admin password as a strong, unique deployment
   secret. Do not copy its value into this document, the backlog, or logs.
+  Run `python seed_admin.py` in the application image with `ADMIN_PASSWORD`
+  injected through the runtime environment. The seeder requires at least 16
+  characters and does not print the password.
 * Serve React and API from one HTTPS origin in development.
 * Set the authentication cookie `Secure` and validate request Origin.
 * Implement login throttling and CSRF-token validation before production.

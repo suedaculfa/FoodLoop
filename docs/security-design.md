@@ -16,10 +16,13 @@ ms.date: 2026-12-14
 * JWT is placed in an HttpOnly cookie with `SameSite=Lax`.
 * Protected requests load the current user from the database, reject inactive
   users, and enforce role and organization approval in dependencies.
-* CORS currently allows two localhost origins with credentials.
-* The default cookie `Secure` setting is false.
-* No login rate limit, CSRF token validation, Origin validation, or production
-  secret-provider integration was found.
+* CORS allows the single application origin configured through `APP_ORIGIN`.
+* State-changing requests require an exact matching Origin; requests carrying
+  any other Origin are rejected.
+* The authentication cookie defaults to `Secure` and remains `HttpOnly` with
+  `SameSite=Lax`.
+* No login rate limit, CSRF token validation, or production secret-provider
+  integration was found.
 
 Evidence: [security.py](../backend/app/core/security.py),
 [auth/router.py](../backend/app/modules/auth/router.py),
@@ -35,7 +38,7 @@ Evidence: [security.py](../backend/app/core/security.py),
 | Public login | Credential guessing and account enumeration | DR-10 requires five failed attempts per account/IP in 15 minutes before production; implementation technology is not selected and Redis is excluded from development |
 | API to database | Cross-organization access, over-allocation, inconsistent transitions | Per-request authorization and ownership checks exist; concurrency and status behavior need tests |
 | API to Gemini | Free-text recipient query can contain personal data; listing text can contain untrusted content | Show the user notice, do not log prompts, verify provider retention before release, use only Donor-written facts, constrain candidate IDs, and keep AI output untrusted under DR-09 and DR-14 |
-| Deployment configuration | Secrets or development credentials reused in production | Inject strong unique development Admin secret outside source control; no secret values in documents, source, images, or logs |
+| Deployment configuration | Secrets or development credentials reused in production | Inject the strong unique development Admin password through `ADMIN_PASSWORD`; the seed script refuses missing or short values and never prints it |
 
 ## Target security requirements
 
@@ -46,15 +49,18 @@ approved development and production boundaries are:
 * Authentication, role authorization, active-user checks, and organization
   approval on protected operations.
 * Development is served from one origin. Set the session cookie `Secure` and
-  validate the request Origin. The approved Container Apps ingress must use
-  HTTPS.
+  validate the request Origin against the required `APP_ORIGIN` environment
+  setting. For local Vite development, configure that setting to the Vite
+  origin and use the Vite `/api` proxy. The approved Container Apps ingress
+  must use HTTPS.
 * A CSRF token and login throttling are mandatory before production. DR-10
   retains the TDD threshold of five failed attempts per account and source IP
   in 15 minutes; the production counter technology is not selected. Redis is
   excluded from the approved development topology.
-* Do not commit any secret. The development Admin password must be a strong,
-  unique secret supplied outside the repository. No password or secret value
-  is recorded in this design.
+* Do not commit any secret. Supply the strong, unique development Admin
+  password through the `ADMIN_PASSWORD` runtime secret. The seed script
+  rejects missing values and passwords shorter than 16 characters, and never
+  prints the password. The Docker image contains the seeder but no password.
 * Redact passwords, tokens, cookies, CSRF values, and sensitive request data
   from logs.
 * The development one-origin topology does not require cross-origin CORS.
