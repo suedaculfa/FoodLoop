@@ -73,13 +73,13 @@ dependent implementation tasks below remain open.
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-DOCKER-01 | P1 | Done | Backend agent; Frontend agent; Platform/DevOps agent | BL-TEST-01, BL-CI-01 | Built and ran the combined image with SQL Server; all four migrations applied; `/health/live`, SPA refresh, and authenticated `/users/me` returned 200; registration returned 201, login 200, unknown API 404; 8 backend tests passed; image excludes environment files and runtime secrets | - |
+| BL-DOCKER-01 | P1 | Done | Backend agent; Frontend agent; Platform/DevOps agent | BL-TEST-01, BL-CI-01 | Built and ran the combined image with SQL Server; all four migrations applied; `/health/live`, SPA refresh, and authenticated `/users/me` returned 200; registration returned 201, login 200, unknown API 404; 8 backend tests passed; image excludes environment files and runtime secrets | `5864a08`; PR #2; merged as `11abc99` |
 
 ## M3: Development deployment
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-OPS-01 | P1 | Not started | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-01, BL-CI-01 | Implement and test `/health/ready`; return 200 when Azure SQL is reachable and 503 otherwise | - |
+| BL-OPS-01 | P1 | Done | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-01, BL-CI-01 | Added `GET /health/ready`; returns 200 after `SELECT 1` succeeds and 503 on SQLAlchemy database errors; SQL Server-backed health tests: 3 passed | - |
 | BL-SEC-02 | P0 | Not started | Security agent; Backend agent; Frontend agent; QA agent | BL-TEST-01, BL-CI-01 | For dev, serve one origin, set `Secure` cookie, validate Origin, and reject unapproved origins; make CSRF-token protection a tested production release gate | - |
 | BL-SEC-03 | P0 | Not started | Security agent; Platform/DevOps agent | None | Supply a strong, unique development Admin password through deployment secrets; no secret is committed, copied into the image, or written to logs | - |
 | BL-INFRA-01 | P0 | Not started | Platform/DevOps agent; Security agent; Architecture agent | BL-DOCKER-01, BL-DEC-18 | Define only the approved dev Container Apps and Azure SQL free-offer resources using the existing Bicep direction where suitable; use GHCR; exclude AKS, Redis, ACR, and Static Web Apps; validate Azure for Students eligibility and limits | - |

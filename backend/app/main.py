@@ -4,7 +4,9 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -56,6 +58,18 @@ app.include_router(ai_router)
 
 @app.get("/health/live", tags=["Health"])
 def health_live():
+    return {"status": "ok"}
+
+
+@app.get("/health/ready", tags=["Health"])
+def health_ready(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "unavailable"},
+        )
     return {"status": "ok"}
 
 

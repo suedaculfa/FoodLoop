@@ -17,8 +17,8 @@ development database and a persistent volume. The root
 them with FastAPI in one image. FastAPI serves both from the same origin; the
 image can be run locally with SQL Server but is not deployed to Azure. No
 Container Apps configuration, infrastructure template, Azure resource,
-deployment migration gate, readiness endpoint, or Azure deployment evidence
-exists.
+deployment migration gate, or Azure deployment evidence exists. The app
+exposes `/health/live` and the database-backed `/health/ready` endpoint.
 
 The frontend API client uses a relative API path by default, with an optional
 `VITE_API_BASE_URL` override. The Vite development server proxies `/api` and
