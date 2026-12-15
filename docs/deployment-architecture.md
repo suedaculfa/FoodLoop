@@ -10,17 +10,22 @@ ms.date: 2026-12-14
 
 ## Current deployment evidence
 
-The only tracked container configuration is
-[docker-compose.yml](../docker-compose.yml), which defines a SQL Server 2022
-development database and a persistent volume. It does not build or run the API
-or frontend. No application Dockerfile, Container Apps configuration,
-infrastructure template, GitHub Actions workflow, Azure resource, deployment
-migration gate, readiness endpoint, or deployment evidence was found.
+The local SQL Server configuration in
+[docker-compose.yml](../docker-compose.yml) defines a SQL Server 2022
+development database and a persistent volume. The root
+[Dockerfile](../Dockerfile) builds the React production assets and packages
+them with FastAPI in one image. FastAPI serves both from the same origin; the
+image can be run locally with SQL Server but is not deployed to Azure. No
+Container Apps configuration, infrastructure template, Azure resource,
+deployment migration gate, readiness endpoint, or Azure deployment evidence
+exists.
 
-The frontend API client points to `http://localhost:8000`. Backend settings
-load required database and JWT settings from the environment, with `.env`
-support. The repository `.gitignore` excludes environment files and permits
-`.env.example`, but no tracked example file was found.
+The frontend API client uses a relative API path by default, with an optional
+`VITE_API_BASE_URL` override. The Vite development server proxies `/api` and
+`/health` to the backend at `http://127.0.0.1:8000` by default; configure
+`FOODLOOP_API_PROXY_TARGET` to use another local backend address. Backend
+database and JWT settings are injected at runtime; `.dockerignore` excludes
+environment files from the build context.
 
 ## Approved development target
 

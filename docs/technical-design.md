@@ -42,7 +42,7 @@ as evidence to verify, not as approval or test results.
 | Schema changes | Alembic migrations; current schema has Organizations, Users, FoodListings, and Reservations |
 | Authentication | Argon2 password hashing and JWT access token in an HttpOnly cookie |
 | AI | Google Gemini client for recipient request interpretation and listing ranking |
-| Local infrastructure | Docker Compose starts SQL Server only |
+| Local infrastructure | Docker Compose starts SQL Server; a multi-stage application Dockerfile builds the React client and serves it from FastAPI |
 | Operational support | `/health/live`, in-process lifecycle worker, and authenticated manual lifecycle sweep |
 
 Primary evidence: [backend/app/main.py](../backend/app/main.py),
@@ -92,12 +92,14 @@ this limitation before relying on scheduled transitions.
 
 ## Known gaps and constraints
 
-The repository has no tracked automated tests, application Dockerfile,
-infrastructure-as-code, Container Apps resources, CI/CD workflows, or Azure
-deployment evidence. The admin statistics feature and readiness endpoint are
-absent. Recipient recommendation code exists in the backend but is not
-connected to the frontend; DR-16 approves completing its UI subject to DR-14.
-Donor AI drafting is deferred. See
+The repository now has SQL Server-backed health, registration, login, and
+authorization tests; GitHub Actions backend/frontend checks; and a combined
+local application image. Container Apps resources, infrastructure-as-code,
+GHCR publication, and Azure deployment evidence remain absent. The admin
+statistics feature and readiness endpoint are absent. Recipient
+recommendation code exists in the backend but is not connected to the
+frontend; DR-16 approves completing its UI subject to DR-14. Donor AI drafting
+is deferred. See
 [requirements traceability](./requirements-traceability.md) and
 [deployment architecture](./deployment-architecture.md).
 
