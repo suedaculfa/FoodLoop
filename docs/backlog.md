@@ -121,7 +121,8 @@ dependent implementation tasks below remain open.
 
 ## BL-TEST-02 / BL-CORE-01 / BL-CORE-02 evidence
 
-* Commit: `111b5dcda0f67db8d736e3245a7492faab3bc527`
+* Implementation commit: `111b5dcda0f67db8d736e3245a7492faab3bc527`
+* Documentation commit: `f31f85ce3368cb289c510a163e22ab31e7836f47`
 * SQL Server: local Docker container `foodloop-sqlserver`, ODBC Driver 18
 * Focused command:
   `cd backend && TEST_DATABASE_HOST=127.0.0.1 TEST_DATABASE_PORT=1434 TEST_DATABASE_USER=sa TEST_DATABASE_PASSWORD='***' TEST_DATABASE_DRIVER='ODBC Driver 18 for SQL Server' .venv/bin/python -m pytest -q tests/test_reservation_lifecycle.py`
