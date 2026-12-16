@@ -1,0 +1,160 @@
+---
+title: FoodLoop Acceptance Scenarios
+description: Business acceptance scenarios derived from approved decisions DR-01 through DR-18 and the current functional requirements
+ms.date: 2026-12-16
+---
+
+## Document control
+
+> **Status: DRAFT. These scenarios restate approved decisions. None is verified.**
+
+The archived BRD section 6 scenarios that conflict with approved decisions are
+superseded by this document (see the [archive note](./archive/README.md)).
+A scenario is verified only when it links to an automated test or a documented
+manual check with a retained result (NFR-TEST-01). HTTP status codes are not
+specified here; follow the current FastAPI behavior approved in DR-07.
+
+## Reservations and stock
+
+### AS-01 Partial reservations share one listing
+
+* **Source:** DR-03; FR-REC-02, FR-REC-09, FR-SYS-06
+* **Given** an `OPEN` listing with 10 available portions and two approved
+  Recipients.
+* **When** the first Recipient reserves 4 portions and the second reserves 6.
+* **Then** both reservations succeed, no portions remain available, the
+  listing is `RESERVED`, and a further request for any portion is rejected.
+* **Verification:** not verified; BL-TEST-02.
+
+### AS-02 Concurrent requests never oversell
+
+* **Source:** DR-03; FR-REC-09, FR-SYS-06; NFR-DATA-01
+* **Given** an `OPEN` listing with 5 available portions.
+* **When** two Recipients simultaneously request 3 portions each.
+* **Then** exactly one request succeeds, the other is rejected, and reserved
+  plus completed portions never exceed the listing total.
+* **Verification:** not verified; BL-TEST-02 (separate database sessions).
+
+## Pickup, no-show, and penalties
+
+### AS-03 The owning Donor completes a pickup
+
+* **Source:** DR-01; FR-DON-09
+* **Given** a `RESERVED` reservation before its no-show cutoff.
+* **When** the owning Donor marks it complete.
+* **Then** the reservation becomes `COMPLETED`; the listing becomes
+  `COMPLETED` only when all of its portions are completed.
+* **And** a Recipient or a Donor that does not own the listing is rejected and
+  the reservation is unchanged.
+* **Verification:** not verified; BL-CORE-03.
+
+### AS-04 No-show 15 minutes after the scheduled pickup
+
+* **Source:** DR-02; FR-SYS-03, FR-SYS-04
+* **Given** a `RESERVED` reservation with scheduled pickup time T.
+* **When** the lifecycle check runs before T + 15 minutes.
+* **Then** the reservation is still `RESERVED`.
+* **When** it runs at or after T + 15 minutes.
+* **Then** the reservation becomes `NO_SHOW` with `no_show_at` set. Its
+  portions return to `OPEN` inventory if the listing deadline is still in the
+  future; otherwise the listing becomes `EXPIRED`.
+* **Verification:** not verified; BL-CORE-02, BL-TEST-02.
+
+### AS-05 Fallback when no pickup time exists
+
+* **Source:** DR-02; FR-SYS-03
+* **Given** a `RESERVED` reservation without a scheduled pickup time.
+* **When** the listing deadline passes.
+* **Then** the reservation becomes `NO_SHOW`.
+* **Verification:** not verified; BL-CORE-02.
+
+### AS-06 Three no-shows block new reservations
+
+* **Source:** DR-08; FR-SYS-07, FR-REC-13
+* **Given** a Recipient with two countable no-shows in the last 30 days.
+* **When** a third countable no-show occurs.
+* **Then** new reservations by that organization are rejected for three days
+  after the third occurrence, and the restriction end time is reported.
+* **When** a later qualifying no-show occurs.
+* **Then** the block restarts through three days after that occurrence.
+* **And** a pending dispute does not count toward the total.
+* **Verification:** not verified; BL-CORE-02.
+
+### AS-07 Dispute of a no-show
+
+* **Source:** DR-08; FR-REC-14, FR-DON-10, FR-DON-11
+* **Given** a `NO_SHOW` reservation.
+* **When** the Recipient disputes it within 24 hours of `no_show_at`.
+* **Then** the dispute is pending and does not count toward the penalty.
+* **When** the owning Donor accepts and portions remain allocable.
+* **Then** the reservation becomes `COMPLETED`.
+* **When** the owning Donor rejects it.
+* **Then** the reservation stays `NO_SHOW` and counts.
+* **And** a dispute after the 24-hour window is rejected.
+* **Verification:** not verified; BL-CORE-02, BL-TEST-02.
+
+## Listing cancellation and suspension
+
+### AS-08 A Donor cannot cancel a listing with active reservations
+
+* **Source:** DR-13; FR-DON-03; finding C15
+* **Given** a listing that is only partially reserved (status `OPEN`) with an
+  active `RESERVED` reservation.
+* **When** the owning Donor cancels the listing.
+* **Then** the request is rejected, the listing stays `OPEN`, and the
+  reservation is unchanged and does not become `NO_SHOW` because of the
+  attempt.
+* **Verification:** not verified; BL-CORE-01. The behavior is currently
+  defective.
+
+### AS-09 `CANCELLED` is terminal
+
+* **Source:** DR-12; FR-SYS-04, FR-REC-03, FR-REC-12
+* **Given** a `CANCELLED` listing.
+* **When** a reservation is cancelled or edited, a dispute is resolved, an
+  organization is suspended, or the lifecycle check runs.
+* **Then** the listing remains `CANCELLED`.
+* **Verification:** not verified; BL-CORE-01. A recalculation path can
+  currently reopen it.
+
+### AS-10 Suspension cancels reservations without penalty
+
+* **Source:** FR-ADMIN-05, FR-ADMIN-06; DR-08
+* **Given** an approved Donor with active listings and reservations, and an
+  approved Recipient with active reservations.
+* **When** an Admin suspends the Donor.
+* **Then** its active listings and their `RESERVED` reservations are
+  `CANCELLED`.
+* **When** an Admin suspends the Recipient.
+* **Then** its reservations become `CANCELLED`, not `NO_SHOW`, no penalty is
+  recorded, and affected listings reopen or expire without reopening a
+  `CANCELLED` listing.
+* **Verification:** not verified; BL-TEST-02.
+
+## Access and deployment
+
+### AS-11 Organization status gates access
+
+* **Source:** FR-AUTH-12, FR-ADMIN-10
+* **Given** users of `PENDING`, `REJECTED`, or `SUSPENDED` organizations.
+* **When** they attempt organization-specific operations.
+* **Then** the operations are denied.
+* **And** unblocking a user does not change the organization's verification
+  state, so a user of a `SUSPENDED` organization stays denied.
+* **Verification:** not verified; BL-TEST-02.
+
+### AS-12 Development deployment behaves as approved
+
+* **Source:** DR-06, DR-11, DR-18; NFR-DEP-01; FR-SYS-08, FR-SYS-09
+* **Given** the published image deployed to Azure Container Apps with Azure
+  SQL in the development environment.
+* **When** a user opens the application over HTTPS.
+* **Then** the UI and API are served from one origin; `/health/live` returns
+  200; `/health/ready` returns 200 when the database is reachable and 503
+  otherwise; migrations completed before traffic was enabled; the
+  authentication cookie is `Secure`; a state-changing request with a missing or
+  untrusted Origin is rejected.
+* **Scope:** development only. This replaces the archived BRD success metric
+  that names AKS; it does not approve production.
+* **Verification:** not verified; BL-INFRA-01, BL-DEV-DEPLOY-01. Depends on
+  open decisions DR-19 and DR-20.
