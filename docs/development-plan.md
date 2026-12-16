@@ -112,7 +112,9 @@ Reservation lifecycle implementation and SQL Server-backed tests are in the
 current PR; the final-review full SQL Server backend suite passes 44 tests,
 including test-only host safety and lifecycle integrity regressions.
 Development deployment remains a separate dependency and is not claimed
-complete by this change. GitHub Actions success must be verified separately.
+complete by this change. Actions PR run `49899868939`, attempt 2, passed both
+backend and frontend jobs on correction commit `e0860f3`; subsequent head
+commits still require passing checks.
 
 ## Phase 5: Add Admin statistics
 
