@@ -123,6 +123,14 @@ UI subject to DR-14. Donor AI drafting is deferred. See
 [requirements traceability](./requirements-traceability.md) and
 [deployment architecture](./deployment-architecture.md).
 
+Reservation lifecycle implementation now preserves `CANCELLED` listings,
+rejects Donor cancellation with active `RESERVED` reservations, applies the
+15-minute scheduled-pickup no-show cutoff, recalculates stock on suspension,
+and remains protected by SQL Server row locking. SQL Server-backed integration
+coverage in `backend/tests/test_reservation_lifecycle.py` uses separate
+sessions for partial-allocation concurrency and verifies cancellation,
+completion, no-show, dispute, and suspension transitions.
+
 ## Approval boundary
 
 This design remains a draft of current facts and approved targets. The

@@ -108,6 +108,10 @@ health behavior without leaking secrets.
 **Exit criteria:** Approved reservation and listing transitions pass
 concurrency and boundary tests.
 
+Reservation lifecycle implementation and SQL Server-backed tests are present
+at commit `111b5dc`. Development deployment remains a separate dependency and
+is not claimed complete by this change.
+
 ## Phase 5: Add Admin statistics
 
 * Add an Admin-only distribution total equal to the sum of portions in
