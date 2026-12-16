@@ -1,7 +1,7 @@
 ---
 title: FoodLoop System Architecture
 description: Draft current-state and approved development-target architecture for the FoodLoop modular monolith
-ms.date: 2026-12-14
+ms.date: 2026-12-15
 ---
 
 ## Document control
@@ -10,23 +10,27 @@ ms.date: 2026-12-14
 
 ## Current architecture
 
-FoodLoop currently consists of a browser-based React/TypeScript SPA and a
-FastAPI backend. The backend is organized into authentication, admin, listing,
+FoodLoop currently consists of a React/TypeScript SPA and a FastAPI modular
+backend. The backend is organized into authentication, admin, listing,
 reservation, organization, and AI modules. Synchronous SQLAlchemy sessions
 connect the API to SQL Server. Alembic migrations describe the database
 schema. A Gemini client is called by the backend recommendation service.
 
-The frontend dashboard calls the API directly and uses an absolute localhost
-base URL. Docker Compose currently defines only a SQL Server service. There
-are no application containers, deployment manifests, or cloud resource
-definitions in the repository.
+The frontend API client uses relative paths by default: its API base is empty
+unless `VITE_API_BASE_URL` is explicitly configured. In local development,
+Vite proxies `/api` and `/health` to FastAPI; in the combined image, FastAPI
+serves the React production build and API from one origin. The multi-stage
+[Dockerfile](../Dockerfile) builds that image and installs ODBC Driver 18.
+Docker Compose still defines only the SQL Server dependency. No Azure
+resources or deployment configuration are present.
 
 Evidence: [backend/app/main.py](../backend/app/main.py),
 [backend/app/core/database.py](../backend/app/core/database.py),
 [backend/app/modules](../backend/app/modules),
 [frontend/src/App.tsx](../frontend/src/App.tsx),
-[frontend/src/api/client.ts](../frontend/src/api/client.ts), and
-[docker-compose.yml](../docker-compose.yml).
+[frontend/src/api/client.ts](../frontend/src/api/client.ts),
+[frontend/vite.config.ts](../frontend/vite.config.ts),
+[Dockerfile](../Dockerfile), and [docker-compose.yml](../docker-compose.yml).
 
 ## Approved development target architecture
 
@@ -56,7 +60,7 @@ deployed or measured.
 
 | Component | Current responsibility | Proposed target responsibility |
 |---|---|---|
-| React SPA | Authentication UI and donor, recipient, and admin dashboards | Built into the FastAPI image and served from the same HTTPS origin |
+| React SPA | Authentication UI and donor, recipient, and admin dashboards; relative API paths by default | Built into the FastAPI image and served from the same HTTPS origin |
 | FastAPI API | Authentication, authorization, listing and reservation operations, admin actions, and recommendation endpoint | Modular monolith on one Container Apps replica maximum; approved API contract and readiness behavior |
 | SQL Server/Azure SQL | Persistent organizations, users, listings, and reservations | Durable relational store with approved migrations, backups, and identity configuration |
 | Gemini | Interpret recipient query and rank a bounded set of database candidates | Recipient AI is MVP scope; user notice, no prompt logging, and verified provider retention are release gates |

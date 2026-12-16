@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Database Design
 description: Draft current SQL Server schema, migration history, integrity constraints, and approved data rules
-ms.date: 2026-12-14
+ms.date: 2026-12-16
 ---
 
 ## Document control
@@ -110,8 +110,20 @@ No automated migration test or Azure migration job was found.
 
 ## Proposed design boundary
 
-The approved decisions do not currently require a new database column.
-Changes to listing cancellation, terminal-state behavior, and aggregate
-statistics must be implemented and tested against the existing schema before
-any schema expansion is proposed. Any future schema work must be tied to
-approved requirements, migration tests, and a rollback or recovery approach.
+DR-01 through DR-18 do not by themselves require a new column. Changes to
+listing cancellation, terminal-state behavior, and aggregate statistics should
+be implemented and tested against the existing schema first.
+
+Open backlog work can require schema changes, each needing a design,
+migration tests (BL-DB-01), a rollback or recovery approach, and human
+approval before implementation:
+
+* BL-CORE-04 persists the Admin moderation reason; the organization and user
+  tables have no column for it.
+* BL-AUDIT-01 records an Admin audit trail; this needs new storage, and event
+  detail and retention need human approval.
+* BL-PERF-02 may propose an index on reservation status after measurement.
+* DR-21, if a constrained category list is chosen, may need a column or data
+  migration for legacy category values.
+
+No migration is approved or implied by this section.

@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Development Plan
 description: Draft decision-led implementation sequence for establishing a documentation-driven Agentic SDLC
-ms.date: 2026-12-14
+ms.date: 2026-12-16
 ---
 
 ## Document control
@@ -48,24 +48,25 @@ are recorded consistently. No implementation status is inferred.
 
 ## Phase 1: Establish tests and CI
 
-* Create backend and frontend test strategies that fit the existing stacks.
-* Provide a SQL Server-compatible integration-test environment for
-  SQL Server-specific locking and migration behavior.
-* Add requirement-linked tests for authentication, role boundaries, stock,
-  deadline validation, and migration behavior.
-* Add GitHub Actions CI for backend tests and frontend lint/build. CI does not
-  deploy in this phase.
-* Capture the approved OpenAPI contract and retain test/build results.
+* Preserve the existing SQL Server-backed backend test suite and GitHub
+  Actions workflow as the initial verification baseline.
+* Extend requirement-linked tests for authentication role boundaries, stock,
+  deadline validation, business transitions, and migrations.
+* Add frontend interaction and API contract tests; the current workflow runs
+  frontend lint/build but does not deploy.
+* Capture the approved OpenAPI contract and retain test/build results as
+  workflow artifacts (BL-CI-02).
 
-**Exit criteria:** CI can run the approved test suites, and critical paths
-have repeatable test evidence. A passing build alone does not satisfy this
-gate.
+**Exit criteria:** CI runs the existing 16 backend test cases and frontend
+lint/build checks. Critical business paths, migration recovery, API contract,
+and frontend interactions still require requirement-linked evidence.
 
 ## Phase 2: Build the combined Docker image
 
 * Build the React production assets and include them in the FastAPI image.
 * Serve the frontend and API from one origin.
 * Keep secrets external to source, image layers, and logs.
+* Run as a non-root user with a container health check (BL-DOCKER-02).
 
 **Exit criteria:** The combined image starts locally, serves the SPA and API,
 and passes the CI checks.
@@ -80,6 +81,9 @@ and passes the CI checks.
 * Set up one-origin HTTPS, a `Secure` cookie, Origin validation, external
   secret injection, migration gating, liveness, and readiness.
 * Use a strong, unique development Admin password supplied as a secret.
+* Revoke and replace the exposed Gemini key before provisioning (BL-SEC-05).
+* Resolve DR-19 (Azure SQL authentication) and DR-20 (migration and Admin
+  seed execution) before deployment work; both are open decisions.
 * Document and test that the in-process 60-second lifecycle worker pauses
   while the app is scaled to zero.
 
@@ -89,12 +93,20 @@ health behavior without leaking secrets.
 
 ## Phase 4: Correct approved business rules
 
+BL-CORE-01 depends on BL-TEST-02 and does not depend on the development
+deployment. It may proceed after the required test foundation is available.
+BL-CORE-02, BL-CORE-03, and BL-CORE-04 retain their individual backlog
+dependencies, including BL-DEV-DEPLOY-01 where listed.
+
 * Preserve partial reservations and the owning Donor completion action.
 * Apply the scheduled-pickup plus 15-minute no-show rule and approved
   no-show/dispute policy.
 * Preserve `CANCELLED` as terminal.
 * Reject Donor cancellation while active reservations exist.
 * Keep API-level deadline validation independent of the in-process worker.
+* Fix the Admin user-identification gap and the reservation-edit pickup date
+  (BL-ADMIN-02, BL-FE-02); confirm the additional-partial-reservation UI
+  behavior (BL-FE-03).
 
 **Exit criteria:** Approved reservation and listing transitions pass
 concurrency and boundary tests.
@@ -117,6 +129,8 @@ definition.
 * Verify and accept provider data-retention conditions before enabling the
   feature.
 * Keep manual browsing available during AI errors and no-result responses.
+* Make Turkish and English requests work against Turkish listings and add a
+  provider timeout and per-user limit first (BL-AI-03, BL-AI-04).
 
 **Exit criteria:** The AI release gates in DR-14 are met and the UI passes
 privacy, eligibility, language, no-result, and failure-path tests.
@@ -129,6 +143,8 @@ privacy, eligibility, language, no-result, and failure-path tests.
 * Production hosting, identity, monitoring, backups, RPO/RTO, availability,
   and lifecycle scheduling require a separate approved architecture.
 * Donor AI drafting is deferred under DR-15 and DR-17.
+* Measure request-path lifecycle processing before proposing a redesign
+  (BL-PERF-02); category ownership waits for DR-21 (BL-FE-01).
 * Do not provision AKS, Redis, ACR, or Static Web Apps for the approved
   development environment.
 

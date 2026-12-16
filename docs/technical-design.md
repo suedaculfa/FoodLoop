@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Technical Design
 description: Draft technical design separating the observed FoodLoop implementation from the approved development Azure target
-ms.date: 2026-12-14
+ms.date: 2026-12-15
 ---
 
 ## Document control
@@ -25,12 +25,12 @@ linked documents below.
 * [Deployment architecture](./deployment-architecture.md)
 * [Decision register](./decisions.md)
 
-The source references are the
-[BRD/TDD](<./FoodLoop – Food Waste Redistribution Platform (1).docx>),
-[working FRS](./FoodLoop_Functional_Requirements_Specification.docx), and the
-source files linked throughout this documentation. The FRS is a working draft
-with a pre-existing, uncommitted modification. Its status entries are treated
-as evidence to verify, not as approval or test results.
+The source references are the archived
+[BRD/TDD](<./archive/FoodLoop – Food Waste Redistribution Platform (1).docx>),
+[working FRS](<./archive/FoodLoop_Functional_Requirements_Specification.docx>),
+and source files linked throughout this documentation. Their status entries
+are historical evidence to verify, not approval or test results; see the
+[archive note](./archive/README.md).
 
 ## Current implementation
 
@@ -92,15 +92,20 @@ this limitation before relying on scheduled transitions.
 
 ## Known gaps and constraints
 
-The repository now has SQL Server-backed health, registration, login, and
-authorization tests; GitHub Actions backend/frontend checks; and a combined
-local application image. Container Apps resources, infrastructure-as-code,
-GHCR publication, and Azure deployment evidence remain absent. The admin
+The repository has 16 SQL Server-backed tests for authentication, health and
+readiness, SPA serving, and Admin seeding. GitHub Actions runs the backend
+suite and frontend lint/build, with no deploy job. The multi-stage Dockerfile
+builds the React production assets into the FastAPI image. Local Docker and
+migration smoke checks have passed. Container Apps resources,
+infrastructure-as-code, GHCR publication, and Azure deployment evidence
+remain absent. API-level role/business-rule, migration-upgrade, OpenAPI
+contract, and frontend interaction coverage remain incomplete. The Admin
 statistics feature is absent. Recipient recommendation code exists in the
 backend but is not connected to the frontend; DR-16 approves completing its
 UI subject to DR-14. Donor AI drafting is deferred. See
 [requirements traceability](./requirements-traceability.md) and
-[deployment architecture](./deployment-architecture.md).
+[deployment architecture](./deployment-architecture.md), and the
+[2026-12-15 consistency review](./planning/2026-12-15-consistency-review.md).
 
 ## Approval boundary
 

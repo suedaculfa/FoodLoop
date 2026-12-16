@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Documentation Index
 description: Source-of-truth index for FoodLoop requirements, decisions, architecture, plans, and evidence
-ms.date: 2026-12-15
+ms.date: 2026-12-16
 ---
 
 ## Purpose
@@ -16,8 +16,10 @@ that source. For approved decisions, the register remains authoritative.
 |---|---|---|
 | What business scope and policies are approved? | [Decision register](./decisions.md) | [Functional requirements](./functional-requirements.md), [BRD/TDD archive note](./archive/README.md) |
 | What does the product need to do? | [Functional requirements](./functional-requirements.md) | [Requirements traceability](./requirements-traceability.md) |
+| What business outcomes must be demonstrable? | [Acceptance scenarios](./acceptance-scenarios.md) | [Decision register](./decisions.md), [Functional requirements](./functional-requirements.md) |
 | What quality, security, and operational targets apply? | [Non-functional requirements](./non-functional-requirements.md) | [Security design](./security-design.md), [deployment architecture](./deployment-architecture.md) |
 | What is implemented, tested, and still unverified? | [Requirements traceability](./requirements-traceability.md) | [Backlog](./backlog.md), source and test paths linked from the matrix |
+| What decisions are still open? | [Decision register, open decisions](./decisions.md) | [Backlog open decision records](./backlog.md) |
 | What are the current and target system boundaries? | [System architecture](./system-architecture.md) | [System architecture diagrams](./diagrams/system-architecture.md), [technical design](./technical-design.md) |
 | What is the approved development Azure topology? | [ADR-001](./adr/ADR-001-dev-deployment-topology.md) | [Deployment architecture](./deployment-architecture.md), [decisions](./decisions.md) |
 | What API routes and behavior are canonical? | [API design](./api-design.md), constrained by DR-07 in [decisions](./decisions.md) | Current FastAPI routes and generated OpenAPI |

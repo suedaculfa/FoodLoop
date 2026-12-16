@@ -1,7 +1,7 @@
 ---
 title: FoodLoop System Architecture Diagrams
 description: Mermaid views of the observed current architecture and approved development Azure topology
-ms.date: 2026-12-14
+ms.date: 2026-12-15
 ---
 
 ## Document control
@@ -10,15 +10,18 @@ ms.date: 2026-12-14
 
 ## Current architecture
 
-The diagram reflects tracked implementation. Docker Compose currently runs
-only SQL Server; the diagram's app components are source-code components, not
-containerized services.
+The current implementation has two local run modes: Vite proxies relative API
+requests during frontend development, and the combined image serves the React
+build and FastAPI from one origin. Docker Compose defines only SQL Server.
 
 ```mermaid
 flowchart LR
-    Browser[Browser]
-    UI[React and TypeScript SPA]
+    BrowserDev[Browser - local development]
+    Vite[Vite development server]
+    BrowserImage[Browser - combined image]
+    Image[Combined Docker image: FastAPI and React build]
     API[FastAPI modular monolith]
+    Health[GET /health/live and GET /health/ready]
     Auth[Auth and organization checks]
     Listings[Listings and reservations]
     Admin[Admin operations]
@@ -27,8 +30,12 @@ flowchart LR
     Gemini[Google Gemini API]
     Worker[In-process lifecycle worker]
 
-    Browser --> UI
-    UI -->|HTTP localhost API client| API
+    BrowserDev --> Vite
+    Vite -->|relative /api and /health; proxy defaults to 127.0.0.1:8000| API
+    BrowserImage -->|same-origin relative API paths| Image
+    Dockerfile[Multi-stage Dockerfile] -->|builds| Image
+    Image --> API
+    API --> Health
     API --> Auth
     API --> Listings
     API --> Admin
@@ -40,6 +47,12 @@ flowchart LR
     AI --> DB
     AI --> Gemini
 ```
+
+`frontend/src/api/client.ts` defaults `VITE_API_BASE_URL` to an empty string,
+so API requests are relative to the browser's current origin. The Vite proxy
+target defaults to `http://127.0.0.1:8000` and is configurable with
+`FOODLOOP_API_PROXY_TARGET`. FastAPI implements both health routes; readiness
+returns 200 when its database query succeeds and 503 on a SQLAlchemy error.
 
 ## Approved development target architecture
 

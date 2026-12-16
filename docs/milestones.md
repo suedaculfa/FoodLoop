@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Milestones
 description: Draft delivery milestones and exit criteria for the FoodLoop Agentic SDLC
-ms.date: 2026-12-14
+ms.date: 2026-12-16
 ---
 
 ## Document control
@@ -16,12 +16,13 @@ criteria.
 | Milestone | Outcome | Key tasks | Entry conditions | Exit criteria |
 |---|---|---|---|---|
 | M0 - Approved decision baseline | Record approved DR-01 through DR-18 and align documentation | BL-DEC-01 to BL-DEC-18 | Human decision approval received on 2026-12-14 | Decision register, ADR, requirements, architecture, traceability, and backlog reflect the approvals; no implementation is inferred |
-| M1 - Tests and CI | Establish repeatable verification and CI gates | BL-TEST-01, BL-TEST-02, BL-TEST-03, BL-DB-01, BL-CI-01, BL-API-01 | M0 documentation sync complete | Backend/frontend checks and migration verification run in CI with retained evidence |
-| M2 - Combined Docker image | Package FastAPI and React build in one image | BL-DOCKER-01 | M1 test and CI gates pass | Image serves UI and API from one origin and contains no committed secret |
-| M3 - Development deployment | Deploy dev-only Azure topology | BL-OPS-01, BL-SEC-02, BL-SEC-03, BL-INFRA-01, BL-DEV-DEPLOY-01, BL-OBS-01 | M2 image verified; Azure for Students and Azure SQL free offer eligibility confirmed | GHCR image runs on Container Apps min 0/max 1 with Azure SQL; migration, HTTPS, Origin, Secure cookie, health, and secret gates pass |
-| M4 - Business-rule corrections | Fix approved listing and reservation transitions | BL-CORE-01, BL-CORE-02, BL-CORE-03 | M1 tests and M3 dev deployment available | Approved state-transition and concurrency tests pass |
+| M1 - Tests and CI | Establish repeatable verification and CI gates | BL-TEST-01, BL-TEST-02, BL-TEST-03, BL-DB-01, BL-CI-01, BL-CI-02, BL-API-01 | M0 documentation sync complete | Backend/frontend checks and migration verification run in CI with retained evidence |
+| M2 - Combined Docker image | Package FastAPI and React build in one image | BL-DOCKER-01, BL-DOCKER-02 | M1 test and CI gates pass | Image serves UI and API from one origin and contains no committed secret |
+| M3 - Development deployment | Deploy dev-only Azure topology and externalize local/deployment secrets | BL-OPS-01, BL-SEC-02, BL-SEC-03, BL-SEC-04, BL-SEC-05, BL-DEC-19, BL-DEC-20, BL-INFRA-01, BL-DEV-DEPLOY-01, BL-OBS-01 | M2 image verified; Azure for Students and Azure SQL free offer eligibility confirmed | GHCR image runs on Container Apps min 0/max 1 with Azure SQL; migration, HTTPS, Origin, Secure cookie, health, and secret gates pass |
+| M4 - Business-rule verification and corrections | Verify/test approved transitions, fix confirmed defects, persist moderation reason, and define Admin audit trail | BL-CORE-01, BL-CORE-02, BL-CORE-03, BL-CORE-04, BL-AUDIT-01, BL-ADMIN-02, BL-FE-02, BL-FE-03 | BL-CORE-01 may start after BL-TEST-02; other tasks that list BL-DEV-DEPLOY-01 wait for M3 | Approved state-transition, authorization, audit, and concurrency tests pass; any new audit retention policy has human approval |
 | M5 - Admin statistics | Deliver approved MVP distribution total | BL-ADMIN-01 | M4 transition baseline and M1 tests available | Admin-only total matches sum of completed reservation portions |
-| M6 - Recipient AI UI | Connect approved recommendation endpoint to Recipient UI | BL-AI-01 | M5 complete; DR-14 provider-retention and notice gates satisfied | AI UI uses normal reservation flow, does not log prompts, and passes privacy and failure-path tests |
+| M6 - Recipient AI UI | Connect approved recommendation endpoint to Recipient UI | BL-AI-03, BL-AI-04, BL-AI-01 | M5 complete; DR-14 provider-retention and notice gates satisfied | AI UI uses normal reservation flow, does not log prompts, and passes privacy and failure-path tests |
+| M7 - Production gates and deferred scope | Track work outside the development sequence | BL-SEC-01, BL-PERF-01, BL-PERF-02, BL-FE-01, BL-AI-02, BL-DEC-21 | Human approval to start; production work needs a separate approved architecture | Each item meets its own acceptance criteria; completion does not approve production deployment |
 
 ## Human review gates
 
@@ -37,3 +38,9 @@ criteria.
 
 The completion of a milestone does not automatically approve a production
 deployment or complete a later milestone.
+
+The current verification baseline is 16 SQL Server-backed backend tests plus
+frontend lint/build in GitHub Actions. Migration-upgrade, OpenAPI, broader
+business-rule, and frontend interaction tests remain open; see
+[requirements traceability](./requirements-traceability.md) and
+[backlog](./backlog.md).

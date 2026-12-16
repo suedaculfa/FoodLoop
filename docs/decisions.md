@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Decision Register
 description: Human-approved FoodLoop business and architecture decisions with implementation gates and backlog references
-ms.date: 2026-12-14
+ms.date: 2026-12-16
 ---
 
 ## Document control
@@ -37,6 +37,19 @@ dependent work is marked done.
 | DR-17 | Donor AI drafting is deferred and excluded from the current MVP implementation sequence. | Approved | FR-AI-DON-01 to FR-AI-DON-09 | BL-DEC-17 |
 | DR-18 | Development only: use Azure for Students with USD 100 credit, one container containing FastAPI and the React build, Azure Container Apps, the Azure SQL free offer, and GHCR. Do not use AKS, Redis, ACR, or Static Web Apps. See [ADR-001](./adr/ADR-001-dev-deployment-topology.md). | Approved | NFR-REC-01, NFR-DEP-01 | BL-DEC-18 |
 
+## Open decisions
+
+These decisions have **no approval**. No option below is selected or implied.
+The notes describe trade-offs for the human reviewer; they are not
+recommendations that bind the project. Dependent backlog tasks must stop at the
+blocker.
+
+| ID | Open question | Options | Status | Affected | Backlog |
+|---|---|---|---|---|---|
+| DR-19 | How does the application authenticate to Azure SQL in the development deployment? | **A.** SQL login with a strong password stored as a Container Apps secret; works with the current `DATABASE_URL` shape but needs secret handling and rotation. **B.** Microsoft Entra managed identity with token-based ODBC authentication; no database password, but needs an Entra administrator, a database user mapped to the identity, and a way for the migration step to authenticate. Verify support and limits under the free offer before choosing. | Open | NFR-SEC-05, NFR-DEP-01 | BL-DEC-19 |
+| DR-20 | How do migrations and the development Admin seed run in the deployment? | **A.** One-off Container Apps Job run by the deployment workflow before the new revision receives traffic. **B.** Run the migration command before the web server in the container start sequence; acceptable only while the maximum replica count is 1 and adds start time after scale-to-zero. **C.** Deployment workflow runs Alembic directly against Azure SQL; needs network access from the runner to the database. In every option the seed needs `ADMIN_PASSWORD` from a secret, and the seeder replaces an existing Admin password on each run; confirm that is acceptable. | Open | NFR-DEP-01, NFR-SEC-05 | BL-DEC-20 |
+| DR-21 | Who owns the food-category list, and how is it validated? | **A.** A fixed server-defined list shared by API and UI, validated on create; legacy values such as the "name · type" format may need data migration. **B.** Keep free text, add normalization, and make the UI filter through the API. **C.** Keep the current behavior and document categories as free text. The choice affects category filtering and AI matching. | Open | FR-REC-04, FR-AI-REC-01 to FR-AI-REC-04 | BL-DEC-21 |
+
 ## Decision record workflow
 
 1. Human-approved decisions are implemented only through dependent backlog
@@ -51,6 +64,6 @@ dependent work is marked done.
 ## Approval log
 
 Human approval for DR-01 through DR-18 was received on 2026-12-14. The
-approved outcomes are recorded in the table above. DR-18 is documented in
+approved outcomes are recorded in the table above. DR-19 to DR-21 were opened on 2026-12-16 and remain unapproved. DR-18 is documented in
 [ADR-001](./adr/ADR-001-dev-deployment-topology.md). Approval does not mark
 implementation backlog tasks or requirement verification as complete.

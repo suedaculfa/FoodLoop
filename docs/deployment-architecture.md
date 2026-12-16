@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Deployment Architecture
 description: Draft current deployment facts and approved development-only Azure architecture
-ms.date: 2026-12-14
+ms.date: 2026-12-15
 ---
 
 ## Document control
@@ -28,6 +28,12 @@ database and JWT settings are injected at runtime; `.dockerignore` excludes
 environment files from the build context. Set `APP_ORIGIN` to the exact
 frontend origin for both local development and deployment; `COOKIE_SECURE`
 defaults to `true`.
+
+GitHub Actions runs 16 SQL Server-backed backend tests and frontend lint and
+build checks; it does not build/publish the application image or deploy. The
+tracked Compose file currently embeds a local SQL Server administrator
+credential. Its value is intentionally omitted; BL-SEC-04 tracks
+externalizing it before shared use.
 
 ## Approved development target
 
@@ -71,6 +77,9 @@ not define production lifecycle scheduling.
 ## Secret and origin handling
 
 * Never commit passwords, tokens, connection strings, or other secrets.
+  `docker-compose.yml` currently violates this rule for the local database;
+  treat the service as isolated local development only until BL-SEC-04 is
+  complete.
 * Supply the development Admin password as a strong, unique deployment
   secret. Do not copy its value into this document, the backlog, or logs.
   Run `python seed_admin.py` in the application image with `ADMIN_PASSWORD`

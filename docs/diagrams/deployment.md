@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Deployment Diagram
 description: Mermaid diagram of the approved development-only Azure deployment topology
-ms.date: 2026-12-14
+ms.date: 2026-12-16
 ---
 
 ## Document control
@@ -17,7 +17,8 @@ be verified before provisioning.
 ```mermaid
 flowchart TB
     Source[GitHub source]
-    CI[GitHub Actions<br/>tests and build]
+    CI[GitHub Actions<br/>backend tests, frontend lint and build]
+    Release[Planned release workflow<br/>not in current CI]
     Image[One image<br/>FastAPI and React build]
     GHCR[GHCR]
     ACA[Azure Container Apps<br/>min replicas 0, max 1]
@@ -28,7 +29,8 @@ flowchart TB
     Credit[Azure for Students<br/>USD 100 credit]
 
     Source --> CI
-    CI -->|build after checks| Image
+    CI -->|checks pass| Release
+    Release -->|build image| Image
     Image -->|publish| GHCR
     GHCR -->|deploy after migration gate| ACA
     User -->|one HTTPS origin| ACA
@@ -44,3 +46,9 @@ The worker pauses when the app is scaled to zero. AKS, Redis, ACR, and Static
 Web Apps are excluded from the approved development topology. Approval and
 implementation gates are described in
 [deployment architecture](../deployment-architecture.md).
+
+The current GitHub Actions workflow runs backend tests and frontend lint/build
+only. Docker image build, GHCR publication, Container Apps deployment, and
+health-probe configuration remain planned. FastAPI already implements
+`/health/live` and database-backed `/health/ready`; deployment probe wiring
+has not been verified.

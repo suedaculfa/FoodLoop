@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Archived Source Documents
 description: Historical BRD, TDD, and FRS documents and the approved decisions that supersede conflicting content
-ms.date: 2026-12-15
+ms.date: 2026-12-16
 ---
 
 ## Archive status
@@ -31,6 +31,20 @@ current requirements and design documents.
   FastAPI-plus-React container on Azure Container Apps, Azure SQL free offer,
   and GHCR for development only. AKS, Redis, ACR, and Static Web Apps are
   excluded from this target. It does not approve production deployment.
+
+## Archived BRD and TDD content that is not carried forward
+
+* **Success metric:** BRD section 7 names deployment on AKS. For development,
+  DR-18 and ADR-001 replace it; production is not approved.
+* **Availability:** the BRD's 99.5% MVP target is not a development target.
+  [NFR-AVL-01](../non-functional-requirements.md) limits it to a future
+  production design.
+* **Acceptance scenarios:** BRD section 6 scenarios that assume completion by
+  the Recipient, one reservation per listing, or a 60-minute no-show window
+  are replaced by [acceptance scenarios](../acceptance-scenarios.md).
+* **Request-correlation logging:** the TDD's structured `request_id` logging
+  has no approved requirement; see finding C28 in the
+  [consistency review](../planning/2026-12-15-consistency-review.md).
 
 ## Archived files
 
