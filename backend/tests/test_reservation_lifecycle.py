@@ -1,10 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
-from sqlalchemy import delete, func, select
+from fastapi import HTTPException, status
+from sqlalchemy.engine import URL
+from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -14,7 +16,6 @@ from app.modules.auth.models import User
 from app.modules.listings.models import FoodListing
 from app.modules.listings.router import (
     cancel_listing,
-    lock_listing,
     release_overdue_reservations,
 )
 from app.modules.organizations.models import Organization
@@ -26,22 +27,29 @@ from app.modules.reservations.router import (
     create_reservation,
     open_dispute,
     resolve_dispute,
+    update_reservation,
 )
 from app.modules.reservations.schemas import (
     DisputeResolveRequest,
     ReservationCreateRequest,
+    ReservationUpdateRequest,
 )
+from conftest import _test_database_url
 
 
-@pytest.fixture(autouse=True)
-def clean_reservation_tables(database_engine: Engine):
-    with Session(database_engine) as db:
-        db.execute(delete(Reservation))
-        db.execute(delete(FoodListing))
-        db.execute(delete(User))
-        db.execute(delete(Organization))
-        db.commit()
-    yield
+def test_configured_database_url_rejects_non_test_databases(monkeypatch):
+    unsafe_url = URL.create(
+        "mssql+pyodbc",
+        username="sa",
+        password="test-password",
+        host="127.0.0.1",
+        database="Production",
+        query={"driver": "ODBC Driver 18 for SQL Server"},
+    ).render_as_string(hide_password=False)
+    monkeypatch.setenv("TEST_DATABASE_URL", unsafe_url)
+
+    with pytest.raises(RuntimeError, match="dedicated FoodLoopTest"):
+        _test_database_url()
 
 
 def create_org(db: Session, org_type: str) -> Organization:
@@ -98,7 +106,6 @@ def create_listing(
 
 def test_concurrent_partial_reservations_never_exceed_stock(database_engine: Engine):
     test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
-    now = datetime.now(timezone.utc).replace(microsecond=0)
 
     with test_sessions() as db:
         donor_org = create_org(db, "DONOR")
@@ -106,17 +113,21 @@ def test_concurrent_partial_reservations_never_exceed_stock(database_engine: Eng
         recipient_org = create_org(db, "RECIPIENT")
         recipient_user = create_user(db, recipient_org, "RECIPIENT")
         listing = create_listing(db, donor_org, donor_user, stock=10)
+        now = get_db_utc_now(db)
         db.commit()
         listing_id = listing.listing_id
         recipient_org_id = recipient_org.organization_id
         recipient_user_id = recipient_user.user_id
 
-    def reserve(portions: int) -> Reservation | HTTPException:
+    barrier = Barrier(3)
+
+    def reserve(portions: int) -> tuple[int, int | None]:
         with test_sessions() as db:
             recipient_org_row = db.get(Organization, recipient_org_id)
             recipient_user_row = db.get(User, recipient_user_id)
+            barrier.wait(timeout=10)
             try:
-                return create_reservation(
+                reservation = create_reservation(
                     ReservationCreateRequest(
                         listing_id=listing_id,
                         reserved_portions=portions,
@@ -125,18 +136,19 @@ def test_concurrent_partial_reservations_never_exceed_stock(database_engine: Eng
                     db,
                     (recipient_user_row, recipient_org_row),
                 )
+                return status.HTTP_201_CREATED, reservation.reserved_portions
             except HTTPException as error:
                 db.rollback()
-                return error
+                return error.status_code, None
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = list(pool.map(reserve, [6, 6, 3]))
 
-    successes = [result for result in results if isinstance(result, Reservation)]
-    failures = [result for result in results if isinstance(result, HTTPException)]
+    successes = [portions for code, portions in results if code == status.HTTP_201_CREATED]
+    failures = [code for code, _ in results if code != status.HTTP_201_CREATED]
 
-    assert len(successes) >= 2
-    assert len(failures) >= 1
+    assert sorted(successes) == [3, 6]
+    assert failures == [status.HTTP_409_CONFLICT]
 
     with test_sessions() as db:
         listing_row = db.get(FoodListing, listing_id)
@@ -153,7 +165,17 @@ def test_concurrent_partial_reservations_never_exceed_stock(database_engine: Eng
             )
         )
         assert reserved + completed <= listing_row.portion_count
-        assert reserved == sum(result.reserved_portions for result in successes)
+        assert reserved == sum(successes)
+        assert reserved == 9
+        active_reservations = db.scalars(
+            select(Reservation).where(
+                Reservation.listing_id == listing_id,
+                Reservation.status == "RESERVED",
+            )
+        ).all()
+        for reservation in active_reservations:
+            reservation.status = "CANCELLED"
+        db.commit()
 
 
 def test_donor_cancellation_requires_no_active_reservations(database_engine: Engine):
@@ -184,10 +206,6 @@ def test_donor_cancellation_requires_no_active_reservations(database_engine: Eng
         donor_org_id = donor_org.organization_id
 
     with test_sessions() as db:
-        listing = db.get(FoodListing, listing_id)
-        listing.status = "OPEN"
-        db.commit()
-
         with pytest.raises(HTTPException) as error:
             cancel_listing(
                 listing_id,
@@ -202,6 +220,9 @@ def test_donor_cancellation_requires_no_active_reservations(database_engine: Eng
     with test_sessions() as db:
         assert db.get(FoodListing, listing_id).status == "OPEN"
         assert db.get(Reservation, reservation_id).status == "RESERVED"
+        reservation = db.get(Reservation, reservation_id)
+        reservation.status = "CANCELLED"
+        db.commit()
 
 
 def test_cancelled_listing_and_reservation_remain_terminal(database_engine: Engine):
@@ -229,33 +250,143 @@ def test_cancelled_listing_and_reservation_remain_terminal(database_engine: Engi
         listing_id = listing.listing_id
         reservation_id = reservation.reservation_id
 
-        with pytest.raises(HTTPException):
+        with pytest.raises(HTTPException) as listing_error:
             cancel_listing(
                 listing_id,
                 db,
                 (donor_user, donor_org),
             )
-        try:
+        assert listing_error.value.status_code == 409
+        with pytest.raises(HTTPException) as reservation_error:
             cancel_reservation(
                 reservation_id,
                 db,
                 (recipient_user, recipient_org),
             )
-        except HTTPException:
-            pass
+        assert reservation_error.value.status_code == 409
 
+    with test_sessions() as db:
         assert db.get(FoodListing, listing_id).status == "CANCELLED"
         assert db.get(Reservation, reservation_id).status == "CANCELLED"
 
 
-def test_scheduled_pickup_no_show_at_exact_15_minutes(database_engine: Engine):
+def test_recipient_cancellation_releases_stock(database_engine: Engine):
     test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
     with test_sessions() as db:
         donor_org = create_org(db, "DONOR")
         donor_user = create_user(db, donor_org, "DONOR")
         recipient_org = create_org(db, "RECIPIENT")
         recipient_user = create_user(db, recipient_org, "RECIPIENT")
-        listing = create_listing(db, donor_org, donor_user, stock=5)
+        listing = create_listing(db, donor_org, donor_user, stock=2, status="RESERVED")
+        reservation = Reservation(
+            listing_id=listing.listing_id,
+            recipient_organization_id=recipient_org.organization_id,
+            reserved_by_user_id=recipient_user.user_id,
+            reserved_portions=2,
+            scheduled_pickup_at=get_db_utc_now(db) + timedelta(hours=2),
+            status="RESERVED",
+            is_confirmed=False,
+            reserved_at=get_db_utc_now(db),
+        )
+        db.add(reservation)
+        db.commit()
+        listing_id = listing.listing_id
+        reservation_id = reservation.reservation_id
+        recipient_org_id = recipient_org.organization_id
+        recipient_user_id = recipient_user.user_id
+
+    with test_sessions() as db:
+        result = cancel_reservation(
+            reservation_id,
+            db,
+            (db.get(User, recipient_user_id), db.get(Organization, recipient_org_id)),
+        )
+        assert result.status == "CANCELLED"
+
+    with test_sessions() as db:
+        assert db.get(Reservation, reservation_id).status == "CANCELLED"
+        assert db.get(FoodListing, listing_id).status == "OPEN"
+
+
+def test_reservation_edit_enforces_stock_and_recalculates_listing(database_engine: Engine):
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
+    with test_sessions() as db:
+        donor_org = create_org(db, "DONOR")
+        donor_user = create_user(db, donor_org, "DONOR")
+        recipient_org = create_org(db, "RECIPIENT")
+        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        listing = create_listing(db, donor_org, donor_user, stock=3, status="RESERVED")
+        now = get_db_utc_now(db)
+        reservations = [
+            Reservation(
+                listing_id=listing.listing_id,
+                recipient_organization_id=recipient_org.organization_id,
+                reserved_by_user_id=recipient_user.user_id,
+                reserved_portions=portions,
+                scheduled_pickup_at=now + timedelta(hours=2),
+                status="RESERVED",
+                is_confirmed=False,
+                reserved_at=now,
+            )
+            for portions in (2, 1)
+        ]
+        db.add_all(reservations)
+        db.commit()
+        listing_id = listing.listing_id
+        edited_reservation_id = reservations[0].reservation_id
+        recipient_org_id = recipient_org.organization_id
+        recipient_user_id = recipient_user.user_id
+
+    with test_sessions() as db:
+        recipient_ctx = (
+            db.get(User, recipient_user_id),
+            db.get(Organization, recipient_org_id),
+        )
+        with pytest.raises(HTTPException) as error:
+            update_reservation(
+                edited_reservation_id,
+                ReservationUpdateRequest(reserved_portions=3),
+                db,
+                recipient_ctx,
+            )
+        assert error.value.status_code == status.HTTP_409_CONFLICT
+        db.rollback()
+
+        updated = update_reservation(
+            edited_reservation_id,
+            ReservationUpdateRequest(reserved_portions=1),
+            db,
+            recipient_ctx,
+        )
+        assert updated.reserved_portions == 1
+
+    with test_sessions() as db:
+        assert db.get(Reservation, edited_reservation_id).reserved_portions == 1
+        assert db.get(FoodListing, listing_id).status == "OPEN"
+
+
+@pytest.mark.parametrize(
+    ("elapsed_seconds", "expected_released", "expected_reservation_status", "expected_listing_status"),
+    [
+        (14 * 60 + 59, 0, "RESERVED", "RESERVED"),
+        (15 * 60, 1, "NO_SHOW", "OPEN"),
+        (15 * 60 + 1, 1, "NO_SHOW", "OPEN"),
+    ],
+)
+def test_scheduled_pickup_no_show_boundaries(
+    database_engine: Engine,
+    elapsed_seconds: int,
+    expected_released: int,
+    expected_reservation_status: str,
+    expected_listing_status: str,
+):
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
+    with test_sessions() as db:
+        donor_org = create_org(db, "DONOR")
+        donor_user = create_user(db, donor_org, "DONOR")
+        recipient_org = create_org(db, "RECIPIENT")
+        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        listing = create_listing(db, donor_org, donor_user, stock=2)
         db.flush()
         now = get_db_utc_now(db)
         reservation = Reservation(
@@ -263,7 +394,7 @@ def test_scheduled_pickup_no_show_at_exact_15_minutes(database_engine: Engine):
             recipient_organization_id=recipient_org.organization_id,
             reserved_by_user_id=recipient_user.user_id,
             reserved_portions=2,
-            scheduled_pickup_at=now - timedelta(minutes=15),
+            scheduled_pickup_at=now - timedelta(seconds=elapsed_seconds),
             status="RESERVED",
             is_confirmed=False,
             reserved_at=now - timedelta(hours=1),
@@ -273,10 +404,123 @@ def test_scheduled_pickup_no_show_at_exact_15_minutes(database_engine: Engine):
         listing.status = "RESERVED"
         db.commit()
 
+        reservation_id = reservation.reservation_id
+        listing_id = listing.listing_id
         released = release_overdue_reservations(db, now)
-        assert released == 1
-        assert db.get(Reservation, reservation.reservation_id).status == "NO_SHOW"
-        assert db.get(FoodListing, listing.listing_id).status == "OPEN"
+        assert released == expected_released
+
+    with test_sessions() as db:
+        assert db.get(Reservation, reservation_id).status == expected_reservation_status
+        assert db.get(FoodListing, listing_id).status == expected_listing_status
+        if expected_reservation_status == "RESERVED":
+            reservation = db.get(Reservation, reservation_id)
+            reservation.status = "CANCELLED"
+            db.commit()
+
+
+def test_no_show_listing_deadline_and_missing_scheduled_pickup_fallback(
+    database_engine: Engine,
+):
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
+    with test_sessions() as db:
+        donor_org = create_org(db, "DONOR")
+        donor_user = create_user(db, donor_org, "DONOR")
+        recipient_org = create_org(db, "RECIPIENT")
+        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        now = get_db_utc_now(db)
+
+        expired_listing = create_listing(
+            db, donor_org, donor_user, stock=5, deadline=now - timedelta(seconds=1)
+        )
+        expired_reservation = Reservation(
+            listing_id=expired_listing.listing_id,
+            recipient_organization_id=recipient_org.organization_id,
+            reserved_by_user_id=recipient_user.user_id,
+            reserved_portions=1,
+            scheduled_pickup_at=now - timedelta(minutes=15),
+            status="RESERVED",
+            is_confirmed=False,
+            reserved_at=now - timedelta(hours=1),
+        )
+        fallback_listing = create_listing(
+            db, donor_org, donor_user, stock=5, deadline=now + timedelta(seconds=1)
+        )
+        fallback_reservation = Reservation(
+            listing_id=fallback_listing.listing_id,
+            recipient_organization_id=recipient_org.organization_id,
+            reserved_by_user_id=recipient_user.user_id,
+            reserved_portions=1,
+            scheduled_pickup_at=None,
+            status="RESERVED",
+            is_confirmed=False,
+            reserved_at=now,
+        )
+        db.add_all([expired_reservation, fallback_reservation])
+        db.flush()
+        expired_listing.status = "RESERVED"
+        fallback_listing.status = "RESERVED"
+        db.commit()
+
+        expired_listing_id = expired_listing.listing_id
+        expired_reservation_id = expired_reservation.reservation_id
+        fallback_listing_id = fallback_listing.listing_id
+        fallback_reservation_id = fallback_reservation.reservation_id
+        fallback_deadline = fallback_listing.pickup_deadline
+
+        assert release_overdue_reservations(db, now) == 1
+
+    with test_sessions() as db:
+        assert db.get(Reservation, expired_reservation_id).status == "NO_SHOW"
+        assert db.get(Reservation, fallback_reservation_id).status == "RESERVED"
+        assert release_overdue_reservations(db, fallback_deadline) == 1
+
+    with test_sessions() as db:
+        assert db.get(Reservation, expired_reservation_id).status == "NO_SHOW"
+        assert db.get(FoodListing, expired_listing_id).status == "EXPIRED"
+        assert db.get(Reservation, fallback_reservation_id).status == "NO_SHOW"
+        assert db.get(FoodListing, fallback_listing_id).status == "EXPIRED"
+
+
+@pytest.mark.parametrize(
+    ("initial_listing_status", "expected_reservation_status"),
+    [("CANCELLED", "RESERVED"), ("COMPLETED", "NO_SHOW")],
+)
+def test_no_show_preserves_cancelled_and_completed_listing_states(
+    database_engine: Engine,
+    initial_listing_status: str,
+    expected_reservation_status: str,
+):
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
+    with test_sessions() as db:
+        donor_org = create_org(db, "DONOR")
+        donor_user = create_user(db, donor_org, "DONOR")
+        recipient_org = create_org(db, "RECIPIENT")
+        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        now = get_db_utc_now(db)
+        listing = create_listing(
+            db, donor_org, donor_user, stock=5, status=initial_listing_status
+        )
+        reservation = Reservation(
+            listing_id=listing.listing_id,
+            recipient_organization_id=recipient_org.organization_id,
+            reserved_by_user_id=recipient_user.user_id,
+            reserved_portions=1,
+            scheduled_pickup_at=now - timedelta(minutes=15),
+            status="RESERVED",
+            is_confirmed=False,
+            reserved_at=now - timedelta(hours=1),
+        )
+        db.add(reservation)
+        db.commit()
+        listing_id = listing.listing_id
+        reservation_id = reservation.reservation_id
+
+        expected_released = 0 if initial_listing_status == "CANCELLED" else 1
+        assert release_overdue_reservations(db, now) == expected_released
+
+    with test_sessions() as db:
+        assert db.get(Reservation, reservation_id).status == expected_reservation_status
+        assert db.get(FoodListing, listing_id).status == initial_listing_status
 
 
 def test_completion_and_dispute_resolution(database_engine: Engine):
@@ -286,7 +530,7 @@ def test_completion_and_dispute_resolution(database_engine: Engine):
         donor_user = create_user(db, donor_org, "DONOR")
         recipient_org = create_org(db, "RECIPIENT")
         recipient_user = create_user(db, recipient_org, "RECIPIENT")
-        listing = create_listing(db, donor_org, donor_user, stock=5)
+        listing = create_listing(db, donor_org, donor_user, stock=3)
         db.flush()
         now = get_db_utc_now(db)
         completed = Reservation(
@@ -314,25 +558,41 @@ def test_completion_and_dispute_resolution(database_engine: Engine):
         db.commit()
         completed_id = completed.reservation_id
         reservation_id = reservation.reservation_id
+        listing_id = listing.listing_id
+        donor_org_id = donor_org.organization_id
+        donor_user_id = donor_user.user_id
+        recipient_org_id = recipient_org.organization_id
+        recipient_user_id = recipient_user.user_id
 
         wrong_donor_org = create_org(db, "DONOR")
         wrong_donor_user = create_user(db, wrong_donor_org, "DONOR")
         db.commit()
+        wrong_donor_org_id = wrong_donor_org.organization_id
+        wrong_donor_user_id = wrong_donor_user.user_id
+
+    with test_sessions() as db:
         with pytest.raises(HTTPException) as unauthorized:
             complete_reservation(
                 completed_id,
                 db,
-                (wrong_donor_user, wrong_donor_org),
+                (
+                    db.get(User, wrong_donor_user_id),
+                    db.get(Organization, wrong_donor_org_id),
+                ),
             )
         assert unauthorized.value.status_code == 403
 
+        donor_user = db.get(User, donor_user_id)
+        donor_org = db.get(Organization, donor_org_id)
+        recipient_user = db.get(User, recipient_user_id)
+        recipient_org = db.get(Organization, recipient_org_id)
         completed_result = complete_reservation(
             completed_id,
             db,
             (donor_user, donor_org),
         )
         assert completed_result.status == "COMPLETED"
-        assert db.get(FoodListing, listing.listing_id).status == "OPEN"
+        assert db.get(FoodListing, listing_id).status == "OPEN"
 
         opened = open_dispute(
             reservation_id,
@@ -349,21 +609,17 @@ def test_completion_and_dispute_resolution(database_engine: Engine):
         )
         assert accepted.status == "COMPLETED"
         assert accepted.dispute_status == "ACCEPTED"
+        assert db.get(FoodListing, listing_id).status == "COMPLETED"
 
     with test_sessions() as db:
-        donor_org = db.scalar(select(Organization).where(Organization.organization_type == "DONOR"))
-        donor_user = db.scalar(select(User).where(User.organization_id == donor_org.organization_id))
-        recipient_org = db.scalar(
-            select(Organization).where(Organization.organization_type == "RECIPIENT")
-        )
-        recipient_user = db.scalar(
-            select(User).where(User.organization_id == recipient_org.organization_id)
-        )
-        listing = db.scalar(select(FoodListing))
+        donor_org = db.get(Organization, donor_org_id)
+        donor_user = db.get(User, donor_user_id)
+        recipient_org = db.get(Organization, recipient_org_id)
+        recipient_user = db.get(User, recipient_user_id)
         rejected_ids = []
         for index in range(3):
             rejected = Reservation(
-                listing_id=listing.listing_id,
+                listing_id=listing_id,
                 recipient_organization_id=recipient_org.organization_id,
                 reserved_by_user_id=recipient_user.user_id,
                 reserved_portions=1,
@@ -410,7 +666,7 @@ def test_suspension_cancels_reservations_and_preserves_cancelled_listings(databa
         db.add(admin)
         db.flush()
 
-        open_listing = create_listing(db, donor_org, donor_user, stock=5)
+        open_listing = create_listing(db, donor_org, donor_user, stock=2)
         cancelled_listing = create_listing(db, donor_org, donor_user, stock=3, status="CANCELLED")
         db.flush()
         now = get_db_utc_now(db)
@@ -427,18 +683,31 @@ def test_suspension_cancels_reservations_and_preserves_cancelled_listings(databa
         db.add(reservation)
         db.commit()
 
+        admin_id = admin.user_id
+        donor_org_id = donor_org.organization_id
+        recipient_org_id = recipient_org.organization_id
         open_listing_id = open_listing.listing_id
         cancelled_listing_id = cancelled_listing.listing_id
         reservation_id = reservation.reservation_id
 
-        result = suspend_organization(recipient_org.organization_id, db, admin)
+    with test_sessions() as db:
+        admin = db.get(User, admin_id)
+        result = suspend_organization(recipient_org_id, db, admin)
         assert result.verification_status == "SUSPENDED"
+
+    with test_sessions() as db:
+        assert db.get(Organization, recipient_org_id).verification_status == "SUSPENDED"
         assert db.get(Reservation, reservation_id).status == "CANCELLED"
         assert db.get(FoodListing, open_listing_id).status == "OPEN"
         assert db.get(FoodListing, cancelled_listing_id).status == "CANCELLED"
 
+        recipient_org = db.get(Organization, recipient_org_id)
         recipient_org.verification_status = "APPROVED"
         db.commit()
 
-        suspend_organization(donor_org.organization_id, db, admin)
+        admin = db.get(User, admin_id)
+        suspend_organization(donor_org_id, db, admin)
+
+    with test_sessions() as db:
         assert db.get(FoodListing, open_listing_id).status == "CANCELLED"
+        assert db.get(Reservation, reservation_id).status == "CANCELLED"

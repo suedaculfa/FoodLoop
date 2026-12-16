@@ -39,6 +39,41 @@ def lock_listing(db: Session, listing_id: int) -> FoodListing | None:
     return db.scalar(stmt)
 
 
+def recalculate_listing_status(db: Session, listing: FoodListing, now_utc) -> None:
+    if listing.status in ("CANCELLED", "COMPLETED"):
+        return
+
+    completed_portions = (
+        db.scalar(
+            select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
+                Reservation.listing_id == listing.listing_id,
+                Reservation.status == "COMPLETED",
+            )
+        )
+        or 0
+    )
+    reserved_portions = (
+        db.scalar(
+            select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
+                Reservation.listing_id == listing.listing_id,
+                Reservation.status == "RESERVED",
+            )
+        )
+        or 0
+    )
+
+    available_portions = listing.portion_count - completed_portions - reserved_portions
+    if completed_portions >= listing.portion_count:
+        listing.status = "COMPLETED"
+    elif available_portions <= 0 and reserved_portions > 0:
+        listing.status = "RESERVED"
+    elif listing.pickup_deadline <= now_utc:
+        listing.status = "EXPIRED"
+    else:
+        listing.status = "OPEN"
+    listing.updated_at = now_utc
+
+
 def release_overdue_reservations(db: Session, now_utc) -> int:
     active_bookings = list(
         db.scalars(
@@ -75,41 +110,13 @@ def release_overdue_reservations(db: Session, now_utc) -> int:
             released_count += 1
             affected_listing_ids.add(listing.listing_id)
 
+    if released_count:
+        db.flush()
+
     for lid in affected_listing_ids:
         listing = listings_map.get(lid)
-        if not listing:
-            continue
-        if listing.status in ("CANCELLED", "COMPLETED"):
-            continue
-        if listing.pickup_deadline <= now_utc:
-            if listing.status in ("OPEN", "RESERVED"):
-                listing.status = "EXPIRED"
-                listing.updated_at = now_utc
-        else:
-            completed_portions = (
-                db.scalar(
-                    select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
-                        Reservation.listing_id == lid,
-                        Reservation.status == "COMPLETED",
-                    )
-                )
-                or 0
-            )
-            reserved_portions = (
-                db.scalar(
-                    select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
-                        Reservation.listing_id == lid,
-                        Reservation.status == "RESERVED",
-                    )
-                )
-                or 0
-            )
-            available_portions = listing.portion_count - completed_portions - reserved_portions
-            if available_portions <= 0 and reserved_portions > 0:
-                listing.status = "RESERVED"
-            else:
-                listing.status = "OPEN"
-            listing.updated_at = now_utc
+        if listing:
+            recalculate_listing_status(db, listing, now_utc)
 
     if released_count > 0:
         db.commit()

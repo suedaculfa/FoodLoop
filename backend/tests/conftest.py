@@ -4,6 +4,7 @@ import os
 import secrets
 import time
 from collections.abc import Iterator
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, text
@@ -12,15 +13,24 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.testclient import TestClient
 
-TEST_DATABASE_NAME = "FoodLoopTest"
+TEST_DATABASE_PREFIX = "FoodLoopTest"
 os.environ.setdefault("APP_ORIGIN", "http://localhost:5173")
 os.environ["COOKIE_SECURE"] = "true"
 
 
 def _test_database_url() -> URL:
+    database_name = f"{TEST_DATABASE_PREFIX}_{uuid4().hex[:12].upper()}"
     configured_url = os.getenv("TEST_DATABASE_URL")
     if configured_url:
         url = make_url(configured_url)
+        if url.database != TEST_DATABASE_PREFIX and not (
+            url.database and url.database.startswith(f"{TEST_DATABASE_PREFIX}_")
+        ):
+            raise RuntimeError(
+                "TEST_DATABASE_URL must target the dedicated FoodLoopTest database "
+                "or a FoodLoopTest_* database."
+            )
+        url = url.set(database=database_name)
     else:
         password = os.getenv("TEST_DATABASE_PASSWORD")
         if not password:
@@ -34,7 +44,7 @@ def _test_database_url() -> URL:
             password=password,
             host=os.getenv("TEST_DATABASE_HOST", "127.0.0.1"),
             port=int(os.getenv("TEST_DATABASE_PORT", "1433")),
-            database=TEST_DATABASE_NAME,
+            database=database_name,
             query={
                 "driver": os.getenv(
                     "TEST_DATABASE_DRIVER", "ODBC Driver 18 for SQL Server"
@@ -45,10 +55,8 @@ def _test_database_url() -> URL:
 
     if url.drivername != "mssql+pyodbc":
         raise RuntimeError("Backend tests require a mssql+pyodbc TEST_DATABASE_URL.")
-    if url.database != TEST_DATABASE_NAME:
-        raise RuntimeError(
-            f"Backend tests only use the dedicated {TEST_DATABASE_NAME} database."
-        )
+    if not url.database or not url.database.startswith(f"{TEST_DATABASE_PREFIX}_"):
+        raise RuntimeError("Backend tests require an isolated FoodLoopTest_* database.")
     return url
 
 
@@ -93,22 +101,30 @@ def database_engine() -> Iterator[Engine]:
     try:
         database_exists = connection.execute(
             text("SELECT DB_ID(:database_name)"),
-            {"database_name": TEST_DATABASE_NAME},
+            {"database_name": TEST_DATABASE_URL.database},
         ).scalar_one()
         if database_exists is None:
-            connection.exec_driver_sql(f"CREATE DATABASE [{TEST_DATABASE_NAME}]")
+            connection.exec_driver_sql(f"CREATE DATABASE [{TEST_DATABASE_URL.database}]")
+        else:
+            raise RuntimeError(
+                "Refusing to reuse an existing isolated test database."
+            )
     finally:
         connection.close()
-        master_engine.dispose()
 
     engine = create_engine(TEST_DATABASE_URL, pool_pre_ping=True)
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
     try:
+        Base.metadata.create_all(engine)
         yield engine
     finally:
-        Base.metadata.drop_all(engine)
         engine.dispose()
+        with master_engine.connect() as connection:
+            connection.exec_driver_sql(
+                f"ALTER DATABASE [{TEST_DATABASE_URL.database}] "
+                "SET SINGLE_USER WITH ROLLBACK IMMEDIATE"
+            )
+            connection.exec_driver_sql(f"DROP DATABASE [{TEST_DATABASE_URL.database}]")
+        master_engine.dispose()
 
 
 @pytest.fixture
