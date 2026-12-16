@@ -5,13 +5,16 @@ description: Run FoodLoop backend integration tests against an isolated SQL Serv
 
 ## Requirements
 
-* SQL Server with permission to create the `FoodLoopTest` database
+* SQL Server with permission to create and drop `FoodLoopTest_*` databases
 * Microsoft ODBC Driver 17 or 18 for SQL Server
 * Python dependencies from `requirements-test.txt`
 
-The test fixture creates `FoodLoopTest` if needed and drops/recreates the
-application tables before and after the test session. Do not point the tests
-at a development, staging, or production database.
+Each pytest process creates a uniquely named `FoodLoopTest_<random>` database
+and drops only that generated database at the end of the session. A supplied
+`TEST_DATABASE_URL` must name `FoodLoopTest` or `FoodLoopTest_*`; the fixture
+replaces that database name with its unique test database. It refuses to reuse
+an existing generated name. Never use a development, staging, or production
+SQL Server credential or endpoint for tests.
 
 ## Run locally
 
@@ -31,4 +34,6 @@ Pop-Location
 ```
 
 Alternatively, provide `TEST_DATABASE_URL` as a SQLAlchemy
-`mssql+pyodbc` URL whose database name is exactly `FoodLoopTest`.
+`mssql+pyodbc` URL whose database name is `FoodLoopTest` or starts with
+`FoodLoopTest_`. Tests use independent sessions for concurrent reservation
+requests; each run uses its own database.
