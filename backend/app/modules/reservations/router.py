@@ -35,6 +35,10 @@ class ReservationStatusFilter(str, Enum):
 
 
 def _sync_listing_status_from_stock(db: Session, listing: FoodListing, now_utc) -> None:
+    if listing.status == "CANCELLED":
+        listing.updated_at = now_utc
+        return
+
     completed_portions = (
         db.scalar(
             select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(

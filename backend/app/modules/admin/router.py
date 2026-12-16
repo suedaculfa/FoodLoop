@@ -1,7 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db, get_db_utc_now
@@ -132,14 +132,45 @@ def suspend_organization(
                 )
             ).all()
         )
+        affected_listing_ids = {reservation.listing_id for reservation in active_reservations}
         for reservation in active_reservations:
             reservation.status = "CANCELLED"
             reservation.cancelled_at = now_utc
 
-            listing = db.get(FoodListing, reservation.listing_id)
-            if listing and listing.status == "RESERVED":
+        for listing_id in affected_listing_ids:
+            listing = db.get(FoodListing, listing_id)
+            if not listing or listing.status == "CANCELLED":
+                continue
+
+            completed_portions = (
+                db.scalar(
+                    select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
+                        Reservation.listing_id == listing_id,
+                        Reservation.status == "COMPLETED",
+                    )
+                )
+                or 0
+            )
+            reserved_portions = (
+                db.scalar(
+                    select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
+                        Reservation.listing_id == listing_id,
+                        Reservation.status == "RESERVED",
+                    )
+                )
+                or 0
+            )
+            available_portions = listing.portion_count - completed_portions - reserved_portions
+
+            if completed_portions >= listing.portion_count:
+                listing.status = "COMPLETED"
+            elif available_portions > 0:
                 listing.status = "OPEN" if listing.pickup_deadline > now_utc else "EXPIRED"
-                listing.updated_at = now_utc
+            elif reserved_portions > 0:
+                listing.status = "RESERVED"
+            else:
+                listing.status = "EXPIRED"
+            listing.updated_at = now_utc
 
     db.commit()
     db.refresh(org)

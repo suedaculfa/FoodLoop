@@ -61,7 +61,7 @@ def release_overdue_reservations(db: Session, now_utc) -> int:
 
     for booking in active_bookings:
         listing = listings_map.get(booking.listing_id)
-        if not listing:
+        if not listing or listing.status == "CANCELLED":
             continue
 
         if booking.scheduled_pickup_at is not None:
@@ -79,12 +79,36 @@ def release_overdue_reservations(db: Session, now_utc) -> int:
         listing = listings_map.get(lid)
         if not listing:
             continue
+        if listing.status in ("CANCELLED", "COMPLETED"):
+            continue
         if listing.pickup_deadline <= now_utc:
             if listing.status in ("OPEN", "RESERVED"):
                 listing.status = "EXPIRED"
                 listing.updated_at = now_utc
-        elif listing.status == "RESERVED":
-            listing.status = "OPEN"
+        else:
+            completed_portions = (
+                db.scalar(
+                    select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
+                        Reservation.listing_id == lid,
+                        Reservation.status == "COMPLETED",
+                    )
+                )
+                or 0
+            )
+            reserved_portions = (
+                db.scalar(
+                    select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
+                        Reservation.listing_id == lid,
+                        Reservation.status == "RESERVED",
+                    )
+                )
+                or 0
+            )
+            available_portions = listing.portion_count - completed_portions - reserved_portions
+            if available_portions <= 0 and reserved_portions > 0:
+                listing.status = "RESERVED"
+            else:
+                listing.status = "OPEN"
             listing.updated_at = now_utc
 
     if released_count > 0:
@@ -379,6 +403,21 @@ def cancel_listing(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Only OPEN listings before their pickup deadline can be cancelled",
+        )
+
+    active_reservation_count = (
+        db.scalar(
+            select(func.count(Reservation.reservation_id)).where(
+                Reservation.listing_id == listing_id,
+                Reservation.status == "RESERVED",
+            )
+        )
+        or 0
+    )
+    if active_reservation_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Listing cannot be cancelled while active reservations exist",
         )
 
     listing.status = "CANCELLED"
