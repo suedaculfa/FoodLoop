@@ -122,7 +122,7 @@ and planned test IDs are tracked in
 | FR-SYS-06 | Prevent concurrent over-allocation while permitting partial reservations. | Implemented in source with SQL Server row locking; separate-session test evidence is absent |
 | FR-SYS-07 | Block new Recipient reservations for three days after three countable no-shows within any rolling 30-day span. Pending disputes do not count; accepted disputes become `COMPLETED`; rejected disputes remain countable; each later qualifying no-show restarts the block through three days after that occurrence. | Implemented in source; automated policy test evidence is absent |
 | FR-SYS-08 | Expose liveness at `GET /health/live`. | Implemented |
-| FR-SYS-09 | Expose readiness at `GET /health/ready`; return HTTP 200 when the database is reachable and HTTP 503 otherwise. | Approved; missing from source under DR-06 |
+| FR-SYS-09 | Expose readiness at `GET /health/ready`; return HTTP 200 when the database is reachable and HTTP 503 otherwise. | Implemented; SQL Server-backed reachable and unavailable database tests exist under BL-OPS-01 |
 
 ## Proposed AI extensions
 
@@ -159,3 +159,12 @@ in [decisions](./decisions.md); approval does not mean implementation or
 acceptance testing is complete. The implementation order and remaining work
 are recorded in the [backlog](./backlog.md) and
 [development plan](./development-plan.md).
+
+## Confirmed requirement gap
+
+The Admin UI submits an optional moderation reason for account blocking, but
+the current backend does not persist or expose a documented moderation-reason
+requirement. This is not currently represented by an existing FR or approved
+DR. The implementation and test gap is tracked as BL-CORE-04; it must not be
+treated as a completed requirement until persistence, authorization, and test
+evidence exist.

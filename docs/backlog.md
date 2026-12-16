@@ -16,7 +16,7 @@ start production deployment under the development-only DR-18 approval.
 ## Existing implementation baseline
 
 The following capabilities were observed in source code. They are not marked
-accepted or test-complete because no tracked automated tests were found:
+accepted or test-complete unless a task below has retained test evidence:
 
 * Registration, login/logout, profile, password hashing, JWT cookie, and
   role/organization checks
@@ -25,7 +25,10 @@ accepted or test-complete because no tracked automated tests were found:
 * Admin organization governance, user block/unblock, manual sweep, and
   no-show disputes/penalties
 * Backend Gemini recipient recommendation endpoint and ranking fallback
-* Four Alembic revisions and a SQL Server-only local compose service
+* Four Alembic revisions, a SQL Server-only local compose service, and a
+  combined FastAPI/React Dockerfile
+* SQL Server-backed backend integration tests and GitHub Actions backend and
+  frontend CI checks
 
 See [functional requirements](./functional-requirements.md) and
 [requirements traceability](./requirements-traceability.md) for source

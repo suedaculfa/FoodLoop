@@ -8,10 +8,13 @@ ms.date: 2026-12-14
 
 > **Status: DRAFT. Decision approvals are recorded; tests and implementation evidence remain outstanding.**
 
-This matrix maps requirements to current code and verification work. The
-repository has no tracked automated tests in `test/`, no `pytest` dependency,
-and no frontend test script. Every `T-*` identifier below is a proposed test
-case reference, not an existing test or a completed result. See the
+This matrix maps requirements to current code and verification work.
+The repository now has SQL Server-backed backend integration tests and
+GitHub Actions backend/frontend CI checks. Every `T-*` identifier below is a
+planned or existing test reference only when linked to a retained test; an
+identifier by itself is not completed evidence. Remaining state,
+concurrency, migration, frontend, load, and release-gate coverage is tracked
+in the backlog and must not be inferred from source or CI configuration. See the
 [functional requirements](./functional-requirements.md), [non-functional
 requirements](./non-functional-requirements.md), and
 [backlog](./backlog.md).
@@ -20,9 +23,9 @@ requirements](./non-functional-requirements.md), and
 
 | Requirement IDs | Primary code evidence | Verification reference | Current test evidence |
 |---|---|---|---|
-| FR-AUTH-01 to FR-AUTH-05 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/organizations/models.py` | T-AUTH-01 registration validation and atomic record creation | None found |
-| FR-AUTH-06 to FR-AUTH-12 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-AUTH-02 login/cookie; T-AUTH-03 roles, active user, and organization approval | None found |
-| FR-AUTH-13 to FR-AUTH-18 | `../frontend/src/App.tsx`; `../frontend/src/context/AuthContext.tsx`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/auth/router.py` | T-AUTH-04 role routing; T-AUTH-05 registration defaults and validation | None found |
+| FR-AUTH-01 to FR-AUTH-05 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/organizations/models.py` | T-AUTH-01 registration validation and atomic record creation | SQL Server-backed registration test exists |
+| FR-AUTH-06 to FR-AUTH-12 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-AUTH-02 login/cookie; T-AUTH-03 roles, active user, and organization approval | Login, cookie, incorrect-password, and unauthenticated-access tests exist; role and approval matrices remain absent |
+| FR-AUTH-13 to FR-AUTH-18 | `../frontend/src/App.tsx`; `../frontend/src/context/AuthContext.tsx`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/auth/router.py` | T-AUTH-04 role routing; T-AUTH-05 registration defaults and validation | Registration and login source coverage exists; frontend role-routing tests are absent |
 | FR-DON-01 to FR-DON-05 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-01 create/update/cancel ownership and state; T-DON-02 committed-stock edit boundaries | None found |
 | FR-DON-06 to FR-DON-07 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-03 listing ownership, filters, and pagination | None found |
 | FR-DON-08 to FR-DON-11 | `../backend/app/modules/reservations/router.py`; `../frontend/src/pages/DonorDashboard.tsx`; `../frontend/src/components/Disputes.tsx` | T-DON-04 owning-Donor confirmation/completion; T-DON-05 approved dispute lifecycle; BL-CORE-03 | None found |
@@ -36,7 +39,7 @@ requirements](./non-functional-requirements.md), and
 | FR-SYS-01 to FR-SYS-02 | `../backend/app/core/scheduler.py`; `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py` | T-SYS-01 deadline boundary and API enforcement; verify worker behavior with min 0/max 1 under BL-DEV-DEPLOY-01 | None found |
 | FR-SYS-03 to FR-SYS-04 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/models.py` | T-SYS-02 scheduled pickup plus 15-minute no-show boundary; T-SYS-03 status matrix with terminal `CANCELLED`; BL-CORE-01 and BL-CORE-02 | None found |
 | FR-SYS-05 to FR-SYS-07 | `../backend/app/core/scheduler.py`; `../backend/app/modules/reservations/penalties.py`; `../backend/app/modules/reservations/router.py` | T-SYS-04 one-replica dev worker and scale-to-zero behavior; T-SYS-05 concurrent partial reservations; T-SYS-06 approved penalty/dispute effects; BL-TEST-02 | None found |
-| FR-SYS-08 to FR-SYS-09 | `../backend/app/main.py` | T-SYS-07 liveness and database readiness: 200 reachable, 503 unavailable; BL-OPS-01 | Liveness exists; readiness not implemented |
+| FR-SYS-08 to FR-SYS-09 | `../backend/app/main.py`; `../backend/tests/test_health_api.py` | T-SYS-07 liveness and database readiness: 200 reachable, 503 unavailable; BL-OPS-01 | Liveness and readiness implemented; reachable and unavailable database behavior covered by SQL Server-backed tests |
 
 ## AI requirement traceability
 
@@ -58,11 +61,11 @@ requirements](./non-functional-requirements.md), and
 | NFR-AVL-01 | Azure deployment and monitoring | T-NFR-AVL-01 full-month availability evidence | No deployment or measurement found |
 | NFR-DATA-01 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/alembic/versions/` | T-NFR-DATA-01 partial-allocation, terminal-state, active-reservation cancellation, no-show, and dispute tests; BL-TEST-02 and BL-CORE-01 | Source present; approved edge cases not yet tested |
 | NFR-TIME-01 | `../backend/app/core/database.py`; listing/reservation schemas; frontend date utilities | T-NFR-TIME-01 UTC serialization and boundary tests | Source checks present; tests absent |
-| NFR-OBS-01 to NFR-OBS-02 | `../backend/app/main.py`; Azure Container Apps and Azure SQL development diagnostics | T-NFR-OBS-01 secret/prompt redaction and health tests; T-NFR-OBS-02 lifecycle and readiness checks; BL-OPS-01 and BL-OBS-01 | Liveness exists; readiness, prompt-log verification, and diagnostics remain outstanding |
+| NFR-OBS-01 to NFR-OBS-02 | `../backend/app/main.py`; Azure Container Apps and Azure SQL development diagnostics | T-NFR-OBS-01 secret/prompt redaction and health tests; T-NFR-OBS-02 lifecycle and readiness checks; BL-OPS-01 and BL-OBS-01 | Liveness and readiness are implemented and tested; prompt-log verification and Azure diagnostics remain outstanding |
 | NFR-REC-01 | Azure SQL free offer under Azure for Students | T-NFR-REC-01 verify offer eligibility/limits for dev; production restore exercise with approved RPO/RTO; BL-DEV-DEPLOY-01 | No resource or recovery evidence found |
 | NFR-API-01 | Current routers and FastAPI schema | T-NFR-API-01 current OpenAPI route/error contract tests; BL-API-01 | No contract tests found |
-| NFR-DEP-01 | Combined Docker image, GHCR, Azure Container Apps, Azure SQL | T-NFR-DEP-01 migration failure gate and post-deploy health validation; BL-DOCKER-01 and BL-DEV-DEPLOY-01 | No image or deployment pipeline found |
-| NFR-TEST-01 | Test suites and evidence storage | T-NFR-TEST-01 audit that every approved requirement has retained verification | No test suite found |
+| NFR-DEP-01 | Combined Docker image, GHCR, Azure Container Apps, Azure SQL | T-NFR-DEP-01 migration failure gate and post-deploy health validation; BL-DOCKER-01 and BL-DEV-DEPLOY-01 | A combined Dockerfile and Docker smoke-test evidence exist; GHCR publication and Azure deployment are absent |
+| NFR-TEST-01 | Test suites and evidence storage | T-NFR-TEST-01 audit that every approved requirement has retained verification | Backend integration tests and frontend CI checks exist; requirement-wide verification evidence remains incomplete |
 
 ## Test evidence rules
 

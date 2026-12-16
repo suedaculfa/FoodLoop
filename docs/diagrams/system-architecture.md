@@ -11,8 +11,9 @@ ms.date: 2026-12-14
 ## Current architecture
 
 The diagram reflects tracked implementation. Docker Compose currently runs
-only SQL Server; the diagram's app components are source-code components, not
-containerized services.
+only SQL Server; the root Dockerfile provides a combined application image,
+but Docker Compose does not start the app container and no Azure deployment
+exists. The diagram's app components are source-code components.
 
 ```mermaid
 flowchart LR
