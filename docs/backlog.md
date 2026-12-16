@@ -66,7 +66,7 @@ dependent implementation tasks below remain open.
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
 | BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; latest suite including Docker SPA tests: 8 passed against SQL Server | `cc8058c`; PR #1; merged as `696120c` |
-| BL-TEST-02 | P0 | Not started | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | - |
+| BL-TEST-02 | P0 | Done | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | PR #5 final review: full SQL Server backend suite, 44 passed locally and in Actions run `49899868939`, attempt 2, on `e0860f3`; includes test-host safety and lifecycle integrity regressions. Both backend and frontend jobs passed. |
 | BL-TEST-03 | P1 | Not started | QA agent; Frontend agent | Approved documentation baseline | Approve frontend test approach and cover role navigation, filters, pagination, reservation states, and user-visible errors | - |
 | BL-DB-01 | P1 | Not started | QA agent; Backend agent | BL-TEST-01 | Verify migration upgrade from an empty database and a supported existing revision; record recovery expectations | - |
 | BL-CI-01 | P0 | Done | Platform/DevOps agent; QA agent; Backend agent; Frontend agent | BL-TEST-01 | Added GitHub Actions backend-test and frontend lint/build jobs with no deployment; user confirmed GitHub Actions passed after ODBC Driver 18 installation | `ea846c9`; PR #1; merged as `696120c` |
@@ -93,8 +93,8 @@ dependent implementation tasks below remain open.
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-CORE-01 | P0 | Not started | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Preserve `CANCELLED` as terminal; reject Donor listing cancellation when any active reservation exists; test all stock-changing paths | - |
-| BL-CORE-02 | P0 | Not started | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Apply the approved scheduled-pickup plus 15-minute no-show rule; test portion release and listing outcome; preserve immediate API deadline checks | - |
+| BL-CORE-01 | P0 | In progress | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Preserve `CANCELLED` as terminal; reject Donor listing cancellation when any active reservation exists; test all stock-changing paths | Implementation/tests in this PR; dev deployment validation remains open |
+| BL-CORE-02 | P0 | In progress | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Apply the approved scheduled-pickup plus 15-minute no-show rule; test portion release and listing outcome; preserve immediate API deadline checks | Implementation/tests in this PR; dev deployment validation remains open |
 | BL-CORE-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-01, BL-DEV-DEPLOY-01 | Verify the owning Donor completes a reservation and unauthorized roles are rejected; keep API, UI, and requirements aligned | - |
 | BL-CORE-04 | P1 | Not started | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Persist the moderation reason already submitted by the Admin UI and expose it only through authorized Admin reads; test persistence and access control | - |
 
@@ -118,6 +118,39 @@ dependent implementation tasks below remain open.
 | BL-AI-02 | P2 | Deferred | AI integration agent; Frontend agent; Security agent; QA agent | Reopen DR-15 and DR-17 through human approval | Do not implement Donor AI drafting in the current MVP; if reopened, require editable drafts and explicit Donor submission | - |
 | BL-FE-01 | P2 | Not started | Frontend agent; Backend agent; QA agent | BL-TEST-03, BL-API-01 | Align category matching and pagination; schedule after the approved MVP sequence | - |
 | BL-PERF-01 | P1 | Not started; future release evidence | QA agent; Platform/DevOps agent | BL-CI-01, BL-DEV-DEPLOY-01 | Measure the existing 100-virtual-user and P95 target in an approved environment; retain conditions and results without claiming a production SLO | - |
+
+## BL-TEST-02 / BL-CORE-01 / BL-CORE-02 evidence
+
+* Follow-up implementation commit: `e4a44587470aae08fe0e7e1ab66a855fc26a6495`.
+* Follow-up documentation commit: `83e1069a8ff4c41d1d04b6ec00a0d77fc7c24e57`.
+* SQL Server tests create a unique `FoodLoopTest_<random>` database per run
+  and drop only that generated database; external `TEST_DATABASE_URL` values
+  must first name the dedicated test database namespace.
+* Final review on 2026-12-16 requires explicit
+  `TEST_DATABASE_APPROVED_HOST=host:port` approval of a disposable test-only
+  instance for setup and cleanup, rejects connection overrides, and never
+  reuses or drops a pre-existing generated database.
+* Final-review SQL Server: dedicated disposable Docker container
+  `foodloop-pr5-review-fa011e1`, loopback port 32768, SQL Server 2022
+  (`16.0.4335.5`), ODBC Driver 18; not the development Compose instance.
+* Focused command: `cd backend && .venv/bin/python -m pytest -q tests/test_reservation_lifecycle.py`
+  with test-only host/port, matching host approval, and temporary credentials
+  supplied in the environment. Result: 28 passed.
+* Full backend command: `cd backend && .venv/bin/python -m pytest -q tests`
+  with the same environment. Final-review result: 44 passed.
+* A query of `sys.databases` after fixture cleanup found zero
+  `FoodLoopTest_*` databases.
+* Completion remains stock-derived: all portions must be completed and no
+  active reservation may remain. No-show processing raises an integrity
+  error before mutations if a `COMPLETED` or `CANCELLED` listing has an active
+  reservation; no automatic repair or new no-show policy is assumed.
+* GitHub Actions PR run `49899868939`, attempt 2, passed on correction commit
+  `e0860f3dcef76a1aac53b57b51af4c5e268ee6aa`: backend 44 passed; frontend
+  lint/build passed with seven existing lint warnings. The initial attempt
+  concluded `action_required` without jobs; a rerun produced the retained
+  passing evidence. Final-head checks must also pass before merge.
+* Remaining evidence gap: Azure Container Apps deployment and scale-to-zero
+  lifecycle behavior are not claimed because BL-DEV-DEPLOY-01 remains open.
 
 ## Backlog rules
 

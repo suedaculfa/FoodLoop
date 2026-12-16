@@ -123,6 +123,29 @@ UI subject to DR-14. Donor AI drafting is deferred. See
 [requirements traceability](./requirements-traceability.md) and
 [deployment architecture](./deployment-architecture.md).
 
+Reservation lifecycle implementation now preserves terminal `CANCELLED` and
+valid stock-derived `COMPLETED` listing states, rejects Donor cancellation
+with active `RESERVED` reservations, applies the 15-minute scheduled-pickup
+no-show cutoff, and uses one shared stock and status recalculation helper for
+reservation and suspension transitions.
+SQL Server-backed integration coverage in
+`backend/tests/test_reservation_lifecycle.py` uses separate sessions for
+partial-allocation concurrency and verifies cancellation, completion, no-show,
+dispute, and suspension transitions. The test fixture creates a unique
+`FoodLoopTest_*` database per run and only drops that generated database.
+Destructive setup and cleanup require an explicit matching
+`TEST_DATABASE_APPROVED_HOST=host:port` approval for a disposable test-only
+SQL Server instance; alternate connection overrides are rejected.
+
+A `COMPLETED` listing requires all its portions in `COMPLETED` reservations
+and no active `RESERVED` reservations, consistent with the existing stock
+calculation and DR-03. No-show processing rejects active reservations on
+`COMPLETED` or `CANCELLED` listings with an explicit integrity error before
+mutating any reservations. The lifecycle worker logs that error through its
+existing exception handler; API calls fail rather than report successful
+processing. Repairing corrupt historical data is not an approved business
+transition and is not performed automatically.
+
 ## Approval boundary
 
 This design remains a draft of current facts and approved targets. The

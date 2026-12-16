@@ -59,7 +59,7 @@ and planned test IDs are tracked in
 |---|---|---|
 | FR-DON-01 | An approved Donor creates a listing with title, optional description, category, portions, pickup location, and future deadline. | Implemented |
 | FR-DON-02 | A Donor updates only its own `OPEN` listing before its deadline; other states and owners are rejected. | Implemented |
-| FR-DON-03 | A Donor cancels only its own eligible listing and retains its record. Reject cancellation while any active `RESERVED` reservation exists. | Partially implemented; active-reservation blocking and tests are outstanding under DR-13 |
+| FR-DON-03 | A Donor cancels only its own eligible listing and retains its record. Reject cancellation while any active `RESERVED` reservation exists. | Implemented; SQL Server-backed lifecycle tests verify active-reservation rejection |
 | FR-DON-04 | Require a listing title of 2 to 200 characters. | Implemented |
 | FR-DON-05 | Reject a portion-count reduction below portions already reserved or completed. | Implemented |
 | FR-DON-06 | Retrieve the Donor organization's listings with status filtering and pagination. | Implemented in API; dashboard requests only the first 50 records |
@@ -78,8 +78,8 @@ and planned test IDs are tracked in
 | ID | Requirement and acceptance outcome | Status |
 |---|---|---|
 | FR-REC-01 | Approved Recipients browse `OPEN` listings whose deadlines are in the future. | Implemented in API; dashboard has a fixed first-page limit |
-| FR-REC-02 | An approved Recipient reserves a positive number of portions and selects a valid pickup time. Multiple partial reservations are allowed; total reserved plus completed portions must not exceed listing stock. | Implemented in source; concurrency test evidence is absent |
-| FR-REC-03 | A Recipient cancels only its own active reservation and inventory is recalculated without reopening a `CANCELLED` listing. | Partially implemented; terminal-state behavior and tests remain under DR-12 |
+| FR-REC-02 | An approved Recipient reserves a positive number of portions and selects a valid pickup time. Multiple partial reservations are allowed; total reserved plus completed portions must not exceed listing stock. | Implemented; separate-session SQL Server concurrency test evidence exists |
+| FR-REC-03 | A Recipient cancels only its own active reservation and inventory is recalculated without reopening a `CANCELLED` listing. | Implemented; terminal-state SQL Server-backed test evidence exists |
 | FR-REC-04 | Filter available listings by category and location with consistent results in API and UI. | Partially implemented; API category matching and UI category matching differ |
 | FR-REC-05 | View an available listing or a listing on which the Recipient organization has a reservation. | Implemented |
 | FR-REC-06 | Listing responses report total, available, reserved, and completed portions accurately. | Implemented in code; not covered by automated tests |
@@ -102,7 +102,7 @@ and planned test IDs are tracked in
 | FR-ADMIN-03 | List organizations, optionally filtered by verification status. | Implemented |
 | FR-ADMIN-04 | Suspend an `APPROVED` organization. | Implemented |
 | FR-ADMIN-05 | On Donor suspension, cancel its active listings and related `RESERVED` reservations. | Implemented |
-| FR-ADMIN-06 | On Recipient suspension, cancel its active reservations and release or expire affected listings without reopening a `CANCELLED` listing. | Partially implemented; terminal-state correction and tests are outstanding under DR-12 |
+| FR-ADMIN-06 | On Recipient suspension, cancel its active reservations and release or expire affected listings without reopening a `CANCELLED` listing. | Implemented; SQL Server-backed suspension tests preserve `CANCELLED` listings |
 | FR-ADMIN-07 | Reinstate a `SUSPENDED` organization to `APPROVED`. | Implemented |
 | FR-ADMIN-08 | Block a user account so protected operations are denied. | Implemented |
 | FR-ADMIN-09 | Prevent an Admin from blocking their own account. | Implemented |
@@ -116,10 +116,10 @@ and planned test IDs are tracked in
 |---|---|---|
 | FR-SYS-01 | Change an `OPEN` listing to `EXPIRED` after its pickup deadline. | Implemented in the lifecycle sweep; dev worker cadence is 60 seconds while a replica is active |
 | FR-SYS-02 | Enforce deadline eligibility in API requests independently of scheduled processing. | Implemented |
-| FR-SYS-03 | Mark a still-`RESERVED` reservation `NO_SHOW` 15 minutes after its scheduled pickup time; if that time is absent, use the listing deadline. A completion before the cutoff remains allowed. | Implemented in source; boundary and lifecycle test evidence is absent |
-| FR-SYS-04 | Recalculate listing status from total, reserved, completed portions, and deadline while preserving terminal `CANCELLED`. | Partially implemented; a recalculation path can reopen a cancelled listing; correction and tests are outstanding |
+| FR-SYS-03 | Mark a still-`RESERVED` reservation `NO_SHOW` 15 minutes after its scheduled pickup time; if that time is absent, use the listing deadline. A completion before the cutoff remains allowed. | Implemented; SQL Server-backed exact-cutoff test evidence exists |
+| FR-SYS-04 | Recalculate listing status from total, reserved, completed portions, and deadline while preserving terminal `CANCELLED`. | Implemented; SQL Server-backed terminal-state and stock tests exist |
 | FR-SYS-05 | Run lifecycle processing using the existing 60-second in-process worker in the development Container App, configured with minimum replicas 0 and maximum replicas 1. | Partially implemented; deployment configuration is not present. Scale-to-zero can pause the worker until a replica starts |
-| FR-SYS-06 | Prevent concurrent over-allocation while permitting partial reservations. | Implemented in source with SQL Server row locking; separate-session test evidence is absent |
+| FR-SYS-06 | Prevent concurrent over-allocation while permitting partial reservations. | Implemented; separate-session SQL Server concurrency test evidence exists |
 | FR-SYS-07 | Block new Recipient reservations for three days after three countable no-shows within any rolling 30-day span. Pending disputes do not count; accepted disputes become `COMPLETED`; rejected disputes remain countable; each later qualifying no-show restarts the block through three days after that occurrence. | Implemented in source; automated policy test evidence is absent |
 | FR-SYS-08 | Expose liveness at `GET /health/live`. | Implemented |
 | FR-SYS-09 | Expose readiness at `GET /health/ready`; return HTTP 200 when the database is reachable and HTTP 503 otherwise. | Implemented; SQL Server-backed reachable and unavailable database tests exist under BL-OPS-01 |
