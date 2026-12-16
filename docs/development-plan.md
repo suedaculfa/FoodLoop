@@ -15,6 +15,15 @@ project. Use approved requirements, decisions, architecture, backlog, and
 traceability as the inputs to later implementation phases. This plan is not
 authorization to modify application code.
 
+## Current progress reconciliation
+
+The approved sequence remains test/CI, Docker, development deployment,
+business-rule corrections, Admin statistics, and Recipient AI UI.
+Repository evidence now shows that BL-TEST-01 and BL-CI-01 are implemented
+and that a combined Dockerfile exists under BL-DOCKER-01. Azure infrastructure,
+business-rule correction tests, Admin statistics, and the Recipient AI UI
+remain open unless their backlog acceptance evidence says otherwise.
+
 ## Planning principles
 
 * Treat the research report, current source, BRD/TDD, and working FRS as

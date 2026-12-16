@@ -23,6 +23,16 @@ criteria.
 | M5 - Admin statistics | Deliver approved MVP distribution total | BL-ADMIN-01 | M4 transition baseline and M1 tests available | Admin-only total matches sum of completed reservation portions |
 | M6 - Recipient AI UI | Connect approved recommendation endpoint to Recipient UI | BL-AI-01 | M5 complete; DR-14 provider-retention and notice gates satisfied | AI UI uses normal reservation flow, does not log prompts, and passes privacy and failure-path tests |
 
+## Current evidence status
+
+M1 has partially begun: SQL Server-backed backend integration tests and
+GitHub Actions backend/frontend checks exist, while concurrency, migration,
+frontend, and API-contract evidence remain open. M2 has combined-image source
+and Docker smoke-test evidence recorded in the backlog, but cloud publication
+is not completed. M3–M6 remain gated on their backlog dependencies and
+retained acceptance evidence; none should be treated as complete merely
+because source code or a design document exists.
+
 ## Human review gates
 
 * **Gate A:** CI and tests pass before packaging.

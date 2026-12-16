@@ -18,8 +18,9 @@ schema. A Gemini client is called by the backend recommendation service.
 
 The frontend dashboard calls the API directly and uses an absolute localhost
 base URL. Docker Compose currently defines only a SQL Server service. There
-are no application containers, deployment manifests, or cloud resource
-definitions in the repository.
+is a combined application Dockerfile that builds React and packages FastAPI,
+but Docker Compose does not start the application container and there are no
+Azure deployment manifests or cloud resource definitions in the repository.
 
 Evidence: [backend/app/main.py](../backend/app/main.py),
 [backend/app/core/database.py](../backend/app/core/database.py),

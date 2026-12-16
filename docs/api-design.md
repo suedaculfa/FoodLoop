@@ -54,7 +54,7 @@ in [security design](./security-design.md).
 | POST | `/api/v1/admin/maintenance/sweep` | Admin | Run lifecycle sweep and return counts |
 | GET | `/api/v1/admin/statistics` | Admin | Planned MVP endpoint; total portions in `COMPLETED` reservations |
 | GET | `/health/live` | Public | Report process liveness |
-| GET | `/health/ready` | Public | Planned database readiness check; HTTP 200 reachable, HTTP 503 unavailable |
+| GET | `/health/ready` | Public | Implemented database readiness check; HTTP 200 reachable, HTTP 503 unavailable |
 | POST | `/api/v1/ai/recommendations` | Approved Recipient | Interpret request and return ranked database candidates |
 
 Route evidence: [auth/router.py](../backend/app/modules/auth/router.py),
@@ -74,8 +74,10 @@ Route evidence: [auth/router.py](../backend/app/modules/auth/router.py),
 * Common failures use current FastAPI HTTP errors and validation responses.
   DR-07 does not introduce the TDD's proposed uniform
   `{error: {code, message, details, request_id}}` envelope.
-* `/api/v1/admin/statistics` and `/health/ready` are approved requirements but
-  are not implemented yet.
+* `/api/v1/admin/statistics` is an approved requirement but is not implemented
+  yet.
+* `/health/ready` is implemented and covered by SQL Server-backed database
+  success and failure tests.
 * Under DR-13, deleting an eligible Donor listing must return a conflict when
   the listing has any active `RESERVED` reservation.
 

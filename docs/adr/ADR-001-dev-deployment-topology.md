@@ -13,8 +13,9 @@ Accepted on 2026-12-14 by human approval recorded in
 
 The existing TDD proposed Azure Kubernetes Service, Azure Container Registry,
 Azure Static Web Apps, and Azure Managed Redis. The repository does not yet
-contain an application image, cloud deployment, or infrastructure
-configuration. The approved scope is a development environment constrained
+contain a cloud deployment or infrastructure configuration. It does contain a
+root Dockerfile that builds the React assets and packages FastAPI and the SPA
+in one image. The approved scope is a development environment constrained
 to Azure for Students credit of USD 100. This ADR records the development
 topology only; it does not select a production architecture.
 

@@ -93,6 +93,10 @@ verification.
   Add CSRF-token protection before production.
 * DR-14: display the AI notice, do not log prompts, and verify provider
   retention conditions before enabling AI for users.
+* Replace or explicitly isolate the hardcoded SQL Server password in
+  `docker-compose.yml`; it is local-development configuration, not a
+  production credential, and the deployment should use external runtime
+  secrets rather than committed credential values.
 * The development deployment uses the one-origin design recorded in
   [ADR-001](./adr/ADR-001-dev-deployment-topology.md). Production identity,
   key rotation, audit retention, and incident-response ownership remain

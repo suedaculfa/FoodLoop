@@ -11,8 +11,10 @@ ms.date: 2026-12-14
 ## Approved development deployment
 
 The diagram reflects the development-only target. It does not show production
-services. Azure for Students credit and Azure SQL free-offer availability must
-be verified before provisioning.
+services and is not implemented. The repository has a combined Dockerfile,
+GitHub Actions, and local Docker/SQL Server evidence, but no GHCR publication
+or Azure deployment configuration. Azure for Students credit and Azure SQL
+free-offer availability must be verified before provisioning.
 
 ```mermaid
 flowchart TB
