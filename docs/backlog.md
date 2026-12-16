@@ -122,7 +122,7 @@ dependent implementation tasks below remain open.
 ## BL-TEST-02 / BL-CORE-01 / BL-CORE-02 evidence
 
 * Follow-up implementation commit: `e4a44587470aae08fe0e7e1ab66a855fc26a6495`.
-* Follow-up documentation commit: pending.
+* Follow-up documentation commit: `83e1069a8ff4c41d1d04b6ec00a0d77fc7c24e57`.
 * SQL Server tests create a unique `FoodLoopTest_<random>` database per run
   and drop only that generated database; external `TEST_DATABASE_URL` values
   must first name the dedicated test database namespace.
