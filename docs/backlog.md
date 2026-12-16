@@ -66,7 +66,7 @@ dependent implementation tasks below remain open.
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
 | BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; latest suite including Docker SPA tests: 8 passed against SQL Server | `cc8058c`; PR #1; merged as `696120c` |
-| BL-TEST-02 | P0 | Done | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | This PR; focused SQL Server suite: 14 passed; full backend suite: 30 passed |
+| BL-TEST-02 | P0 | Done | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | PR #5 final review: full SQL Server backend suite, 44 passed; includes test-host safety and lifecycle integrity regressions. Actions success is not claimed. |
 | BL-TEST-03 | P1 | Not started | QA agent; Frontend agent | Approved documentation baseline | Approve frontend test approach and cover role navigation, filters, pagination, reservation states, and user-visible errors | - |
 | BL-DB-01 | P1 | Not started | QA agent; Backend agent | BL-TEST-01 | Verify migration upgrade from an empty database and a supported existing revision; record recovery expectations | - |
 | BL-CI-01 | P0 | Done | Platform/DevOps agent; QA agent; Backend agent; Frontend agent | BL-TEST-01 | Added GitHub Actions backend-test and frontend lint/build jobs with no deployment; user confirmed GitHub Actions passed after ODBC Driver 18 installation | `ea846c9`; PR #1; merged as `696120c` |
@@ -126,13 +126,27 @@ dependent implementation tasks below remain open.
 * SQL Server tests create a unique `FoodLoopTest_<random>` database per run
   and drop only that generated database; external `TEST_DATABASE_URL` values
   must first name the dedicated test database namespace.
-* SQL Server: local Docker container `foodloop-sqlserver`, ODBC Driver 18
-* Focused command:
-  `cd backend && TEST_DATABASE_HOST=127.0.0.1 TEST_DATABASE_PORT=1434 TEST_DATABASE_USER=sa TEST_DATABASE_PASSWORD='***' TEST_DATABASE_DRIVER='ODBC Driver 18 for SQL Server' .venv/bin/python -m pytest -q tests/test_reservation_lifecycle.py`
-* Focused result: 14 passed
-* Full backend command:
-  `cd backend && TEST_DATABASE_HOST=127.0.0.1 TEST_DATABASE_PORT=1434 TEST_DATABASE_USER=sa TEST_DATABASE_PASSWORD='***' TEST_DATABASE_DRIVER='ODBC Driver 18 for SQL Server' .venv/bin/python -m pytest -q tests`
-* Full result: 30 passed
+* Final review on 2026-12-16 requires explicit
+  `TEST_DATABASE_APPROVED_HOST=host:port` approval of a disposable test-only
+  instance for setup and cleanup, rejects connection overrides, and never
+  reuses or drops a pre-existing generated database.
+* Final-review SQL Server: dedicated disposable Docker container
+  `foodloop-pr5-review-fa011e1`, loopback port 32768, SQL Server 2022
+  (`16.0.4335.5`), ODBC Driver 18; not the development Compose instance.
+* Focused command: `cd backend && .venv/bin/python -m pytest -q tests/test_reservation_lifecycle.py`
+  with test-only host/port, matching host approval, and temporary credentials
+  supplied in the environment. Result: 28 passed.
+* Full backend command: `cd backend && .venv/bin/python -m pytest -q tests`
+  with the same environment. Final-review result: 44 passed.
+* A query of `sys.databases` after fixture cleanup found zero
+  `FoodLoopTest_*` databases.
+* Completion remains stock-derived: all portions must be completed and no
+  active reservation may remain. No-show processing raises an integrity
+  error before mutations if a `COMPLETED` or `CANCELLED` listing has an active
+  reservation; no automatic repair or new no-show policy is assumed.
+* Actions runs on the prior PR head `0278bb0` concluded `action_required`
+  without jobs (including run `49895440310`). This is not passing CI evidence;
+  final-head check results must be verified separately before merge.
 * Remaining evidence gap: Azure Container Apps deployment and scale-to-zero
   lifecycle behavior are not claimed because BL-DEV-DEPLOY-01 remains open.
 

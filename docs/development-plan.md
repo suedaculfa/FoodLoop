@@ -109,9 +109,10 @@ health behavior without leaking secrets.
 concurrency and boundary tests.
 
 Reservation lifecycle implementation and SQL Server-backed tests are in the
-current PR; focused lifecycle suite (14 tests) and full backend suite (30
-tests) pass. Development deployment remains a separate dependency and is not
-claimed complete by this change.
+current PR; the final-review full SQL Server backend suite passes 44 tests,
+including test-only host safety and lifecycle integrity regressions.
+Development deployment remains a separate dependency and is not claimed
+complete by this change. GitHub Actions success must be verified separately.
 
 ## Phase 5: Add Admin statistics
 

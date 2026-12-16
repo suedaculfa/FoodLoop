@@ -40,7 +40,7 @@ def lock_listing(db: Session, listing_id: int) -> FoodListing | None:
 
 
 def recalculate_listing_status(db: Session, listing: FoodListing, now_utc) -> None:
-    if listing.status in ("CANCELLED", "COMPLETED"):
+    if listing.status == "CANCELLED":
         return
 
     completed_portions = (
@@ -61,6 +61,13 @@ def recalculate_listing_status(db: Session, listing: FoodListing, now_utc) -> No
         )
         or 0
     )
+
+    if listing.status == "COMPLETED":
+        if completed_portions != listing.portion_count or reserved_portions:
+            raise RuntimeError(
+                f"COMPLETED listing {listing.listing_id} has inconsistent reservation stock"
+            )
+        return
 
     available_portions = listing.portion_count - completed_portions - reserved_portions
     if completed_portions >= listing.portion_count:
@@ -91,12 +98,20 @@ def release_overdue_reservations(db: Session, now_utc) -> int:
         ).all()
     }
 
+    for booking in active_bookings:
+        listing = listings_map.get(booking.listing_id)
+        if listing and listing.status in ("CANCELLED", "COMPLETED"):
+            raise RuntimeError(
+                f"{listing.status} listing {listing.listing_id} has active "
+                f"RESERVED reservation {booking.reservation_id}"
+            )
+
     released_count = 0
     affected_listing_ids: set[int] = set()
 
     for booking in active_bookings:
         listing = listings_map.get(booking.listing_id)
-        if not listing or listing.status == "CANCELLED":
+        if not listing:
             continue
 
         if booking.scheduled_pickup_at is not None:
