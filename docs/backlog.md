@@ -116,7 +116,7 @@ instead of choosing an option. Options are recorded in
 
 | Task ID / task name | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-CORE-01 | P0 | In progress | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Preserve `CANCELLED` as terminal; reject Donor listing cancellation when any active reservation exists; test all stock-changing paths | Implementation/tests in this PR; dev deployment validation remains open |
+| BL-CORE-01 | P0 | In progress | Backend agent; QA agent | BL-TEST-02 | Preserve `CANCELLED` as terminal; reject Donor listing cancellation when any active reservation exists; test all stock-changing paths | Implementation/tests in this PR; BL-DEV-DEPLOY-01 is not a prerequisite |
 | BL-CORE-02 | P0 | In progress | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Apply the approved scheduled-pickup plus 15-minute no-show rule; test portion release and listing outcome; preserve immediate API deadline checks | Implementation/tests in this PR; dev deployment validation remains open |
 | BL-CORE-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-01, BL-DEV-DEPLOY-01 | Verify the owning Donor completes a reservation and unauthorized roles are rejected; keep API, UI, and requirements aligned | - |
 | BL-CORE-04 | P1 | Not started | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Persist the moderation reason already submitted by the Admin UI and expose it only through authorized Admin reads; test persistence and access control | - |
@@ -214,7 +214,7 @@ task.
   concluded `action_required` without jobs; a rerun produced the retained
   passing evidence. Final-head checks must also pass before merge.
 * Remaining evidence gap: Azure Container Apps deployment and scale-to-zero
-  lifecycle behavior are not claimed because BL-DEV-DEPLOY-01 remains open.
+  worker behavior are not claimed because BL-DEV-DEPLOY-01 remains open.
 
 ## Backlog rules
 
