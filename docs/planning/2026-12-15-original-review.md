@@ -32,8 +32,8 @@ recorded result was `16 passed`. PR #5 later superseded that test baseline.
 | C3 | P1 | Architecture documentation described an absolute localhost API URL and treated the application image as absent. `frontend/src/api/client.ts` defaults `VITE_API_BASE_URL` to an empty string; `Dockerfile` builds React and packages it with FastAPI. | Corrected in [system architecture](../system-architecture.md) and [its diagram](../diagrams/system-architecture.md); BL-DOCKER-01 is Done. |
 | C4 | P1 | The root README named AKS as orchestration, conflicting with approved DR-18, and lacked local run steps. | Corrected in [README](../../README.md); local run instructions are documented. |
 | C5 | P1 | API/requirements documentation described `GET /health/ready` as missing even though `backend/app/main.py` implements it and `backend/tests/test_health_api.py` tests database success and failure. | Corrected in [API design](../api-design.md), [functional requirements](../functional-requirements.md), and traceability; BL-OPS-01 is Done. |
-| C6 | P1 | Historical pre-PR #5 review: FR-ADMIN-06 did not state the actual status-transition defects or penalty outcome. The suspension path changes Recipient reservations to `CANCELLED`, which are not counted as `NO_SHOW` penalties. At that time, terminal-state and active-reservation cancellation defects were also present. | FR-ADMIN-06's note was corrected; PR #5 later fixed and tested the lifecycle defects described in C7, C8, and C15. |
-| C7 | P1 | Historical pre-PR #5 finding: stock synchronization could recalculate a cancelled listing as `COMPLETED`, `RESERVED`, `OPEN`, or `EXPIRED`, conflicting with DR-12. | Fixed and tested in PR #5. AS-09 remains partial for reservation-edit and dispute-resolution behavior on cancelled listings; BL-CORE-01 remains In progress. |
+| C6 | P1 | Historical pre-PR #5 review: FR-ADMIN-06 did not state the actual status-transition defects or penalty outcome. The suspension path changes Recipient reservations to `CANCELLED`, which are not counted as `NO_SHOW` penalties. At that time, terminal-state and active-reservation cancellation defects were also present. | FR-ADMIN-06's note was corrected; PR #5 fixed the defects described in C7, C8, and C15. C7's direct recalculation-guard test remains open. |
+| C7 | P1 | Historical pre-PR #5 finding: stock synchronization could recalculate a cancelled listing as `COMPLETED`, `RESERVED`, `OPEN`, or `EXPIRED`, conflicting with DR-12. | Fixed in PR #5 source. No direct regression test exercises the `CANCELLED` recalculation guard; AS-09 remains partial and BL-CORE-01 remains In progress. |
 | C8 | P1 | Historical pre-PR #5 finding: `cancel_listing` permitted cancellation of an `OPEN` listing with `RESERVED` reservations, conflicting with DR-13. | Fixed and tested in PR #5 by `test_donor_cancellation_requires_no_active_reservations`; broader AS-09 coverage remains partial. |
 | C9 | P1 | Admin UI accepts a block reason, but the backend block operation does not persist it. | Open; BL-CORE-04, linked to FR-ADMIN-08 and DR-07. |
 | C10 | P1 | Admin actions do not have a unified audit trail. Organization review fields record some reviewer/time data, but there is no general append-only record for the actor, action, target, and time. | Open; add BL-AUDIT-01. Define retention and event scope before implementation. |
@@ -74,11 +74,13 @@ recorded result was `16 passed`. PR #5 later superseded that test baseline.
   jobs passed.
 * PR #5 contains the lifecycle implementation and test evidence. PR #6 contains
   documentation/workflow changes, not CORE implementation or test evidence.
-* C7, C8, and C15 are fixed and tested in PR #5. AS-09 remains partial for
-  reservation-edit and dispute-resolution behavior on `CANCELLED` listings.
-* BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-01 depends on
-  BL-TEST-02, not Azure deployment; BL-CORE-02 retains the open
-  BL-DEV-DEPLOY-01 validation dependency.
+* C7, C8, and C15 are fixed in PR #5. C8 and C15 have targeted tests; C7's
+  `CANCELLED` recalculation guard has no direct regression test. AS-09 remains
+  partial for reservation-edit and dispute-resolution behavior.
+* BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-01 lists BL-TEST-02,
+  but its proposed local-work exception to ADR-001 requires a decision; its
+  deployment-dependent validation and final closure remain gated by
+  BL-DEV-DEPLOY-01. BL-CORE-02 retains BL-DEV-DEPLOY-01.
 * DR-01 through DR-18 remain Approved; DR-19 through DR-21 remain Open.
 
 C14 to C29 were added by the static follow-up review on 2026-12-16. Other

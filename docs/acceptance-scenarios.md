@@ -92,6 +92,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **Then** the reservation stays `NO_SHOW` and counts.
 * **And** a dispute after the 24-hour window is rejected.
 * **Verification:** partially verified by `test_completion_and_dispute_resolution` for pending, accepted, and rejected dispute transitions. The 24-hour boundary and pending-dispute penalty behavior are not fully tested; BL-CORE-02, BL-TEST-02.
+* **Related:** AS-13 covers the insufficient-stock escalation case.
 
 ## Listing cancellation and suspension
 
@@ -156,3 +157,59 @@ specified here; follow the current FastAPI behavior approved in DR-07.
   that names AKS; it does not approve production.
 * **Verification:** not verified; BL-INFRA-01, BL-DEV-DEPLOY-01. Depends on
   open decisions DR-19 and DR-20.
+
+## Insufficient-stock dispute escalation
+
+### AS-13 Confirmed handover with insufficient allocable stock
+
+* **Source:** DR-03, DR-08, DR-22; FR-DON-11, FR-REC-14, FR-SYS-07,
+  FR-ADMIN-13; BL-DEC-22.
+* **Given** a pending no-show dispute whose portions are no longer allocable.
+* **When** the owning Donor confirms handover.
+* **Then** the API returns a clear conflict; the dispute remains `PENDING`;
+  reservation state and stock are unchanged; and the no-show is excluded
+  from penalties.
+* **When** the Donor accepts a dispute whose portions are allocable.
+* **Then** the reservation becomes `COMPLETED` without exceeding listing stock.
+* **And** concurrent allocation and dispute resolution never exceed stock.
+* **And** a non-owning Donor cannot resolve the dispute.
+* **When** 48 hours pass without resolution, measured from the first Donor
+  acceptance attempt that fails due to insufficient stock.
+* **Then** the dispute is escalated to Admin and remains `PENDING`, is not
+  automatically closed or rejected, and remains excluded from penalties.
+* **And** an Admin can resolve the escalated dispute; non-Admin users cannot
+  perform that Admin resolution.
+* **And** the Recipient sees a clear "Under review" status while this case is
+  pending, including after escalation.
+* **Verification:** not verified for this scenario. Existing tests partially
+  cover accepted and rejected dispute transitions and stock integrity, but
+  do not establish the insufficient-stock escalation, authorization, timer,
+  Recipient status, or their combined concurrency behavior.
+
+### AS-14 Resolution of an escalated insufficient-stock dispute
+
+* **Source:** DR-03, DR-08, DR-22, DR-23; FR-ADMIN-13, FR-ADMIN-14,
+  FR-REC-14, FR-SYS-07, FR-SYS-10; BL-DEC-23.
+* **Relationship:** DR-23 amends AS-13: the existing Admin role can resolve
+  the escalated case, and the owning Donor can also accept when portions
+  become allocable. There is no separate platform operator role.
+* **Given** an escalated insufficient-stock dispute that is still `PENDING`.
+* **When** portions are allocable and an Admin accepts.
+* **Then** the dispute closes and the reservation becomes `COMPLETED`
+  without exceeding listing stock.
+* **When** portions are not allocable and an Admin rejects.
+* **Then** the dispute closes, the reservation is not `COMPLETED`, and the
+  no-show does not count toward penalties.
+* **When** portions become allocable and the owning Donor accepts after
+  escalation.
+* **Then** the dispute closes and the reservation becomes `COMPLETED`
+  without exceeding listing stock.
+* **And** the first valid Donor or Admin resolution closes the dispute;
+  later resolution attempts return a conflict, including concurrent attempts.
+* **And** non-Admin users cannot perform Admin resolution. The owning Donor's
+  separate acceptance action remains allowed under DR-23.
+* **And** an ordinary rejected no-show outside this exception remains
+  countable under DR-08.
+* **Verification:** not verified. Admin resolution, the non-countable
+  rejection exception, post-escalation Donor acceptance, and first-resolution
+  conflict behavior need implementation and retained test evidence.

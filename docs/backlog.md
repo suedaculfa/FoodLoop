@@ -9,10 +9,20 @@ ms.date: 2026-12-17
 > **Status: DRAFT. Decision approvals are recorded; implementation tasks remain open until validated.**
 
 Tasks marked `Done` below include validation evidence; remaining tasks have
-not started unless otherwise stated. The approved sequence is test and CI,
-Docker, development deployment, business-rule verification/corrections, Admin
-statistics, and Recipient AI UI. Do not start production deployment under the
+not started unless otherwise stated. BL-CORE-02 retains its
+BL-DEV-DEPLOY-01 gate. Do not start production deployment under the
 development-only DR-18 approval.
+
+**Decision Required - BL-CORE-01 sequencing:** The accepted
+[ADR-001](./adr/ADR-001-dev-deployment-topology.md) states: "Follow the
+approved sequence in development plan: test and CI foundation, combined Docker
+image, development deployment, approved business-rule corrections, Admin
+statistics, then Recipient AI UI." The proposed clarification would allow
+BL-CORE-01 implementation and local SQL
+Server-backed testing after BL-TEST-02, while retaining BL-DEV-DEPLOY-01
+for deployment-dependent validation and final closure. ADR-001 does not
+state this local-work exception. The proposal is not approved; obtain an
+authoritative decision before relying on it.
 
 ## Existing implementation baseline
 
@@ -62,11 +72,50 @@ dependent implementation tasks below remain open.
 | BL-DEC-17 | P2 | Done | Product Owner agent; AI integration agent; Human approver | None | Record Donor AI drafting as deferred | - |
 | BL-DEC-18 | P0 | Done | Architecture agent; Platform/DevOps agent; Human approver | None | Record development-only Azure for Students, Container Apps, Azure SQL free offer, and GHCR topology in ADR-001 | - |
 
+## Functional Requirements baseline refinement
+
+| Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
+|---|---|---|---|---|---|---|
+| BL-FR-01 | P0 | In progress | Requirements / Planning Agent | Existing FR baseline and RPI research audit | Preserve all 88 FR IDs; separate scope, approval and implementation status; add proposed acceptance criteria marked Pending Approval; identify unresolved RQ/DR decisions without approving them; retain proposed 79 MVP / 9 deferred split; preserve DR-01 through DR-18 and DR-14 AI release gate | Pending |
+
 ## HVE Core workflow integration
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-HVE-01 | P0 | Done | HVE Core RPI; Human approver | Approved documentation baseline | Satisfy NFR-TEST-01 and preserve NFR-DEP-01 by configuring repository-level Copilot instructions, documenting the HVE Core requirements-to-PR lifecycle, linking the guide from the docs index and developer entry point, preserving DR-01 through DR-18, requiring approved requirement and backlog traceability, requiring test evidence before Done, and validating the Markdown/Git changes without application-code or Azure-resource changes | Technical validation: prior HVE integration `git diff --check`, markdownlint, and fresh-context review completed. Human GitHub review/approval of the open draft [PR #6](https://github.com/suedaculfa/FoodLoop/pull/6) remains pending; it is not merged. |
+| BL-HVE-01 | P0 | In progress | HVE Core RPI; Human approver | Approved documentation baseline | Satisfy NFR-TEST-01 and preserve NFR-DEP-01 by configuring repository-level Copilot instructions, documenting the HVE Core requirements-to-PR lifecycle, linking the guide from the docs index and developer entry point, preserving DR-01 through DR-18, requiring approved requirement and backlog traceability, requiring test evidence before Done, and validating the Markdown/Git changes without application-code or Azure-resource changes | Prior `git diff --check` and fresh-context review were reported. The prior Markdown lint summary did not retain the number of input files, so its coverage is unverified. The scoped replacement check below passed with stated limitations; human review of draft [PR #6](https://github.com/suedaculfa/FoodLoop/pull/6) remains pending. |
+
+### PR #6 Markdown validation
+
+The original PR summary reported `0 issues in 0 files` without the preceding
+input-file count; that summary alone does not establish how many files were
+checked. On 2026-12-17, a default-rule run against the 12 files below failed
+with 434 findings in 11 files: MD013 line length, MD060 table style, and one
+MD032 list-spacing finding. The list-spacing finding was corrected. Existing
+table formatting was not rewritten as part of this task.
+
+The following scoped check used the cached `markdownlint-cli2` 0.24.2. The
+local, Git-ignored configuration set MD013 to 500 characters excluding tables
+and code blocks and disabled MD060. It linted 12 files and reported zero
+issues. Those exclusions mean this is not a pass of the default rule set.
+
+```powershell
+npm exec --offline --yes -- markdownlint-cli2 --config .copilot-tracking\pr6-markdownlint.jsonc README.md backend\tests\README.md docs\README.md docs\agentic-sdlc.md docs\backlog.md docs\development-plan.md docs\deployment-architecture.md docs\milestones.md docs\requirements-traceability.md docs\planning\2026-12-15-consistency-review.md docs\planning\2026-12-15-original-review.md .github\copilot-instructions.md
+```
+
+To reproduce the scoped check, create the ignored configuration with:
+
+```json
+{
+  "config": {
+    "MD013": {
+      "line_length": 500,
+      "tables": false,
+      "code_blocks": false
+    },
+    "MD060": false
+  }
+}
+```
 
 ## Open decision records
 
@@ -79,12 +128,14 @@ instead of choosing an option. Options are recorded in
 | BL-DEC-19 | P0 | Open; human decision required | Architecture agent; Security agent; Human approver | None | Decide how the application authenticates to Azure SQL in development (DR-19); record the decision, update ADR-001, security design, and NFR-SEC-05 | - |
 | BL-DEC-20 | P0 | Open; human decision required | Architecture agent; Platform/DevOps agent; Human approver | None | Decide how migrations and the Admin seed run in the development deployment (DR-20); record the decision and update deployment architecture and NFR-DEP-01 | - |
 | BL-DEC-21 | P1 | Open; human decision required | Product Owner agent; Architecture agent; Human approver | None | Decide who owns the food-category list and how it is validated (DR-21); update FR-REC-04, API and database design, and AI matching | - |
+| BL-DEC-22 | P1 | In progress; human decision approved | Product Owner agent; Architecture agent; Human approver | None | Record the approved RQ-02 decision on disputes where the Donor confirms handover but portions are not allocable (new DR); update FR-DON-11, FR-REC-14, FR-SYS-07; add Admin resolution and timeout escalation requirement; create a new AS scenario; mark RQ-02 and RQ-07 (for this case) resolved; documentation only | - |
+| BL-DEC-23 | P1 | In progress; human decision approved | Product Owner agent; Architecture agent; Human approver | BL-DEC-22 | Record DR-23 amending DR-22: Admin means the existing Admin role; Admin resolution outcomes (accept when allocable, non-countable reject when not allocable); Donor may still accept after escalation; first valid resolution closes the dispute; update affected FR and AS references; documentation only | - |
 
 ## M1: Tests and CI
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; latest suite including Docker SPA tests: 8 passed against SQL Server | `cc8058c`; PR #1; merged as `696120c` |
+| BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; historical PR #1 suite including Docker SPA tests: 8 passed against SQL Server. PR #5's current full backend baseline is 44 passed in Actions run `49900581665`. | `cc8058c`; PR #1; merged as `696120c` |
 | BL-TEST-02 | P0 | Done | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | PR #5 final head `62cefa5`: full SQL Server backend suite, 44 passed locally and in Actions run `49900581665`; backend and frontend jobs passed. Includes test-host safety and lifecycle integrity regressions. |
 | BL-TEST-03 | P1 | Not started | QA agent; Frontend agent | Approved documentation baseline | Approve frontend test approach and cover role navigation, filters, pagination, reservation states, and user-visible errors | - |
 | BL-DB-01 | P1 | Not started | QA agent; Backend agent | BL-TEST-01 | Verify migration upgrade from an empty database and a supported existing revision; record recovery expectations | - |
@@ -116,7 +167,7 @@ instead of choosing an option. Options are recorded in
 
 | Task ID / task name | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-CORE-01 | P0 | In progress | Backend agent; QA agent | BL-TEST-02 | Preserve `CANCELLED` as terminal; reject Donor listing cancellation when any active reservation exists; test all stock-changing paths | Implementation and tests are from PR #5; PR #6 contains documentation changes. BL-DEV-DEPLOY-01 is not a prerequisite. AS-09 reservation-edit and dispute-resolution paths remain unverified. |
+| BL-CORE-01 | P0 | In progress | Backend agent; QA agent | BL-TEST-02; sequencing decision required | Preserve `CANCELLED` as terminal; reject Donor listing cancellation when any active reservation exists; test all stock-changing paths | Implementation and tests are from PR #5; PR #6 contains documentation changes. The proposed local-work exception to the ADR-001 sequence is not approved; deployment-dependent validation and final closure remain gated by BL-DEV-DEPLOY-01. Direct regression coverage for recalculation of a `CANCELLED` listing and AS-09 reservation-edit and dispute-resolution paths remain unverified. |
 | BL-CORE-02 | P0 | In progress | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Apply the approved scheduled-pickup plus 15-minute no-show rule; test portion release and listing outcome; preserve immediate API deadline checks | Implementation and tests are from PR #5; PR #6 contains documentation changes. BL-DEV-DEPLOY-01 validation remains open. |
 | BL-CORE-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-01, BL-DEV-DEPLOY-01 | Verify the owning Donor completes a reservation and unauthorized roles are rejected; keep API, UI, and requirements aligned | - |
 | BL-CORE-04 | P1 | Not started | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Persist the moderation reason already submitted by the Admin UI and expose it only through authorized Admin reads; test persistence and access control | - |
@@ -149,7 +200,7 @@ task.
 | C4 - README deployment target and local setup drift | P1 | Documentation corrected under DR-18. |
 | C5 - Readiness endpoint documented as missing | P1 | Documentation corrected; BL-OPS-01 is Done. |
 | C6 - FR-ADMIN-06 lacks root cause and penalty outcome | P1 | Requirement note corrected; business-rule verification remains in BL-CORE-01/02. |
-| C7 - Historical defect: stock synchronization could overwrite `CANCELLED` | P1 | Fixed and tested in PR #5: `recalculate_listing_status` preserves terminal `CANCELLED`. AS-09 remains partial for reservation-edit and dispute-resolution paths; BL-CORE-01 stays In progress. |
+| C7 - Historical defect: stock synchronization could overwrite `CANCELLED` | P1 | Fixed in PR #5: `recalculate_listing_status` preserves terminal `CANCELLED` in source. No direct regression test exercises that guard; AS-09 remains partial. Add coverage under BL-CORE-01, which stays In progress. |
 | C8 - Historical defect: Donor cancellation did not check active reservations | P1 | Fixed and tested in PR #5: `test_donor_cancellation_requires_no_active_reservations` confirms rejection without state mutation. Broader AS-09 coverage remains partial; BL-CORE-01 stays In progress. |
 | C9 - Admin user-block reason is not persisted | P1 | Open; BL-CORE-04, linked to FR-ADMIN-08 and DR-07. |
 | C10 - Admin operations lack a unified audit trail | P1 | Open; BL-AUDIT-01. |

@@ -22,15 +22,20 @@ maintenance stages without changing the approved application architecture.
 
 ## Current progress reconciliation
 
-The planned sequence is test/CI and Docker, with development deployment
-required only for tasks that list BL-DEV-DEPLOY-01. Business-rule, Admin
-statistics, and Recipient AI work follows its individual backlog dependencies.
+The accepted ADR-001 sequence places development deployment before approved
+business-rule corrections. Business-rule, Admin statistics, and Recipient AI
+work also follows its individual backlog dependencies.
 BL-TEST-01, BL-TEST-02, and BL-CI-01 are Done; BL-DOCKER-01 has recorded
-smoke-test evidence. BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-01
-may proceed after BL-TEST-02 without Azure development deployment; BL-CORE-02
+smoke-test evidence. BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-02
 retains its BL-DEV-DEPLOY-01 dependency. Azure infrastructure, remaining
 business-rule tasks, Admin statistics, and the Recipient AI UI remain open
 unless their backlog acceptance evidence says otherwise.
+
+**Decision Required:** A proposed BL-CORE-01 exception would allow local
+implementation and SQL Server-backed testing after BL-TEST-02, while retaining
+BL-DEV-DEPLOY-01 for deployment-dependent validation and final closure.
+ADR-001 does not state this exception. It is not approved; see the
+[backlog](./backlog.md) before relying on the proposed sequence.
 
 ## Planning principles
 
@@ -49,8 +54,9 @@ unless their backlog acceptance evidence says otherwise.
   gates for the appropriate development or production environment.
 * Do not invent estimates, performance results, availability results, Azure
   costs, RPO, or RTO.
-* Follow the approved sequence: tests and CI, Docker, development deployment,
-  business-rule corrections, Admin statistics, then Recipient AI UI.
+* Follow accepted decisions and task-level dependencies. The proposed
+  BL-CORE-01 local-work exception requires a decision; BL-CORE-02 retains its
+  development-deployment dependency.
 
 ## Phase 0: Record the approved baseline
 
@@ -111,11 +117,12 @@ health behavior without leaking secrets.
 
 ## Phase 4: Correct approved business rules
 
-BL-CORE-01 depends on BL-TEST-02 and does not depend on the development
-deployment. It may proceed after the required test foundation is available.
-BL-CORE-02, BL-CORE-03, and BL-CORE-04 retain their individual backlog
-dependencies. BL-CORE-02 remains dependent on BL-DEV-DEPLOY-01; its
-development-deployment validation is still required.
+BL-CORE-01 lists BL-TEST-02 and has an unresolved sequencing decision concerning
+local work before deployment. Deployment-dependent validation and final
+closure remain gated by BL-DEV-DEPLOY-01. BL-CORE-02, BL-CORE-03, and
+BL-CORE-04 retain their individual backlog dependencies. BL-CORE-02 remains
+dependent on BL-DEV-DEPLOY-01; its development-deployment validation is still
+required.
 
 * Preserve partial reservations and the owning Donor completion action.
 * Apply the scheduled-pickup plus 15-minute no-show rule and approved
@@ -133,8 +140,8 @@ concurrency and boundary tests.
 PR #5 completed the reservation lifecycle implementation and SQL Server-backed
 tests; the final-review full backend suite passed 44 tests, including test-only
 host safety and lifecycle integrity regressions.
-BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-01 does not require
-development deployment after BL-TEST-02; BL-CORE-02's development-deployment
+BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-01's proposed local-work
+exception remains a Decision Required; BL-CORE-02's development-deployment
 validation remains open under BL-DEV-DEPLOY-01. PR #5's final head `62cefa5`
 passed the 44-test backend suite and frontend checks in Actions run
 `49900581665`. PR #6 contains documentation/workflow changes; it is not the

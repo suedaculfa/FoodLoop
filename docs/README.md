@@ -33,7 +33,11 @@ that source. For approved decisions, the register remains authoritative.
 
 The current requirements and design documents remain drafts until approved.
 DR-01 through DR-18 are recorded as approved in [decisions](./decisions.md);
-approval does not verify implementation or test outcomes. The historical
+only behavior explicitly approved there is authorized within its recorded
+scope. The affected requirement IDs identify where it applies; they do not
+automatically approve every statement under an ID. Other requirement scope
+remains draft until separately approved by a human. Approval does not verify
+implementation or test outcomes. The historical
 BRD/TDD and FRS are preserved unchanged under `docs/archive/`. Where their
 content conflicts with approved decisions, follow the decision register and
 the current requirements and architecture documents.

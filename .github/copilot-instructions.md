@@ -23,7 +23,9 @@ description: Repository workflow requirements for the HVE Core agentic software 
   engineering. Use `architecture` for ADR or architecture work. Do not rewrite
   approved business requirements or approved decisions.
 * Planning: use `rpi phase=plan`. Every task must cite approved requirement IDs
-  and the repository backlog ID that authorizes it.
+  and the repository backlog ID that authorizes it. Approval applies only to
+  behavior explicitly recorded in an approved decision or separately approved
+  requirement, not automatically to every statement under an affected ID.
 * Implementation: use `rpi phase=implement`. Keep changes within the approved
   task boundary and preserve existing architecture and technology choices.
 * Testing: retain the exact command, outcome, and evidence for every required

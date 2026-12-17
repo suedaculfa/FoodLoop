@@ -94,14 +94,17 @@ pytest run creates a uniquely named `FoodLoopTest_*` database and drops only
 that generated database. Set `TEST_DATABASE_URL` or `TEST_DATABASE_PASSWORD`,
 an explicit test host and port, and `TEST_DATABASE_APPROVED_HOST` to the exact
 `host:port`. Do not use the normal development Compose database or any shared,
-staging, or production endpoint. See [backend test setup](backend/tests/README.md)
-for supported configuration and safety checks. Run tests from the repository
-root:
+staging, or production endpoint. The development Compose instance uses port
+`1434`; provision a separate disposable instance on a different port and
+independently verify its identity before approving it. Replace every
+placeholder below with that test-only instance's settings. See
+[backend test setup](backend/tests/README.md) for safety checks. Run tests from
+the repository root:
 
 ```powershell
-$env:TEST_DATABASE_HOST = '127.0.0.1'
-$env:TEST_DATABASE_PORT = '1434'
-$env:TEST_DATABASE_APPROVED_HOST = '127.0.0.1:1434'
+$env:TEST_DATABASE_HOST = '<verified test-only host>'
+$env:TEST_DATABASE_PORT = '<verified test-only port>'
+$env:TEST_DATABASE_APPROVED_HOST = '<verified test-only host>:<verified test-only port>'
 $env:TEST_DATABASE_PASSWORD = '<local test-only SQL Server password>'
 Push-Location backend
 python -m pip install -r requirements-test.txt

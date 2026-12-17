@@ -35,6 +35,24 @@ Read the following sources before starting a task:
 The decision register is authoritative when a current document conflicts with
 historical or archived material. An OPEN decision remains a blocker.
 
+## Requirement approval boundary
+
+The requirement documents are drafts, not an approved baseline in their
+entirety. The approved decision register identifies affected requirement IDs
+and the specific behavior a human approved. For example, DR-01 approves the
+owning Donor completion action under FR-DON-09; DR-12 approves terminal
+`CANCELLED` behavior under FR-SYS-04; and DR-18 approves only the development
+topology described for NFR-DEP-01. These approvals do not automatically
+approve every statement or acceptance criterion under those IDs.
+
+For implementation, cite the affected ID, the approving decision and its exact
+scope, and the authorizing backlog item. A requirement or portion not
+explicitly approved by a decision or a separate recorded human approval remains
+draft. NFR-TEST-01, for example, has no approval recorded in DR-01 through
+DR-18. Stop and seek human approval when the requested scope extends beyond
+the recorded approval; an affected-ID reference or backlog status is not itself
+approval. DR-19 through DR-21 remain open and must not be decided implicitly.
+
 ## Start a task
 
 1. Confirm the task is one user-authorized unit of work.

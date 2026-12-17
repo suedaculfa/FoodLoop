@@ -1,12 +1,13 @@
 ---
 title: FoodLoop Decision Register
 description: Human-approved FoodLoop business and architecture decisions with implementation gates and backlog references
-ms.date: 2026-12-16
+ms.date: 2026-12-17
 ---
 
 ## Document control
 
-> **Status: DRAFT. DR-01 through DR-18 have human approval recorded on 2026-12-14.**
+> **Status: DRAFT. DR-01 through DR-18 have human approval recorded on
+> 2026-12-14; DR-22 and DR-23 were approved on 2026-12-17.**
 
 The first 15 records preserve the identifiers in the current working FRS.
 DR-16 to DR-18 record additional scope and deployment decisions. Approval
@@ -36,6 +37,8 @@ dependent work is marked done.
 | DR-16 | Recipient AI recommendations are in MVP, subject to the DR-14 notice, prompt-logging, and provider-retention release conditions. | Approved | FR-AI-REC-01 to FR-AI-REC-10 | BL-DEC-16 |
 | DR-17 | Donor AI drafting is deferred and excluded from the current MVP implementation sequence. | Approved | FR-AI-DON-01 to FR-AI-DON-09 | BL-DEC-17 |
 | DR-18 | Development only: use Azure for Students with USD 100 credit, one container containing FastAPI and the React build, Azure Container Apps, the Azure SQL free offer, and GHCR. Do not use AKS, Redis, ACR, or Static Web Apps. See [ADR-001](./adr/ADR-001-dev-deployment-topology.md). | Approved | NFR-REC-01, NFR-DEP-01 | BL-DEC-18 |
+| DR-22 | For RQ-02, when the owning Donor confirms handover but the reservation portions are no longer allocable, return a clear conflict; leave the dispute `PENDING`, reservation state and stock unchanged, and do not accept or automatically reject it. Preserve the stock limit in DR-03 and the DR-08 exclusion of pending disputes from penalties. An Admin resolves disputes stuck for insufficient stock; the owning Donor remains responsible for normal dispute resolution under DR-08. If unresolved after 48 hours from the first Donor acceptance attempt that fails for insufficient stock, escalate to Admin. The dispute remains `PENDING`, is not automatically closed or rejected, and remains excluded from penalties until resolved by an Admin. Show the Recipient a clear status such as "Under review". This resolves RQ-02 and RQ-07 for this insufficient-stock case only. The product owner referred to an "Admin / platform operator"; the platform operator role and its permissions are not defined, and operator authority requires human review. | Approved | FR-DON-11, FR-REC-14, FR-SYS-07, FR-ADMIN-13 | BL-DEC-22 |
+| DR-23 | Amends DR-22. "Admin" means the existing Admin role; there is no separate platform operator role. For an escalated insufficient-stock dispute, an Admin may accept if portions are allocable; the reservation becomes `COMPLETED` without exceeding listing stock under DR-03. If portions are not allocable, an Admin may reject without penalty: close the dispute, do not mark the reservation `COMPLETED`, and do not count the no-show toward penalties. This non-countable rejection is an exception to DR-08 for this case only. After escalation the owning Donor may still accept if portions become allocable. The first valid Donor or Admin resolution closes the dispute; later attempts return a conflict. DR-22's earlier operator-role open item and its statement that only an Admin resolves the pending case are superseded to this extent. | Approved | FR-DON-11, FR-ADMIN-13, FR-ADMIN-14, FR-REC-14, FR-SYS-07, FR-SYS-10 | BL-DEC-23 |
 
 ## Open decisions
 
@@ -67,3 +70,12 @@ Human approval for DR-01 through DR-18 was received on 2026-12-14. The
 approved outcomes are recorded in the table above. DR-19 to DR-21 were opened on 2026-12-16 and remain unapproved. DR-18 is documented in
 [ADR-001](./adr/ADR-001-dev-deployment-topology.md). Approval does not mark
 implementation backlog tasks or requirement verification as complete.
+
+The product owner approved DR-22 on 2026-12-17 and clarified that its 48-hour
+clock starts at the first failed Donor acceptance attempt due to insufficient
+stock. BL-DEC-22 records the documentation task; implementation and
+verification remain outstanding.
+
+The product owner approved DR-23 on 2026-12-17. It amends DR-22 and records
+the specified exception to DR-08 without changing either earlier record.
+BL-DEC-23 authorizes this documentation task.

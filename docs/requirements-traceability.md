@@ -34,8 +34,9 @@ PR #5's final head `62cefa5` recorded a full SQL Server backend run of
 `44 passed` locally and in Actions run `49900581665`; the backend and
 frontend jobs passed. The suite includes isolated reservation lifecycle tests
 and test-host safety regressions. PR #6 contains documentation/workflow
-changes, not implementation or test evidence. AS-09 remains partial for
-reservation-edit and dispute-resolution behavior on `CANCELLED` listings.
+changes, not implementation or test evidence. The C7 source guard has no
+direct regression test; AS-09 also remains partial for reservation-edit and
+dispute-resolution behavior on `CANCELLED` listings.
 
 ## Functional requirement traceability
 
