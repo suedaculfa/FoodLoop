@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Development Plan
 description: Draft decision-led implementation sequence for establishing a documentation-driven Agentic SDLC
-ms.date: 2026-12-14
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -15,14 +15,27 @@ project. Use approved requirements, decisions, architecture, backlog, and
 traceability as the inputs to later implementation phases. This plan is not
 authorization to modify application code.
 
+The repository workflow is documented in the
+[HVE Core Agentic SDLC guide](./agentic-sdlc.md). It defines the required
+requirements, planning, implementation, testing, review, and documentation
+maintenance stages without changing the approved application architecture.
+
 ## Current progress reconciliation
 
-The approved sequence remains test/CI, Docker, development deployment,
-business-rule corrections, Admin statistics, and Recipient AI UI.
-Repository evidence now shows that BL-TEST-01 and BL-CI-01 are implemented
-and that a combined Dockerfile exists under BL-DOCKER-01. Azure infrastructure,
-business-rule correction tests, Admin statistics, and the Recipient AI UI
-remain open unless their backlog acceptance evidence says otherwise.
+The accepted ADR-001 sequence places development deployment before approved
+business-rule corrections. Business-rule, Admin statistics, and Recipient AI
+work also follows its individual backlog dependencies.
+BL-TEST-01, BL-TEST-02, and BL-CI-01 are Done; BL-DOCKER-01 has recorded
+smoke-test evidence. BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-02
+retains its BL-DEV-DEPLOY-01 dependency. Azure infrastructure, remaining
+business-rule tasks, Admin statistics, and the Recipient AI UI remain open
+unless their backlog acceptance evidence says otherwise.
+
+**Decision Required:** A proposed BL-CORE-01 exception would allow local
+implementation and SQL Server-backed testing after BL-TEST-02, while retaining
+BL-DEV-DEPLOY-01 for deployment-dependent validation and final closure.
+ADR-001 does not state this exception. It is not approved; see the
+[backlog](./backlog.md) before relying on the proposed sequence.
 
 ## Planning principles
 
@@ -41,8 +54,9 @@ remain open unless their backlog acceptance evidence says otherwise.
   gates for the appropriate development or production environment.
 * Do not invent estimates, performance results, availability results, Azure
   costs, RPO, or RTO.
-* Follow the approved sequence: tests and CI, Docker, development deployment,
-  business-rule corrections, Admin statistics, then Recipient AI UI.
+* Follow accepted decisions and task-level dependencies. The proposed
+  BL-CORE-01 local-work exception requires a decision; BL-CORE-02 retains its
+  development-deployment dependency.
 
 ## Phase 0: Record the approved baseline
 
@@ -57,24 +71,26 @@ are recorded consistently. No implementation status is inferred.
 
 ## Phase 1: Establish tests and CI
 
-* Create backend and frontend test strategies that fit the existing stacks.
-* Provide a SQL Server-compatible integration-test environment for
-  SQL Server-specific locking and migration behavior.
-* Add requirement-linked tests for authentication, role boundaries, stock,
-  deadline validation, and migration behavior.
-* Add GitHub Actions CI for backend tests and frontend lint/build. CI does not
-  deploy in this phase.
-* Capture the approved OpenAPI contract and retain test/build results.
+* Preserve the existing SQL Server-backed backend test suite and GitHub
+  Actions workflow as the initial verification baseline.
+* Extend requirement-linked tests for authentication role boundaries, stock,
+  deadline validation, business transitions, and migrations.
+* Add frontend interaction and API contract tests; the current workflow runs
+  frontend lint/build but does not deploy.
+* Capture the approved OpenAPI contract and retain test/build results as
+  workflow artifacts (BL-CI-02).
 
-**Exit criteria:** CI can run the approved test suites, and critical paths
-have repeatable test evidence. A passing build alone does not satisfy this
-gate.
+**Exit criteria:** CI runs the current 44 SQL Server-backed backend test cases
+and frontend lint/build checks. Critical business paths, migration recovery,
+API contract, and frontend interactions still require requirement-linked
+evidence.
 
 ## Phase 2: Build the combined Docker image
 
 * Build the React production assets and include them in the FastAPI image.
 * Serve the frontend and API from one origin.
 * Keep secrets external to source, image layers, and logs.
+* Run as a non-root user with a container health check (BL-DOCKER-02).
 
 **Exit criteria:** The combined image starts locally, serves the SPA and API,
 and passes the CI checks.
@@ -89,6 +105,9 @@ and passes the CI checks.
 * Set up one-origin HTTPS, a `Secure` cookie, Origin validation, external
   secret injection, migration gating, liveness, and readiness.
 * Use a strong, unique development Admin password supplied as a secret.
+* Revoke and replace the exposed Gemini key before provisioning (BL-SEC-05).
+* Resolve DR-19 (Azure SQL authentication) and DR-20 (migration and Admin
+  seed execution) before deployment work; both are open decisions.
 * Document and test that the in-process 60-second lifecycle worker pauses
   while the app is scaled to zero.
 
@@ -98,23 +117,35 @@ health behavior without leaking secrets.
 
 ## Phase 4: Correct approved business rules
 
+BL-CORE-01 lists BL-TEST-02 and has an unresolved sequencing decision concerning
+local work before deployment. Deployment-dependent validation and final
+closure remain gated by BL-DEV-DEPLOY-01. BL-CORE-02, BL-CORE-03, and
+BL-CORE-04 retain their individual backlog dependencies. BL-CORE-02 remains
+dependent on BL-DEV-DEPLOY-01; its development-deployment validation is still
+required.
+
 * Preserve partial reservations and the owning Donor completion action.
 * Apply the scheduled-pickup plus 15-minute no-show rule and approved
   no-show/dispute policy.
 * Preserve `CANCELLED` as terminal.
 * Reject Donor cancellation while active reservations exist.
 * Keep API-level deadline validation independent of the in-process worker.
+* Fix the Admin user-identification gap and the reservation-edit pickup date
+  (BL-ADMIN-02, BL-FE-02); confirm the additional-partial-reservation UI
+  behavior (BL-FE-03).
 
 **Exit criteria:** Approved reservation and listing transitions pass
 concurrency and boundary tests.
 
-Reservation lifecycle implementation and SQL Server-backed tests are in the
-current PR; the final-review full SQL Server backend suite passes 44 tests,
-including test-only host safety and lifecycle integrity regressions.
-Development deployment remains a separate dependency and is not claimed
-complete by this change. Actions PR run `49899868939`, attempt 2, passed both
-backend and frontend jobs on correction commit `e0860f3`; subsequent head
-commits still require passing checks.
+PR #5 completed the reservation lifecycle implementation and SQL Server-backed
+tests; the final-review full backend suite passed 44 tests, including test-only
+host safety and lifecycle integrity regressions.
+BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-01's proposed local-work
+exception remains a Decision Required; BL-CORE-02's development-deployment
+validation remains open under BL-DEV-DEPLOY-01. PR #5's final head `62cefa5`
+passed the 44-test backend suite and frontend checks in Actions run
+`49900581665`. PR #6 contains documentation/workflow changes; it is not the
+source of the CORE implementation or test evidence.
 
 ## Phase 5: Add Admin statistics
 
@@ -134,6 +165,8 @@ definition.
 * Verify and accept provider data-retention conditions before enabling the
   feature.
 * Keep manual browsing available during AI errors and no-result responses.
+* Make Turkish and English requests work against Turkish listings and add a
+  provider timeout and per-user limit first (BL-AI-03, BL-AI-04).
 
 **Exit criteria:** The AI release gates in DR-14 are met and the UI passes
 privacy, eligibility, language, no-result, and failure-path tests.
@@ -146,6 +179,8 @@ privacy, eligibility, language, no-result, and failure-path tests.
 * Production hosting, identity, monitoring, backups, RPO/RTO, availability,
   and lifecycle scheduling require a separate approved architecture.
 * Donor AI drafting is deferred under DR-15 and DR-17.
+* Measure request-path lifecycle processing before proposing a redesign
+  (BL-PERF-02); category ownership waits for DR-21 (BL-FE-01).
 * Do not provision AKS, Redis, ACR, or Static Web Apps for the approved
   development environment.
 

@@ -1,12 +1,12 @@
 ---
 title: FoodLoop Requirements Traceability
-description: Draft mapping from FoodLoop requirements to source evidence and planned, not-yet-implemented verification
-ms.date: 2026-12-14
+description: Mapping from FoodLoop requirements to source evidence, existing tests, and remaining verification
+ms.date: 2026-12-17
 ---
 
 ## Document control
 
-> **Status: DRAFT. Decision approvals are recorded; tests and implementation evidence remain outstanding.**
+> **Status: DRAFT. The current automated suite verifies only a subset of approved requirements.**
 
 This matrix maps requirements to current code and verification work.
 The repository now has SQL Server-backed backend integration tests and
@@ -19,9 +19,28 @@ in the backlog and must not be inferred from source or CI configuration. See the
 requirements](./non-functional-requirements.md), and
 [backlog](./backlog.md).
 
+## Current test and CI baseline
+
+| Existing test file | Verified scope | Important uncovered scope |
+|---|---|---|
+| [test_auth_api.py](../backend/tests/test_auth_api.py) | Recipient registration; successful login and current-user read; incorrect password; missing/untrusted Origin; missing/invalid authentication | Full role/organization authorization matrix, inactive accounts, registration boundary cases, password-hash persistence |
+| [test_health_api.py](../backend/tests/test_health_api.py) | Liveness, untrusted Origin rejection, readiness with reachable/unavailable database | Deployed Azure SQL and Container Apps health behavior |
+| [test_frontend_serving.py](../backend/tests/test_frontend_serving.py) | React static assets, SPA refresh, and unknown API 404 behavior | Browser interactions, navigation, forms, and API error UX |
+| [test_admin_seed.py](../backend/tests/test_admin_seed.py) | Required/minimum-length Admin secret, hashing, rotation, and no secret in seeder output | Deployment secret injection and full image/log inspection |
+| [test_reservation_lifecycle.py](../backend/tests/test_reservation_lifecycle.py) | Separate-session partial-allocation concurrency; cancellation, terminal-state, no-show, completion, dispute, suspension, and test-database safety behavior | Full role/organization matrix, rolling no-show policy boundaries, deployed scale-to-zero behavior |
+| [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build | Docker build/publish, migration upgrade/recovery, and Azure deployment |
+
+PR #5's final head `62cefa5` recorded a full SQL Server backend run of
+`44 passed` locally and in Actions run `49900581665`; the backend and
+frontend jobs passed. The suite includes isolated reservation lifecycle tests
+and test-host safety regressions. PR #6 contains documentation/workflow
+changes, not implementation or test evidence. The C7 source guard has no
+direct regression test; AS-09 also remains partial for reservation-edit and
+dispute-resolution behavior on `CANCELLED` listings.
+
 ## Functional requirement traceability
 
-| Requirement IDs | Primary code evidence | Verification reference | Current test evidence |
+| Requirement IDs | Primary code evidence | Existing verification and remaining work | Current evidence |
 |---|---|---|---|
 | FR-AUTH-01 to FR-AUTH-05 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/organizations/models.py` | T-AUTH-01 registration validation and atomic record creation | SQL Server-backed registration test exists |
 | FR-AUTH-06 to FR-AUTH-12 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-AUTH-02 login/cookie; T-AUTH-03 roles, active user, and organization approval | Login, cookie, incorrect-password, and unauthenticated-access tests exist; role and approval matrices remain absent |
@@ -43,23 +62,23 @@ requirements](./non-functional-requirements.md), and
 
 ## AI requirement traceability
 
-| Requirement IDs | Primary code evidence | Verification reference | Current test evidence |
+| Requirement IDs | Primary code evidence | Existing verification and remaining work | Current evidence |
 |---|---|---|---|
-| FR-AI-REC-01 to FR-AI-REC-04 | `../backend/app/modules/ai/router.py`; `../backend/app/modules/ai/services/recommendation_service.py`; `../backend/app/modules/ai/services/listing_match_service.py`; `../backend/app/modules/ai/services/ranking_service.py` | T-AI-REC-01 interpretation; T-AI-REC-02 candidate eligibility and ID integrity; T-AI-REC-03 language behavior; BL-AI-01 | Backend partial implementation; UI and tests absent |
-| FR-AI-REC-05 to FR-AI-REC-08 | No matching user-facing feature found | T-AI-REC-04 Donor-evidence-only output, no allergen inference, no-results state, standard reservation path, and outage fallback; BL-AI-01 | None found |
-| FR-AI-REC-09 to FR-AI-REC-10 | `../backend/app/modules/ai/services/ranking_service.py`; `../backend/app/modules/ai/services/gemini_service.py` | T-AI-REC-05 user notice, outbound-data inspection, no prompt logging, provider-retention verification; BL-AI-01 | Notice and release-gate evidence absent; AI publication blocked |
-| FR-AI-DON-01 to FR-AI-DON-09 | `../backend/app/modules/ai/schemas.py` contains draft schemas; no draft endpoint or service found | Deferred under DR-15 and DR-17; no current implementation test task | Deferred; no feature implementation |
+| FR-AI-REC-01 to FR-AI-REC-04 | AI router and recommendation, matching, and ranking services | T-AI-REC-01/02/03; BL-AI-01 | Backend partial implementation; no matching automated test or Recipient UI |
+| FR-AI-REC-05 to FR-AI-REC-08 | No matching user-facing feature found | T-AI-REC-04; BL-AI-01 | No implementation or tests |
+| FR-AI-REC-09 to FR-AI-REC-10 | Ranking and Gemini services | T-AI-REC-05; BL-AI-01 | Notice and provider-retention evidence absent; AI publication remains blocked |
+| FR-AI-DON-01 to FR-AI-DON-09 | AI schemas exist; no Donor draft endpoint or service found | Deferred under DR-15 and DR-17 | Deferred; no feature implementation test |
 
 ## Non-functional requirement traceability
 
-| Requirement IDs | Primary code or planned resource | Verification reference | Current evidence |
+| Requirement IDs | Primary code or resource | Existing verification and remaining work | Current evidence |
 |---|---|---|---|
 | NFR-SEC-01 to NFR-SEC-02 | `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-NFR-SEC-01 auth matrix; T-NFR-SEC-02 password persistence and verification | Source present; tests absent |
 | NFR-SEC-03 to NFR-SEC-05 | `../backend/app/modules/auth/router.py`; `../backend/app/main.py`; `../backend/app/core/config.py`; `../docker-compose.yml`; `../backend/seed_admin.py` | T-NFR-SEC-03 production rate-limit behavior; T-NFR-SEC-04 dev Origin/Secure-cookie and production CSRF checks; T-NFR-SEC-05 external Admin secret and origin review; BL-SEC-01 to BL-SEC-03 | Required protections/configuration not fully present; production gates remain mandatory |
 | NFR-PRIV-01 | `../backend/app/modules/ai/router.py`; `../backend/app/modules/ai/services/recommendation_service.py`; deployment log configuration | T-NFR-PRIV-01 notice visibility, provider-retention verification, and prompt-log inspection; BL-AI-01 | No notice or provider verification evidence; AI publication remains blocked |
 | NFR-PERF-01 | API and database deployment under test | T-NFR-PERF-01 load test: 100 concurrent virtual users, P95 at or below 2 seconds | No load-test code or result found |
 | NFR-AVL-01 | Azure deployment and monitoring | T-NFR-AVL-01 full-month availability evidence | No deployment or measurement found |
-| NFR-DATA-01 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/alembic/versions/` | T-NFR-DATA-01 partial-allocation, terminal-state, active-reservation cancellation, no-show, and dispute tests; BL-TEST-02 and BL-CORE-01 | Final review, 2026-12-16: full SQL Server backend suite, 44 passed locally and in Actions PR run `49899868939`, attempt 2, on `e0860f3`. Includes explicit test-only host approval, connection-override rejection, isolated database names, and terminal-state integrity regressions in `backend/tests/test_reservation_lifecycle.py`. Zero generated test databases remained after local cleanup. Both Actions jobs passed; Azure deployment remains unverified. |
+| NFR-DATA-01 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/alembic/versions/` | T-NFR-DATA-01 partial-allocation, terminal-state, active-reservation cancellation, no-show, and dispute tests; BL-TEST-02 and BL-CORE-01 | PR #5 final head `62cefa5`: full SQL Server backend suite, 44 passed locally and in Actions run `49900581665`. Includes explicit test-only host approval, connection-override rejection, isolated database names, and terminal-state integrity regressions in `backend/tests/test_reservation_lifecycle.py`. Zero generated test databases remained after local cleanup. Backend and frontend jobs passed; Azure deployment remains unverified. |
 | NFR-TIME-01 | `../backend/app/core/database.py`; listing/reservation schemas; frontend date utilities | T-NFR-TIME-01 UTC serialization and boundary tests | Source checks present; tests absent |
 | NFR-OBS-01 to NFR-OBS-02 | `../backend/app/main.py`; Azure Container Apps and Azure SQL development diagnostics | T-NFR-OBS-01 secret/prompt redaction and health tests; T-NFR-OBS-02 lifecycle and readiness checks; BL-OPS-01 and BL-OBS-01 | Liveness and readiness are implemented and tested; prompt-log verification and Azure diagnostics remain outstanding |
 | NFR-REC-01 | Azure SQL free offer under Azure for Students | T-NFR-REC-01 verify offer eligibility/limits for dev; production restore exercise with approved RPO/RTO; BL-DEV-DEPLOY-01 | No resource or recovery evidence found |
@@ -69,13 +88,15 @@ requirements](./non-functional-requirements.md), and
 
 ## Test evidence rules
 
-* A code path is implementation evidence, not a passing test.
-* Test IDs in this matrix are planning identifiers only. They must be linked to
-  actual test files and execution results before a requirement can be marked
-  verified.
+* Existing test references name actual files/functions; they verify only the
+  stated behavior and do not imply broader requirement coverage.
+* Planned `T-*` IDs must be linked to actual test files and execution results
+  before a requirement can be marked verified.
 * Tests for approved behavior must encode the decision-register outcome.
   Future changes to an approved decision require human review before test
   expectations are changed.
 * The expected concurrency test uses separate database sessions and asserts
   that successful allocations never exceed the listing's available portions.
-* CI must retain test, build, migration, and deployment validation results.
+* CI results are available as GitHub Actions job logs; the workflow does not
+  upload test or build artifacts (BL-CI-02). Docker, migration-upgrade,
+  image-publication, and deployment validation gates remain backlog work.
