@@ -20,6 +20,16 @@ The repository workflow is documented in the
 requirements, planning, implementation, testing, review, and documentation
 maintenance stages without changing the approved application architecture.
 
+## Current progress reconciliation
+
+The approved sequence remains test/CI, Docker, development deployment,
+business-rule corrections, Admin statistics, and Recipient AI UI.
+BL-TEST-01, BL-TEST-02, and BL-CI-01 are Done; BL-DOCKER-01 has recorded
+smoke-test evidence. BL-CORE-01 and BL-CORE-02 remain In progress because
+development-deployment validation is open. Azure infrastructure, remaining
+business-rule tasks, Admin statistics, and the Recipient AI UI remain open
+unless their backlog acceptance evidence says otherwise.
+
 ## Planning principles
 
 * Treat the research report, current source, BRD/TDD, and working FRS as
@@ -62,9 +72,10 @@ are recorded consistently. No implementation status is inferred.
 * Capture the approved OpenAPI contract and retain test/build results as
   workflow artifacts (BL-CI-02).
 
-**Exit criteria:** CI runs the existing 16 backend test cases and frontend
-lint/build checks. Critical business paths, migration recovery, API contract,
-and frontend interactions still require requirement-linked evidence.
+**Exit criteria:** CI runs the current 44 SQL Server-backed backend test cases
+and frontend lint/build checks. Critical business paths, migration recovery,
+API contract, and frontend interactions still require requirement-linked
+evidence.
 
 ## Phase 2: Build the combined Docker image
 
@@ -115,6 +126,14 @@ dependencies, including BL-DEV-DEPLOY-01 where listed.
 
 **Exit criteria:** Approved reservation and listing transitions pass
 concurrency and boundary tests.
+
+PR #5 completed the reservation lifecycle implementation and SQL Server-backed
+tests; the final-review full backend suite passed 44 tests, including test-only
+host safety and lifecycle integrity regressions.
+BL-CORE-01 and BL-CORE-02 remain In progress because development-deployment
+validation is open. Actions PR run `49899868939`, attempt 2, passed both
+backend and frontend jobs on correction commit `e0860f3`; subsequent head
+commits still require passing checks.
 
 ## Phase 5: Add Admin statistics
 

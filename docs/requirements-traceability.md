@@ -1,20 +1,22 @@
 ---
 title: FoodLoop Requirements Traceability
 description: Mapping from FoodLoop requirements to source evidence, existing tests, and remaining verification
-ms.date: 2026-12-16
+ms.date: 2026-12-17
 ---
 
 ## Document control
 
 > **Status: DRAFT. The current automated suite verifies only a subset of approved requirements.**
 
-This matrix maps requirements to source evidence, existing tests, and
-remaining verification work. `backend/tests/` contains 16 SQL Server-backed
-test cases, including parameterized cases. GitHub Actions runs this suite,
-frontend lint, and frontend build on pushes and pull requests; the workflow
-does not deploy. Planned `T-*` references remain verification goals, not
-existing test names. See the [functional requirements](./functional-requirements.md),
-[non-functional requirements](./non-functional-requirements.md), and
+This matrix maps requirements to current code and verification work.
+The repository now has SQL Server-backed backend integration tests and
+GitHub Actions backend/frontend CI checks. Every `T-*` identifier below is a
+planned or existing test reference only when linked to a retained test; an
+identifier by itself is not completed evidence. Remaining state,
+concurrency, migration, frontend, load, and release-gate coverage is tracked
+in the backlog and must not be inferred from source or CI configuration. See the
+[functional requirements](./functional-requirements.md), [non-functional
+requirements](./non-functional-requirements.md), and
 [backlog](./backlog.md).
 
 ## Current test and CI baseline
@@ -25,33 +27,35 @@ existing test names. See the [functional requirements](./functional-requirements
 | [test_health_api.py](../backend/tests/test_health_api.py) | Liveness, untrusted Origin rejection, readiness with reachable/unavailable database | Deployed Azure SQL and Container Apps health behavior |
 | [test_frontend_serving.py](../backend/tests/test_frontend_serving.py) | React static assets, SPA refresh, and unknown API 404 behavior | Browser interactions, navigation, forms, and API error UX |
 | [test_admin_seed.py](../backend/tests/test_admin_seed.py) | Required/minimum-length Admin secret, hashing, rotation, and no secret in seeder output | Deployment secret injection and full image/log inspection |
+| [test_reservation_lifecycle.py](../backend/tests/test_reservation_lifecycle.py) | Separate-session partial-allocation concurrency; cancellation, terminal-state, no-show, completion, dispute, suspension, and test-database safety behavior | Full role/organization matrix, rolling no-show policy boundaries, deployed scale-to-zero behavior |
 | [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build | Docker build/publish, migration upgrade/recovery, and Azure deployment |
 
-The latest recorded local backend run was `16 passed`. Frontend lint and
-production build passed; lint emitted seven existing warnings. CI runs these
-checks but does not publish an image or deploy.
+The final PR #5 review recorded a full SQL Server backend run of `44 passed`
+locally and in Actions run `49899868939`, attempt 2, on correction commit
+`e0860f3`. The backend and frontend jobs passed. The suite includes isolated
+reservation lifecycle tests and test-host safety regressions.
 
 ## Functional requirement traceability
 
 | Requirement IDs | Primary code evidence | Existing verification and remaining work | Current evidence |
 |---|---|---|---|
-| FR-AUTH-01 to FR-AUTH-05 | `../backend/app/modules/auth/router.py`; auth schemas; organization models | `test_auth_api.py::test_registration_creates_recipient`; BL-TEST-02 for validation and atomicity cases | Registration success and `PENDING` status tested; boundary and rollback behavior remain unverified |
-| FR-AUTH-06 to FR-AUTH-12 | Auth router/dependencies and `../backend/app/core/security.py` | `test_auth_api.py::test_login_sets_cookie_and_allows_current_user_read`; `test_auth_api.py::test_login_rejects_incorrect_password`; `test_auth_api.py::test_current_user_rejects_unauthenticated_access`; BL-TEST-02 and BL-API-01 | Login/cookie, incorrect credentials, and unauthenticated/invalid-token rejection tested; full role, active-user, and organization-approval matrix remains open |
-| FR-AUTH-13 to FR-AUTH-18 | `../frontend/src/App.tsx`; auth context; auth schemas and routes | T-AUTH-04/05 remain planned; BL-TEST-03 | No frontend interaction or remaining registration-default tests |
-| FR-DON-01 to FR-DON-05 | `../backend/app/modules/listings/router.py`; listing schemas | T-DON-01/02; BL-TEST-02 | No matching automated business-rule tests |
-| FR-DON-06 to FR-DON-07 | Listings router and schemas | T-DON-03; BL-API-01 and BL-TEST-03 | No matching automated tests |
-| FR-DON-08 to FR-DON-11 | `../backend/app/modules/reservations/router.py`; Donor dashboard; dispute component | T-DON-04/05; BL-CORE-03 and BL-TEST-02 | No completion, confirmation, or dispute lifecycle tests |
-| FR-DON-12 to FR-DON-15 | Listing schemas | T-DON-06; BL-TEST-02 | No input-boundary or deadline tests |
-| FR-REC-01 to FR-REC-06 | Listings router; Recipient dashboard | T-REC-01/02; BL-CORE-01 and BL-TEST-03 | No browse, filtering, stock enrichment, or partial-allocation tests |
-| FR-REC-07 to FR-REC-10 | Reservations router and schemas | T-REC-03; BL-TEST-02 | No eligibility, concurrency, ownership, or pickup-time tests |
-| FR-REC-11 to FR-REC-15 | Reservations router; `../backend/app/modules/reservations/penalties.py`; dispute component | T-REC-04/05; BL-CORE-02 and BL-TEST-02 | No reservation edit/cancel, penalty, or dispute tests |
-| FR-ADMIN-01 to FR-ADMIN-10 | `../backend/app/modules/admin/router.py`; admin schemas and dashboard | T-ADMIN-01; BL-CORE-04 and BL-TEST-02 | No organization governance, moderation, or Admin authorization tests; block-reason persistence is outstanding The Admin UI cannot identify the user ID needed for block/unblock (BL-ADMIN-02) |
-| FR-ADMIN-11 | No implementation found | T-ADMIN-02; BL-ADMIN-01 | Approved MVP statistic is not implemented or tested |
-| FR-ADMIN-12 | `../backend/app/main.py`; scheduler; Admin dashboard | T-ADMIN-03; BL-API-01 and BL-TEST-02 | No manual sweep authorization or outcome tests |
-| FR-SYS-01 to FR-SYS-02 | Scheduler, listing routes, and reservation routes | T-SYS-01; BL-TEST-02 and BL-DEV-DEPLOY-01 | No deadline-boundary or deployed worker tests |
-| FR-SYS-03 to FR-SYS-04 | Listing/reservation routes and reservation models | T-SYS-02/03; BL-CORE-01, BL-CORE-02, and BL-TEST-02 | No no-show boundary or status-transition tests; the terminal `CANCELLED` guard is incomplete The lifecycle sweep can mark a `RESERVED` reservation of a `CANCELLED` listing as `NO_SHOW` (C15; BL-CORE-01) |
-| FR-SYS-05 to FR-SYS-07 | Scheduler, penalty helper, and reservation routes | T-SYS-04/05/06; BL-TEST-02 and BL-DEV-DEPLOY-01 | No worker scale-to-zero, concurrent allocation, or penalty/dispute tests |
-| FR-SYS-08 to FR-SYS-09 | `../backend/app/main.py` | `test_health_api.py::test_liveness_health_endpoint`; `test_health_api.py::test_readiness_returns_ok_when_database_is_reachable`; `test_health_api.py::test_readiness_returns_service_unavailable_when_database_fails`; BL-OPS-01 | Liveness and readiness success/failure are tested locally against SQL Server; Azure deployment checks remain open |
+| FR-AUTH-01 to FR-AUTH-05 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/organizations/models.py` | T-AUTH-01 registration validation and atomic record creation | SQL Server-backed registration test exists |
+| FR-AUTH-06 to FR-AUTH-12 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-AUTH-02 login/cookie; T-AUTH-03 roles, active user, and organization approval | Login, cookie, incorrect-password, and unauthenticated-access tests exist; role and approval matrices remain absent |
+| FR-AUTH-13 to FR-AUTH-18 | `../frontend/src/App.tsx`; `../frontend/src/context/AuthContext.tsx`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/auth/router.py` | T-AUTH-04 role routing; T-AUTH-05 registration defaults and validation | Registration and login source coverage exists; frontend role-routing tests are absent |
+| FR-DON-01 to FR-DON-05 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-01 create/update/cancel ownership and state; T-DON-02 committed-stock edit boundaries | Active-reservation cancellation rejection and terminal-state status codes are verified against SQL Server |
+| FR-DON-06 to FR-DON-07 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-03 listing ownership, filters, and pagination | None found |
+| FR-DON-08 to FR-DON-11 | `../backend/app/modules/reservations/router.py`; `../frontend/src/pages/DonorDashboard.tsx`; `../frontend/src/components/Disputes.tsx` | T-DON-04 owning-Donor confirmation/completion; T-DON-05 approved dispute lifecycle; BL-CORE-03 | None found |
+| FR-DON-12 to FR-DON-15 | `../backend/app/modules/listings/schemas.py` | T-DON-06 input bounds, timezone, and future-deadline validation | None found |
+| FR-REC-01 to FR-REC-06 | `../backend/app/modules/listings/router.py`; `../frontend/src/pages/RecipientDashboard.tsx` | T-REC-01 browse/detail/filter consistency; T-REC-02 stock enrichment; partial-reservation allocation and cancellation edge cases; BL-CORE-01 | `test_concurrent_partial_reservations_never_exceed_stock` asserts separate-session 409 conflict and committed stock total; cancellation and terminal-state tests pass |
+| FR-REC-07 to FR-REC-10 | `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/schemas.py` | T-REC-03 eligibility, partial portions, concurrency, ownership, and pickup-time validation; BL-TEST-02 | Barrier-synchronized separate-session SQL Server concurrency test passes; all test databases are uniquely named per run |
+| FR-REC-11 to FR-REC-15 | `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/penalties.py`; `../frontend/src/components/Disputes.tsx` | T-REC-04 reservation filtering/edit/cancel; T-REC-05 approved block and dispute boundaries; BL-TEST-02 | Cancellation, no-show, dispute, and suspension tests pass against SQL Server |
+| FR-ADMIN-01 to FR-ADMIN-10 | `../backend/app/modules/admin/router.py`; `../backend/app/modules/admin/schemas.py`; `../frontend/src/pages/AdminDashboard.tsx` | T-ADMIN-01 review/suspension/user-status transitions | `test_suspension_cancels_reservations_and_preserves_cancelled_listings` passes against SQL Server |
+| FR-ADMIN-11 | No implementation found | T-ADMIN-02 sum of completed reservation portions and Admin authorization; BL-ADMIN-01 | None found |
+| FR-ADMIN-12 | `../backend/app/main.py`; `../backend/app/core/scheduler.py`; `../frontend/src/pages/AdminDashboard.tsx` | T-ADMIN-03 manual sweep authentication, outcomes, and counts | None found |
+| FR-SYS-01 to FR-SYS-02 | `../backend/app/core/scheduler.py`; `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py` | T-SYS-01 deadline boundary and API enforcement; verify worker behavior with min 0/max 1 under BL-DEV-DEPLOY-01 | None found |
+| FR-SYS-03 to FR-SYS-04 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/models.py` | T-SYS-02 scheduled pickup plus 15-minute no-show boundary; T-SYS-03 status matrix with terminal `CANCELLED`; BL-CORE-01 and BL-CORE-02 | SQL Server tests cover 14m59s, 15m, 15m01s, deadline expiry, missing-schedule fallback, valid stock-derived completion, and explicit integrity errors before any no-show mutation for terminal listings with active reservations (`test_no_show_rejects_active_reservations_on_terminal_listings`, `test_completed_listing_requires_all_stock_completed`) |
+| FR-SYS-05 to FR-SYS-07 | `../backend/app/core/scheduler.py`; `../backend/app/modules/reservations/penalties.py`; `../backend/app/modules/reservations/router.py` | T-SYS-04 one-replica dev worker and scale-to-zero behavior; T-SYS-05 concurrent partial reservations; T-SYS-06 approved penalty/dispute effects; BL-TEST-02 | Separate-session concurrency, no-show/dispute, penalty, and suspension tests pass; deployment scale-to-zero remains unverified |
+| FR-SYS-08 to FR-SYS-09 | `../backend/app/main.py`; `../backend/tests/test_health_api.py` | T-SYS-07 liveness and database readiness: 200 reachable, 503 unavailable; BL-OPS-01 | Liveness and readiness implemented; reachable and unavailable database behavior covered by SQL Server-backed tests |
 
 ## AI requirement traceability
 
@@ -66,20 +70,18 @@ checks but does not publish an image or deploy.
 
 | Requirement IDs | Primary code or resource | Existing verification and remaining work | Current evidence |
 |---|---|---|---|
-| NFR-SEC-01 to NFR-SEC-02 | Auth dependencies and security helpers | Current auth tests cover valid/invalid login and unauthenticated access; seed tests cover Admin hash creation/rotation | Partial; full authorization and registration hash assertions remain open |
-| NFR-SEC-03 | Auth routes and configuration | BL-SEC-01 | Production login rate limiting remains unimplemented |
-| NFR-SEC-04 | Auth routes, Origin middleware, and configuration | `test_auth_api.py::test_login_sets_cookie_and_allows_current_user_read`; `test_auth_api.py::test_registration_rejects_untrusted_or_missing_origin`; `test_health_api.py::test_health_endpoint_rejects_untrusted_origin`; BL-SEC-02 | Development `Secure`/`HttpOnly` cookie behavior and Origin validation are covered; production CSRF token requirement remains unimplemented |
-| NFR-SEC-05 | Configuration, Compose, and Admin seeder | `test_admin_seed.py`; BL-SEC-03 and BL-SEC-04 | Admin secret handling is tested; tracked local SQL credential removal remains open |
-| NFR-PRIV-01 | AI routes/services and deployment logging | T-NFR-PRIV-01; BL-AI-01 | No notice, provider-retention, or prompt-log verification; AI publication blocked |
-| NFR-PERF-01 | API and database deployment under test | T-NFR-PERF-01: 100 concurrent virtual users, P95 at or below 2 seconds | No load-test code or result |
-| NFR-AVL-01 | Azure deployment and monitoring | T-NFR-AVL-01: full-month availability evidence | No deployment or measurement |
-| NFR-DATA-01 | Listing/reservation routes and Alembic revisions | T-NFR-DATA-01; BL-TEST-02 and BL-CORE-01 | Source exists; approved edge cases and concurrency remain untested |
-| NFR-TIME-01 | Database helpers, request schemas, and frontend date utilities | T-NFR-TIME-01; BL-TEST-02 | Source checks exist; boundary and serialization tests absent |
-| NFR-OBS-01 to NFR-OBS-02 | Health routes, worker, and future Azure diagnostics | `test_health_api.py`; T-NFR-OBS-02; BL-OPS-01 and BL-OBS-01 | Local health and readiness success/failure are tested; deployed diagnostics and worker scale-to-zero remain unverified |
-| NFR-REC-01 | Azure SQL free offer under Azure for Students | T-NFR-REC-01; BL-DEV-DEPLOY-01 | No Azure resource or recovery evidence |
-| NFR-API-01 | Current routers and FastAPI schema | T-NFR-API-01; BL-API-01 | No API-wide OpenAPI contract tests |
-| NFR-DEP-01 | Dockerfile, GHCR, Azure Container Apps, and Azure SQL | Local Docker/migration smoke checks; BL-DOCKER-01 and BL-DEV-DEPLOY-01 | Combined image is locally verified; CI does not build/publish/deploy; Azure deployment absent |
-| NFR-TEST-01 | Backend suite, frontend checks, and evidence storage | `backend/tests/`; `.github/workflows/ci.yml`; T-NFR-TEST-01 | 16 backend tests and frontend lint/build run in CI; full requirement coverage remains open |
+| NFR-SEC-01 to NFR-SEC-02 | `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-NFR-SEC-01 auth matrix; T-NFR-SEC-02 password persistence and verification | Source present; tests absent |
+| NFR-SEC-03 to NFR-SEC-05 | `../backend/app/modules/auth/router.py`; `../backend/app/main.py`; `../backend/app/core/config.py`; `../docker-compose.yml`; `../backend/seed_admin.py` | T-NFR-SEC-03 production rate-limit behavior; T-NFR-SEC-04 dev Origin/Secure-cookie and production CSRF checks; T-NFR-SEC-05 external Admin secret and origin review; BL-SEC-01 to BL-SEC-03 | Required protections/configuration not fully present; production gates remain mandatory |
+| NFR-PRIV-01 | `../backend/app/modules/ai/router.py`; `../backend/app/modules/ai/services/recommendation_service.py`; deployment log configuration | T-NFR-PRIV-01 notice visibility, provider-retention verification, and prompt-log inspection; BL-AI-01 | No notice or provider verification evidence; AI publication remains blocked |
+| NFR-PERF-01 | API and database deployment under test | T-NFR-PERF-01 load test: 100 concurrent virtual users, P95 at or below 2 seconds | No load-test code or result found |
+| NFR-AVL-01 | Azure deployment and monitoring | T-NFR-AVL-01 full-month availability evidence | No deployment or measurement found |
+| NFR-DATA-01 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/alembic/versions/` | T-NFR-DATA-01 partial-allocation, terminal-state, active-reservation cancellation, no-show, and dispute tests; BL-TEST-02 and BL-CORE-01 | Final review, 2026-12-16: full SQL Server backend suite, 44 passed locally and in Actions PR run `49899868939`, attempt 2, on `e0860f3`. Includes explicit test-only host approval, connection-override rejection, isolated database names, and terminal-state integrity regressions in `backend/tests/test_reservation_lifecycle.py`. Zero generated test databases remained after local cleanup. Both Actions jobs passed; Azure deployment remains unverified. |
+| NFR-TIME-01 | `../backend/app/core/database.py`; listing/reservation schemas; frontend date utilities | T-NFR-TIME-01 UTC serialization and boundary tests | Source checks present; tests absent |
+| NFR-OBS-01 to NFR-OBS-02 | `../backend/app/main.py`; Azure Container Apps and Azure SQL development diagnostics | T-NFR-OBS-01 secret/prompt redaction and health tests; T-NFR-OBS-02 lifecycle and readiness checks; BL-OPS-01 and BL-OBS-01 | Liveness and readiness are implemented and tested; prompt-log verification and Azure diagnostics remain outstanding |
+| NFR-REC-01 | Azure SQL free offer under Azure for Students | T-NFR-REC-01 verify offer eligibility/limits for dev; production restore exercise with approved RPO/RTO; BL-DEV-DEPLOY-01 | No resource or recovery evidence found |
+| NFR-API-01 | Current routers and FastAPI schema | T-NFR-API-01 current OpenAPI route/error contract tests; BL-API-01 | No contract tests found |
+| NFR-DEP-01 | Combined Docker image, GHCR, Azure Container Apps, Azure SQL | T-NFR-DEP-01 migration failure gate and post-deploy health validation; BL-DOCKER-01 and BL-DEV-DEPLOY-01 | A combined Dockerfile and Docker smoke-test evidence exist; GHCR publication and Azure deployment are absent |
+| NFR-TEST-01 | Test suites and evidence storage | T-NFR-TEST-01 audit that every approved requirement has retained verification | Backend integration tests and frontend CI checks exist; requirement-wide verification evidence remains incomplete |
 
 ## Test evidence rules
 

@@ -15,10 +15,11 @@ The local SQL Server configuration in
 development database and a persistent volume. The root
 [Dockerfile](../Dockerfile) builds the React production assets and packages
 them with FastAPI in one image. FastAPI serves both from the same origin; the
-image can be run locally with SQL Server but is not deployed to Azure. No
-Container Apps configuration, infrastructure template, Azure resource,
-deployment migration gate, or Azure deployment evidence exists. The app
-exposes `/health/live` and the database-backed `/health/ready` endpoint.
+image can be run locally with SQL Server but is not deployed to Azure.
+Container Apps configuration, infrastructure templates, Azure resources,
+deployment migration automation, and Azure deployment evidence remain absent.
+The app exposes `/health/live` and the database-backed `/health/ready`
+endpoint, with SQL Server-backed tests for database success and failure.
 
 The frontend API client uses a relative API path by default, with an optional
 `VITE_API_BASE_URL` override. The Vite development server proxies `/api` and
@@ -77,9 +78,11 @@ not define production lifecycle scheduling.
 ## Secret and origin handling
 
 * Never commit passwords, tokens, connection strings, or other secrets.
-  `docker-compose.yml` currently violates this rule for the local database;
-  treat the service as isolated local development only until BL-SEC-04 is
-  complete.
+* `docker-compose.yml` currently contains a hardcoded local SQL Server
+  development password. It is not a production secret, but the development
+  configuration should use an environment-supplied value and a
+  clearly documented local-only default before the secret-handling release
+  gate is considered complete.
 * Supply the development Admin password as a strong, unique deployment
   secret. Do not copy its value into this document, the backlog, or logs.
   Run `python seed_admin.py` in the application image with `ADMIN_PASSWORD`

@@ -89,20 +89,29 @@ the application.
 
 ## Verification
 
-Backend tests require SQL Server and a dedicated test database named
-`FoodLoopTest`. Set `TEST_DATABASE_URL` or `TEST_DATABASE_PASSWORD` in the
-local environment. The test fixture creates and drops tables in that
-database, so never point it at a shared or production database. With the
-Compose SQL Server, use host port `1434` in `TEST_DATABASE_URL`, or set
-`TEST_DATABASE_PORT=1434` when using the password-based configuration. Run
-tests from `backend`:
+Backend tests require a disposable, test-only SQL Server instance. Each
+pytest run creates a uniquely named `FoodLoopTest_*` database and drops only
+that generated database. Set `TEST_DATABASE_URL` or `TEST_DATABASE_PASSWORD`,
+an explicit test host and port, and `TEST_DATABASE_APPROVED_HOST` to the exact
+`host:port`. Do not use the normal development Compose database or any shared,
+staging, or production endpoint. See [backend test setup](backend/tests/README.md)
+for supported configuration and safety checks. Run tests from the repository
+root:
 
 ```powershell
+$env:TEST_DATABASE_HOST = '127.0.0.1'
+$env:TEST_DATABASE_PORT = '1434'
+$env:TEST_DATABASE_APPROVED_HOST = '127.0.0.1:1434'
+$env:TEST_DATABASE_PASSWORD = '<local test-only SQL Server password>'
+Push-Location backend
 python -m pip install -r requirements-test.txt
 python -m pytest -q tests
+Pop-Location
 ```
 
-The current backend suite contains 16 tests. Frontend checks run from
+PR #5's final review recorded 44 backend tests passing locally and in
+GitHub Actions run `49899868939`, attempt 2, on commit `e0860f3`.
+Frontend checks run from
 `frontend`:
 
 ```powershell

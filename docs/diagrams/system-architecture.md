@@ -10,9 +10,10 @@ ms.date: 2026-12-15
 
 ## Current architecture
 
-The current implementation has two local run modes: Vite proxies relative API
-requests during frontend development, and the combined image serves the React
-build and FastAPI from one origin. Docker Compose defines only SQL Server.
+The diagram reflects tracked implementation. Docker Compose currently runs
+only SQL Server; the root Dockerfile provides a combined application image,
+but Docker Compose does not start the app container and no Azure deployment
+exists. The diagram's app components are source-code components.
 
 ```mermaid
 flowchart LR

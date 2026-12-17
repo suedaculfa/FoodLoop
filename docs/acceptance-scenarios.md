@@ -1,12 +1,12 @@
 ---
 title: FoodLoop Acceptance Scenarios
 description: Business acceptance scenarios derived from approved decisions DR-01 through DR-18 and the current functional requirements
-ms.date: 2026-12-16
+ms.date: 2026-12-17
 ---
 
 ## Document control
 
-> **Status: DRAFT. These scenarios restate approved decisions. None is verified.**
+> **Status: DRAFT. These scenarios restate approved decisions; automated coverage is recorded per scenario and does not imply deployment acceptance.**
 
 The archived BRD section 6 scenarios that conflict with approved decisions are
 superseded by this document (see the [archive note](./archive/README.md)).
@@ -24,7 +24,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **When** the first Recipient reserves 4 portions and the second reserves 6.
 * **Then** both reservations succeed, no portions remain available, the
   listing is `RESERVED`, and a further request for any portion is rejected.
-* **Verification:** not verified; BL-TEST-02.
+* **Verification:** partially verified by `test_concurrent_partial_reservations_never_exceed_stock`, which exercises separate-session partial allocations. The exact two-Recipient 4+6 sequence is not directly tested; BL-TEST-02.
 
 ### AS-02 Concurrent requests never oversell
 
@@ -33,7 +33,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **When** two Recipients simultaneously request 3 portions each.
 * **Then** exactly one request succeeds, the other is rejected, and reserved
   plus completed portions never exceed the listing total.
-* **Verification:** not verified; BL-TEST-02 (separate database sessions).
+* **Verification:** verified at the stock-integrity level by `test_concurrent_partial_reservations_never_exceed_stock`, which uses separate database sessions and asserts allocated portions do not exceed stock; BL-TEST-02.
 
 ## Pickup, no-show, and penalties
 
@@ -46,7 +46,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
   `COMPLETED` only when all of its portions are completed.
 * **And** a Recipient or a Donor that does not own the listing is rejected and
   the reservation is unchanged.
-* **Verification:** not verified; BL-CORE-03.
+* **Verification:** partially verified by SQL Server-backed tests for Donor completion, stock-derived listing completion, and rejection of a non-owning Donor. Recipient-role rejection is not specifically covered; BL-CORE-03.
 
 ### AS-04 No-show 15 minutes after the scheduled pickup
 
@@ -58,7 +58,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **Then** the reservation becomes `NO_SHOW` with `no_show_at` set. Its
   portions return to `OPEN` inventory if the listing deadline is still in the
   future; otherwise the listing becomes `EXPIRED`.
-* **Verification:** not verified; BL-CORE-02, BL-TEST-02.
+* **Verification:** partially verified by `test_scheduled_pickup_no_show_boundaries` at 14m59s, 15m, and 15m01s, including released portions and listing status. The test does not assert `no_show_at`; BL-CORE-02, BL-TEST-02.
 
 ### AS-05 Fallback when no pickup time exists
 
@@ -66,7 +66,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **Given** a `RESERVED` reservation without a scheduled pickup time.
 * **When** the listing deadline passes.
 * **Then** the reservation becomes `NO_SHOW`.
-* **Verification:** not verified; BL-CORE-02.
+* **Verification:** verified by `test_no_show_listing_deadline_and_missing_scheduled_pickup_fallback`, which checks the missing-time deadline fallback and `EXPIRED` listing outcome; BL-CORE-02.
 
 ### AS-06 Three no-shows block new reservations
 
@@ -78,7 +78,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **When** a later qualifying no-show occurs.
 * **Then** the block restarts through three days after that occurrence.
 * **And** a pending dispute does not count toward the total.
-* **Verification:** not verified; BL-CORE-02.
+* **Verification:** partially verified: the lifecycle suite checks a restriction after rejected no-shows. It does not cover the full rolling-window, restart, pending-dispute, or API response boundaries; BL-CORE-02.
 
 ### AS-07 Dispute of a no-show
 
@@ -91,7 +91,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **When** the owning Donor rejects it.
 * **Then** the reservation stays `NO_SHOW` and counts.
 * **And** a dispute after the 24-hour window is rejected.
-* **Verification:** not verified; BL-CORE-02, BL-TEST-02.
+* **Verification:** partially verified by `test_completion_and_dispute_resolution` for pending, accepted, and rejected dispute transitions. The 24-hour boundary and pending-dispute penalty behavior are not fully tested; BL-CORE-02, BL-TEST-02.
 
 ## Listing cancellation and suspension
 
@@ -104,8 +104,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **Then** the request is rejected, the listing stays `OPEN`, and the
   reservation is unchanged and does not become `NO_SHOW` because of the
   attempt.
-* **Verification:** not verified; BL-CORE-01. The behavior is currently
-  defective.
+* **Verification:** verified by `test_donor_cancellation_requires_no_active_reservations`, which confirms rejection and preserves the listing and reservation states; BL-CORE-01.
 
 ### AS-09 `CANCELLED` is terminal
 
@@ -114,8 +113,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **When** a reservation is cancelled or edited, a dispute is resolved, an
   organization is suspended, or the lifecycle check runs.
 * **Then** the listing remains `CANCELLED`.
-* **Verification:** not verified; BL-CORE-01. A recalculation path can
-  currently reopen it.
+* **Verification:** partially verified by tests for terminal cancellation, no-show integrity, and suspension paths. Reservation-edit and dispute-resolution behavior for a `CANCELLED` listing are not each covered; BL-CORE-01.
 
 ### AS-10 Suspension cancels reservations without penalty
 
@@ -129,7 +127,7 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **Then** its reservations become `CANCELLED`, not `NO_SHOW`, no penalty is
   recorded, and affected listings reopen or expire without reopening a
   `CANCELLED` listing.
-* **Verification:** not verified; BL-TEST-02.
+* **Verification:** partially verified by `test_suspension_cancels_reservations_and_preserves_cancelled_listings` for cancellation and terminal-listing preservation. A direct no-penalty assertion is not present; BL-TEST-02.
 
 ## Access and deployment
 

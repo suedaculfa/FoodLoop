@@ -6,13 +6,16 @@ ms.date: 2026-12-15
 
 ## Document control
 
-> **Status: SUPERSEDED. Human approval of DR-01 through DR-18 was recorded on 2026-12-14. This historical review is not an active decision source.**
+> **Status: HISTORICAL DECISION REVIEW. DR-01 through DR-18 are approved in
+> [decisions](../decisions.md); this report's earlier OPEN/approval-needed
+> sections do not supersede that register.**
 
-This review predates the approved baseline. Use the current
-[decision register](../decisions.md), [ADR-001](../adr/ADR-001-dev-deployment-topology.md),
-and [consistency review](../planning/2026-12-15-consistency-review.md) for
-current decisions and implementation evidence. Its recommendations are
-historical and do not reopen or override approved decisions.
+This document records the evidence and options considered before human
+approval. It is retained for traceability, but it is not an approval or
+implementation authority. Use the decision register, functional requirements,
+architecture, and backlog for current scope. Statements below that describe a
+decision as unresolved reflect the pre-approval state of this historical
+review and are not current project status.
 
 This review evaluates the decisions in [decisions](../decisions.md) against
 the [backlog](../backlog.md), [development plan](../development-plan.md),
@@ -28,7 +31,7 @@ verified during this review. The report does not include environment values
 or secrets. Existing decision statuses and project files other than this new
 report are unchanged.
 
-## Decisions requiring approval before implementation
+## Historical decisions requiring approval
 
 The backlog marks the following decisions P0. They block work that could
 change core state, security, or deployment behavior.
@@ -1165,16 +1168,15 @@ region, budget, or availability values without the responsible human owner.
    transition-test coverage, but no dedicated implementation or deferral task
    for the undocumented penalty policy. Update the backlog only after a human
    selects the policy.
-10. **Verification remains outstanding:** the documentation and source
-    inspection identify no tracked automated test suite or CI/CD workflow.
-    No requirement or deployment target should be called verified on that
-    basis.
+10. **Verification remains incomplete:** backend integration tests and GitHub
+    Actions backend/frontend checks now exist, but the source inspection did
+    not execute the broad state, concurrency, migration, load, or deployment
+    evidence required to verify all requirements.
 
 ## Approval boundary
 
-All DR-01 through DR-18 statuses remain OPEN in
-[decisions](../decisions.md). This review does not modify that register,
-backlog priorities, requirements, source code, or any existing documentation.
-Human approval should be recorded in the decision register and reflected in
-the affected requirements, API/architecture documents, and backlog before
-implementation begins.
+DR-01 through DR-18 are approved in [decisions](../decisions.md). This
+historical review does not modify that register or infer implementation
+completion. Approval must be combined with implementation, retained tests,
+and operational evidence before a dependent requirement or backlog task is
+marked verified or done.

@@ -24,6 +24,17 @@ criteria.
 | M6 - Recipient AI UI | Connect approved recommendation endpoint to Recipient UI | BL-AI-03, BL-AI-04, BL-AI-01 | M5 complete; DR-14 provider-retention and notice gates satisfied | AI UI uses normal reservation flow, does not log prompts, and passes privacy and failure-path tests |
 | M7 - Production gates and deferred scope | Track work outside the development sequence | BL-SEC-01, BL-PERF-01, BL-PERF-02, BL-FE-01, BL-AI-02, BL-DEC-21 | Human approval to start; production work needs a separate approved architecture | Each item meets its own acceptance criteria; completion does not approve production deployment |
 
+## Current evidence status
+
+M1 has completed its BL-TEST-01, BL-TEST-02, and BL-CI-01 tasks. The current
+recorded backend suite has 44 SQL Server-backed tests; migration, frontend
+interaction, and API-contract evidence remain open. M2's BL-DOCKER-01
+combined-image smoke-test evidence is recorded, but the wider milestone's
+remaining work is open. BL-CORE-01 and BL-CORE-02 implementation and test
+evidence are present, while their development-deployment validation remains
+open. M3 and later milestone work remain incomplete unless their backlog
+acceptance evidence says otherwise.
+
 ## Human review gates
 
 * **Gate A:** CI and tests pass before packaging.
@@ -39,8 +50,8 @@ criteria.
 The completion of a milestone does not automatically approve a production
 deployment or complete a later milestone.
 
-The current verification baseline is 16 SQL Server-backed backend tests plus
-frontend lint/build in GitHub Actions. Migration-upgrade, OpenAPI, broader
-business-rule, and frontend interaction tests remain open; see
+The current recorded verification baseline is 44 SQL Server-backed backend
+tests plus frontend lint/build in GitHub Actions. Migration-upgrade, OpenAPI,
+remaining business-rule, and frontend interaction tests remain open; see
 [requirements traceability](./requirements-traceability.md) and
 [backlog](./backlog.md).

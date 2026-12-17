@@ -39,6 +39,48 @@ def lock_listing(db: Session, listing_id: int) -> FoodListing | None:
     return db.scalar(stmt)
 
 
+def recalculate_listing_status(db: Session, listing: FoodListing, now_utc) -> None:
+    if listing.status == "CANCELLED":
+        return
+
+    completed_portions = (
+        db.scalar(
+            select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
+                Reservation.listing_id == listing.listing_id,
+                Reservation.status == "COMPLETED",
+            )
+        )
+        or 0
+    )
+    reserved_portions = (
+        db.scalar(
+            select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
+                Reservation.listing_id == listing.listing_id,
+                Reservation.status == "RESERVED",
+            )
+        )
+        or 0
+    )
+
+    if listing.status == "COMPLETED":
+        if completed_portions != listing.portion_count or reserved_portions:
+            raise RuntimeError(
+                f"COMPLETED listing {listing.listing_id} has inconsistent reservation stock"
+            )
+        return
+
+    available_portions = listing.portion_count - completed_portions - reserved_portions
+    if completed_portions >= listing.portion_count:
+        listing.status = "COMPLETED"
+    elif available_portions <= 0 and reserved_portions > 0:
+        listing.status = "RESERVED"
+    elif listing.pickup_deadline <= now_utc:
+        listing.status = "EXPIRED"
+    else:
+        listing.status = "OPEN"
+    listing.updated_at = now_utc
+
+
 def release_overdue_reservations(db: Session, now_utc) -> int:
     active_bookings = list(
         db.scalars(
@@ -55,6 +97,14 @@ def release_overdue_reservations(db: Session, now_utc) -> int:
             select(FoodListing).where(FoodListing.listing_id.in_(listing_ids))
         ).all()
     }
+
+    for booking in active_bookings:
+        listing = listings_map.get(booking.listing_id)
+        if listing and listing.status in ("CANCELLED", "COMPLETED"):
+            raise RuntimeError(
+                f"{listing.status} listing {listing.listing_id} has active "
+                f"RESERVED reservation {booking.reservation_id}"
+            )
 
     released_count = 0
     affected_listing_ids: set[int] = set()
@@ -75,17 +125,13 @@ def release_overdue_reservations(db: Session, now_utc) -> int:
             released_count += 1
             affected_listing_ids.add(listing.listing_id)
 
+    if released_count:
+        db.flush()
+
     for lid in affected_listing_ids:
         listing = listings_map.get(lid)
-        if not listing:
-            continue
-        if listing.pickup_deadline <= now_utc:
-            if listing.status in ("OPEN", "RESERVED"):
-                listing.status = "EXPIRED"
-                listing.updated_at = now_utc
-        elif listing.status == "RESERVED":
-            listing.status = "OPEN"
-            listing.updated_at = now_utc
+        if listing:
+            recalculate_listing_status(db, listing, now_utc)
 
     if released_count > 0:
         db.commit()
@@ -379,6 +425,21 @@ def cancel_listing(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Only OPEN listings before their pickup deadline can be cancelled",
+        )
+
+    active_reservation_count = (
+        db.scalar(
+            select(func.count(Reservation.reservation_id)).where(
+                Reservation.listing_id == listing_id,
+                Reservation.status == "RESERVED",
+            )
+        )
+        or 0
+    )
+    if active_reservation_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Listing cannot be cancelled while active reservations exist",
         )
 
     listing.status = "CANCELLED"

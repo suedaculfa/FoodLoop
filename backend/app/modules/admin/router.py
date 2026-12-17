@@ -9,6 +9,7 @@ from app.modules.admin.schemas import OrganizationResponse, UserStatusResponse
 from app.modules.auth.dependencies import require_admin
 from app.modules.auth.models import User
 from app.modules.listings.models import FoodListing
+from app.modules.listings.router import recalculate_listing_status
 from app.modules.organizations.models import Organization
 from app.modules.reservations.models import Reservation
 
@@ -132,14 +133,16 @@ def suspend_organization(
                 )
             ).all()
         )
+        affected_listing_ids = {reservation.listing_id for reservation in active_reservations}
         for reservation in active_reservations:
             reservation.status = "CANCELLED"
             reservation.cancelled_at = now_utc
 
-            listing = db.get(FoodListing, reservation.listing_id)
-            if listing and listing.status == "RESERVED":
-                listing.status = "OPEN" if listing.pickup_deadline > now_utc else "EXPIRED"
-                listing.updated_at = now_utc
+        db.flush()
+        for listing_id in affected_listing_ids:
+            listing = db.get(FoodListing, listing_id)
+            if listing:
+                recalculate_listing_status(db, listing, now_utc)
 
     db.commit()
     db.refresh(org)

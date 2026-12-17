@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import os
+import re
 import secrets
 import time
 from collections.abc import Iterator
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, text
@@ -12,15 +14,49 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.testclient import TestClient
 
-TEST_DATABASE_NAME = "FoodLoopTest"
+TEST_DATABASE_PREFIX = "FoodLoopTest"
 os.environ.setdefault("APP_ORIGIN", "http://localhost:5173")
 os.environ["COOKIE_SECURE"] = "true"
 
 
+def _validate_test_database_url(url: URL) -> None:
+    if url.drivername != "mssql+pyodbc":
+        raise RuntimeError("Backend tests require a mssql+pyodbc TEST_DATABASE_URL.")
+    if not url.host or not url.port:
+        raise RuntimeError("Backend tests require an explicit test-only host and port.")
+    approved_host = os.getenv("TEST_DATABASE_APPROVED_HOST")
+    if approved_host != f"{url.host}:{url.port}":
+        raise RuntimeError(
+            "TEST_DATABASE_APPROVED_HOST must explicitly approve this host:port "
+            "as a disposable test-only SQL Server instance."
+        )
+    if set(url.query) - {"driver", "TrustServerCertificate", "Encrypt"}:
+        raise RuntimeError("Test database URL contains unsupported connection options.")
+    if url.query.get("driver") not in (
+        "ODBC Driver 17 for SQL Server",
+        "ODBC Driver 18 for SQL Server",
+    ):
+        raise RuntimeError("Backend tests require ODBC Driver 17 or 18 for SQL Server.")
+    for option in ("TrustServerCertificate", "Encrypt"):
+        if option in url.query and url.query[option] not in ("yes", "no"):
+            raise RuntimeError(f"Test database URL requires yes/no for {option}.")
+    if not re.fullmatch(r"FoodLoopTest_[0-9A-F]{12}", url.database or ""):
+        raise RuntimeError("Backend tests require an isolated FoodLoopTest_* database.")
+
+
 def _test_database_url() -> URL:
+    database_name = f"{TEST_DATABASE_PREFIX}_{uuid4().hex[:12].upper()}"
     configured_url = os.getenv("TEST_DATABASE_URL")
     if configured_url:
         url = make_url(configured_url)
+        if url.database != TEST_DATABASE_PREFIX and not (
+            url.database and url.database.startswith(f"{TEST_DATABASE_PREFIX}_")
+        ):
+            raise RuntimeError(
+                "TEST_DATABASE_URL must target the dedicated FoodLoopTest database "
+                "or a FoodLoopTest_* database."
+            )
+        url = url.set(database=database_name)
     else:
         password = os.getenv("TEST_DATABASE_PASSWORD")
         if not password:
@@ -32,9 +68,11 @@ def _test_database_url() -> URL:
             "mssql+pyodbc",
             username=os.getenv("TEST_DATABASE_USER", "sa"),
             password=password,
-            host=os.getenv("TEST_DATABASE_HOST", "127.0.0.1"),
-            port=int(os.getenv("TEST_DATABASE_PORT", "1433")),
-            database=TEST_DATABASE_NAME,
+            host=os.getenv("TEST_DATABASE_HOST"),
+            port=int(os.environ["TEST_DATABASE_PORT"])
+            if os.getenv("TEST_DATABASE_PORT")
+            else None,
+            database=database_name,
             query={
                 "driver": os.getenv(
                     "TEST_DATABASE_DRIVER", "ODBC Driver 18 for SQL Server"
@@ -43,12 +81,7 @@ def _test_database_url() -> URL:
             },
         )
 
-    if url.drivername != "mssql+pyodbc":
-        raise RuntimeError("Backend tests require a mssql+pyodbc TEST_DATABASE_URL.")
-    if url.database != TEST_DATABASE_NAME:
-        raise RuntimeError(
-            f"Backend tests only use the dedicated {TEST_DATABASE_NAME} database."
-        )
+    _validate_test_database_url(url)
     return url
 
 
@@ -65,6 +98,7 @@ def database_engine() -> Iterator[Engine]:
     from app.modules.organizations.models import Organization  # noqa: F401
     from app.modules.reservations.models import Reservation  # noqa: F401
 
+    _validate_test_database_url(TEST_DATABASE_URL)
     master_engine = create_engine(
         TEST_DATABASE_URL.set(database="master"),
         isolation_level="AUTOCOMMIT",
@@ -90,25 +124,36 @@ def database_engine() -> Iterator[Engine]:
             "credentials, and ODBC driver."
         ) from last_error
 
+    created = False
+    engine: Engine | None = None
     try:
-        database_exists = connection.execute(
-            text("SELECT DB_ID(:database_name)"),
-            {"database_name": TEST_DATABASE_NAME},
-        ).scalar_one()
-        if database_exists is None:
-            connection.exec_driver_sql(f"CREATE DATABASE [{TEST_DATABASE_NAME}]")
-    finally:
-        connection.close()
-        master_engine.dispose()
+        with connection:
+            database_exists = connection.execute(
+                text("SELECT DB_ID(:database_name)"),
+                {"database_name": TEST_DATABASE_URL.database},
+            ).scalar_one()
+            if database_exists is not None:
+                raise RuntimeError("Refusing to reuse an existing isolated test database.")
+            connection.exec_driver_sql(f"CREATE DATABASE [{TEST_DATABASE_URL.database}]")
+            created = True
 
-    engine = create_engine(TEST_DATABASE_URL, pool_pre_ping=True)
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
-    try:
+        engine = create_engine(TEST_DATABASE_URL, pool_pre_ping=True)
+        Base.metadata.create_all(engine)
         yield engine
     finally:
-        Base.metadata.drop_all(engine)
-        engine.dispose()
+        try:
+            if engine is not None:
+                engine.dispose()
+            if created:
+                _validate_test_database_url(TEST_DATABASE_URL)
+                with master_engine.connect() as connection:
+                    connection.exec_driver_sql(
+                        f"ALTER DATABASE [{TEST_DATABASE_URL.database}] "
+                        "SET SINGLE_USER WITH ROLLBACK IMMEDIATE"
+                    )
+                    connection.exec_driver_sql(f"DROP DATABASE [{TEST_DATABASE_URL.database}]")
+        finally:
+            master_engine.dispose()
 
 
 @pytest.fixture

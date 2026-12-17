@@ -11,7 +11,11 @@ from app.modules.auth.dependencies import (
 )
 from app.modules.auth.models import User
 from app.modules.listings.models import FoodListing
-from app.modules.listings.router import lock_listing, release_overdue_reservations
+from app.modules.listings.router import (
+    lock_listing,
+    recalculate_listing_status,
+    release_overdue_reservations,
+)
 from app.modules.organizations.models import Organization
 from app.modules.reservations.models import Reservation
 from app.modules.reservations.penalties import DISPUTE_WINDOW, get_blocked_until
@@ -32,38 +36,6 @@ class ReservationStatusFilter(str, Enum):
     COMPLETED = "COMPLETED"
     CANCELLED = "CANCELLED"
     NO_SHOW = "NO_SHOW"
-
-
-def _sync_listing_status_from_stock(db: Session, listing: FoodListing, now_utc) -> None:
-    completed_portions = (
-        db.scalar(
-            select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
-                Reservation.listing_id == listing.listing_id,
-                Reservation.status == "COMPLETED",
-            )
-        )
-        or 0
-    )
-    reserved_portions = (
-        db.scalar(
-            select(func.coalesce(func.sum(Reservation.reserved_portions), 0)).where(
-                Reservation.listing_id == listing.listing_id,
-                Reservation.status == "RESERVED",
-            )
-        )
-        or 0
-    )
-
-    available_portions = listing.portion_count - completed_portions - reserved_portions
-
-    if completed_portions >= listing.portion_count:
-        listing.status = "COMPLETED"
-    elif available_portions <= 0 and reserved_portions > 0:
-        listing.status = "RESERVED"
-    elif available_portions > 0:
-        listing.status = "OPEN" if listing.pickup_deadline > now_utc else "EXPIRED"
-
-    listing.updated_at = now_utc
 
 
 @router.post("", response_model=ReservationResponse, status_code=status.HTTP_201_CREATED)
@@ -145,7 +117,7 @@ def create_reservation(
     db.add(reservation)
     db.flush()
 
-    _sync_listing_status_from_stock(db, listing, now_utc)
+    recalculate_listing_status(db, listing, now_utc)
     db.commit()
     db.refresh(reservation)
     return reservation
@@ -225,7 +197,8 @@ def update_reservation(
         reservation.is_confirmed = False
         reservation.confirmed_at = None
 
-    _sync_listing_status_from_stock(db, listing, now_utc)
+    db.flush()
+    recalculate_listing_status(db, listing, now_utc)
     db.commit()
     db.refresh(reservation)
     return reservation
@@ -345,7 +318,8 @@ def cancel_reservation(
     reservation.cancelled_at = now_utc
 
     if listing:
-        _sync_listing_status_from_stock(db, listing, now_utc)
+        db.flush()
+        recalculate_listing_status(db, listing, now_utc)
 
     db.commit()
     db.refresh(reservation)
@@ -391,7 +365,8 @@ def complete_reservation(
     reservation.status = "COMPLETED"
     reservation.completed_at = now_utc
 
-    _sync_listing_status_from_stock(db, listing, now_utc)
+    db.flush()
+    recalculate_listing_status(db, listing, now_utc)
 
     db.commit()
     db.refresh(reservation)
@@ -490,8 +465,7 @@ def resolve_dispute(
         reservation.status = "COMPLETED"
         reservation.completed_at = now_utc
         db.flush()
-        if listing.status != "CANCELLED":
-            _sync_listing_status_from_stock(db, listing, now_utc)
+        recalculate_listing_status(db, listing, now_utc)
 
     db.commit()
     db.refresh(reservation)

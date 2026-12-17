@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Technical Design
 description: Draft technical design separating the observed FoodLoop implementation from the approved development Azure target
-ms.date: 2026-12-15
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -31,6 +31,27 @@ The source references are the archived
 and source files linked throughout this documentation. Their status entries
 are historical evidence to verify, not approval or test results; see the
 [archive note](./archive/README.md).
+
+## Authoritative decision reconciliation
+
+The BRD/TDD and working FRS contain older alternatives that conflict with the
+approved decision register. DR-01 through DR-18 are authoritative for current
+scope and behavior:
+
+* DR-01 assigns pickup completion to the owning Donor, not the Recipient.
+* DR-02 uses 15 minutes after scheduled pickup, or the listing deadline when
+  no scheduled time exists.
+* DR-03 permits multiple partial reservations bounded by listing stock.
+* DR-04 and DR-18 supersede the BRD/TDD Kubernetes/CronJob and Redis/AKS
+  directions for development. Production scheduling remains undecided.
+* DR-05 keeps Admin distribution statistics in MVP.
+* DR-06 defines database readiness behavior, now implemented in source.
+* DR-08, DR-12, DR-13, and DR-14–DR-17 govern no-shows, terminal states,
+  Donor cancellation, and AI scope.
+
+Legacy BRD/TDD values for Recipient completion, a 60-minute no-show grace
+period, one active reservation per listing, and AKS/Redis deployment remain
+historical evidence only. They must not be used to infer current requirements.
 
 ## Current implementation
 
@@ -92,20 +113,44 @@ this limitation before relying on scheduled transitions.
 
 ## Known gaps and constraints
 
-The repository has 16 SQL Server-backed tests for authentication, health and
-readiness, SPA serving, and Admin seeding. GitHub Actions runs the backend
-suite and frontend lint/build, with no deploy job. The multi-stage Dockerfile
-builds the React production assets into the FastAPI image. Local Docker and
-migration smoke checks have passed. Container Apps resources,
-infrastructure-as-code, GHCR publication, and Azure deployment evidence
-remain absent. API-level role/business-rule, migration-upgrade, OpenAPI
-contract, and frontend interaction coverage remain incomplete. The Admin
-statistics feature is absent. Recipient recommendation code exists in the
+The repository now has SQL Server-backed health, registration, login, and
+authorization tests; GitHub Actions backend/frontend checks; and a combined
+Dockerfile for the FastAPI/React application image. Container Apps resources,
+infrastructure-as-code, GHCR publication, and Azure deployment evidence remain
+absent. The Admin statistics feature is absent. Recipient recommendation code exists in the
 backend but is not connected to the frontend; DR-16 approves completing its
 UI subject to DR-14. Donor AI drafting is deferred. See
 [requirements traceability](./requirements-traceability.md) and
 [deployment architecture](./deployment-architecture.md), and the
 [2026-12-15 consistency review](./planning/2026-12-15-consistency-review.md).
+
+Reservation lifecycle implementation now preserves terminal `CANCELLED` and
+valid stock-derived `COMPLETED` listing states, rejects Donor cancellation
+with active `RESERVED` reservations, applies the 15-minute scheduled-pickup
+no-show cutoff, and uses one shared stock and status recalculation helper for
+reservation and suspension transitions.
+SQL Server-backed integration coverage in
+`backend/tests/test_reservation_lifecycle.py` uses separate sessions for
+partial-allocation concurrency and verifies cancellation, completion, no-show,
+dispute, and suspension transitions. The test fixture creates a unique
+`FoodLoopTest_*` database per run and only drops that generated database.
+Destructive setup and cleanup require an explicit matching
+`TEST_DATABASE_APPROVED_HOST=host:port` approval for a disposable test-only
+SQL Server instance; alternate connection overrides are rejected.
+
+The final PR #5 review recorded 44 SQL Server-backed backend tests passing
+locally and in GitHub Actions run `49899868939`, attempt 2, on commit
+`e0860f3`. This is test evidence, not Azure deployment or scale-to-zero
+acceptance evidence.
+
+A `COMPLETED` listing requires all its portions in `COMPLETED` reservations
+and no active `RESERVED` reservations, consistent with the existing stock
+calculation and DR-03. No-show processing rejects active reservations on
+`COMPLETED` or `CANCELLED` listings with an explicit integrity error before
+mutating any reservations. The lifecycle worker logs that error through its
+existing exception handler; API calls fail rather than report successful
+processing. Repairing corrupt historical data is not an approved business
+transition and is not performed automatically.
 
 ## Approval boundary
 

@@ -16,13 +16,11 @@ reservation, organization, and AI modules. Synchronous SQLAlchemy sessions
 connect the API to SQL Server. Alembic migrations describe the database
 schema. A Gemini client is called by the backend recommendation service.
 
-The frontend API client uses relative paths by default: its API base is empty
-unless `VITE_API_BASE_URL` is explicitly configured. In local development,
-Vite proxies `/api` and `/health` to FastAPI; in the combined image, FastAPI
-serves the React production build and API from one origin. The multi-stage
-[Dockerfile](../Dockerfile) builds that image and installs ODBC Driver 18.
-Docker Compose still defines only the SQL Server dependency. No Azure
-resources or deployment configuration are present.
+The frontend dashboard calls the API directly and uses an absolute localhost
+base URL. Docker Compose currently defines only a SQL Server service. There
+is a combined application Dockerfile that builds React and packages FastAPI,
+but Docker Compose does not start the application container and there are no
+Azure deployment manifests or cloud resource definitions in the repository.
 
 Evidence: [backend/app/main.py](../backend/app/main.py),
 [backend/app/core/database.py](../backend/app/core/database.py),
