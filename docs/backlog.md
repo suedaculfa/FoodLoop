@@ -66,7 +66,7 @@ dependent implementation tasks below remain open.
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-HVE-01 | P0 | Done | HVE Core RPI; Human approver | Approved documentation baseline | Satisfy NFR-TEST-01 and preserve NFR-DEP-01 by configuring repository-level Copilot instructions, documenting the HVE Core requirements-to-PR lifecycle, linking the guide from the docs index and developer entry point, preserving DR-01 through DR-18, requiring approved requirement and backlog traceability, requiring test evidence before Done, and validating the Markdown/Git changes without application-code or Azure-resource changes | Validation: `git diff --check`; markdownlint 0 issues; fresh-context review Pass; [draft PR #6](https://github.com/suedaculfa/FoodLoop/pull/6) |
+| BL-HVE-01 | P0 | Done | HVE Core RPI; Human approver | Approved documentation baseline | Satisfy NFR-TEST-01 and preserve NFR-DEP-01 by configuring repository-level Copilot instructions, documenting the HVE Core requirements-to-PR lifecycle, linking the guide from the docs index and developer entry point, preserving DR-01 through DR-18, requiring approved requirement and backlog traceability, requiring test evidence before Done, and validating the Markdown/Git changes without application-code or Azure-resource changes | Technical validation: prior HVE integration `git diff --check`, markdownlint, and fresh-context review completed. Human GitHub review/approval of the open draft [PR #6](https://github.com/suedaculfa/FoodLoop/pull/6) remains pending; it is not merged. |
 
 ## Open decision records
 
@@ -85,7 +85,7 @@ instead of choosing an option. Options are recorded in
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
 | BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; latest suite including Docker SPA tests: 8 passed against SQL Server | `cc8058c`; PR #1; merged as `696120c` |
-| BL-TEST-02 | P0 | Done | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | PR #5 final review: full SQL Server backend suite, 44 passed locally and in Actions run `49899868939`, attempt 2, on `e0860f3`; includes test-host safety and lifecycle integrity regressions. Both backend and frontend jobs passed. |
+| BL-TEST-02 | P0 | Done | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | PR #5 final head `62cefa5`: full SQL Server backend suite, 44 passed locally and in Actions run `49900581665`; backend and frontend jobs passed. Includes test-host safety and lifecycle integrity regressions. |
 | BL-TEST-03 | P1 | Not started | QA agent; Frontend agent | Approved documentation baseline | Approve frontend test approach and cover role navigation, filters, pagination, reservation states, and user-visible errors | - |
 | BL-DB-01 | P1 | Not started | QA agent; Backend agent | BL-TEST-01 | Verify migration upgrade from an empty database and a supported existing revision; record recovery expectations | - |
 | BL-CI-01 | P0 | Done | Platform/DevOps agent; QA agent; Backend agent; Frontend agent | BL-TEST-01 | Added GitHub Actions backend-test and frontend lint/build jobs with no deployment; user confirmed GitHub Actions passed after ODBC Driver 18 installation | `ea846c9`; PR #1; merged as `696120c` |
@@ -105,7 +105,7 @@ instead of choosing an option. Options are recorded in
 |---|---|---|---|---|---|---|
 | BL-OPS-01 | P1 | Done | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-01, BL-CI-01 | Added `GET /health/ready`; returns 200 after `SELECT 1` succeeds and 503 on SQLAlchemy database errors; SQL Server-backed health tests: 3 passed | `a08a721` |
 | BL-SEC-02 | P0 | Done | Security agent; Backend agent; Frontend agent; QA agent | BL-TEST-01, BL-CI-01 | `APP_ORIGIN` is required configuration for CORS and exact Origin validation; state-changing requests reject missing/untrusted origins; auth cookie defaults to `Secure`; local Vite origin remains configurable; 11 health/auth tests passed | `555535e` |
-| BL-SEC-03 | P0 | Done | Security agent; Platform/DevOps agent | None | Admin seeding requires runtime `ADMIN_PASSWORD`, rejects missing/short values, synchronizes existing credentials, and never prints the password; 16 backend tests passed on SQL Server; Docker migrations and seeding passed, and the stored Admin hash verified against the runtime secret; frontend lint passed with 7 existing warnings and production build passed; image contains the seeder but no password | `90dd625` |
+| BL-SEC-03 | P0 | Done | Security agent; Platform/DevOps agent | None | Admin seeding requires runtime `ADMIN_PASSWORD`, rejects missing/short values, synchronizes existing credentials, and never prints the password; historical task-close evidence from `90dd625` (2026-12-15): 16 backend tests passed on SQL Server; Docker migrations and seeding passed, and the stored Admin hash verified against the runtime secret; frontend lint passed with 7 existing warnings and production build passed; image contains the seeder but no password. The current full backend baseline is 44 tests (PR #5). | `90dd625` |
 | BL-SEC-04 | P1 | Not started | Security agent; Platform/DevOps agent | None | Remove the tracked SQL Server administrator credential from `docker-compose.yml`; require a locally supplied environment secret without printing or persisting its value; verify Compose startup and confirm no credential is present in tracked files | - |
 | BL-SEC-05 | P0 | Not started; human action required | Security agent; Human approver | None | Revoke and replace the Gemini API key that was present in `backend/.env` inside a shared archive (finding C14) and confirm at the provider that the old key no longer works; exclude `.env` files from any archive or package shared outside the machine; keep `backend/.env.example` (added 2026-12-16, variable names only, including `APP_ORIGIN`) current; never record a key value in tracked files, logs, or this backlog. Evidence is the human's confirmation of revocation plus a clean secret scan of tracked files | - |
 | BL-INFRA-01 | P0 | Not started | Platform/DevOps agent; Security agent; Architecture agent | BL-DOCKER-01, BL-DEC-18 | Define only the approved dev Container Apps and Azure SQL free-offer resources using the existing Bicep direction where suitable; use GHCR; exclude AKS, Redis, ACR, and Static Web Apps; validate Azure for Students eligibility and limits; supply `APP_ORIGIN` (required at startup) from the deployed HTTPS origin, which depends on the Container Apps environment default domain | - |
@@ -116,8 +116,8 @@ instead of choosing an option. Options are recorded in
 
 | Task ID / task name | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-CORE-01 | P0 | In progress | Backend agent; QA agent | BL-TEST-02 | Preserve `CANCELLED` as terminal; reject Donor listing cancellation when any active reservation exists; test all stock-changing paths | Implementation/tests in this PR; BL-DEV-DEPLOY-01 is not a prerequisite |
-| BL-CORE-02 | P0 | In progress | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Apply the approved scheduled-pickup plus 15-minute no-show rule; test portion release and listing outcome; preserve immediate API deadline checks | Implementation/tests in this PR; dev deployment validation remains open |
+| BL-CORE-01 | P0 | In progress | Backend agent; QA agent | BL-TEST-02 | Preserve `CANCELLED` as terminal; reject Donor listing cancellation when any active reservation exists; test all stock-changing paths | Implementation and tests are from PR #5; PR #6 contains documentation changes. BL-DEV-DEPLOY-01 is not a prerequisite. AS-09 reservation-edit and dispute-resolution paths remain unverified. |
+| BL-CORE-02 | P0 | In progress | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Apply the approved scheduled-pickup plus 15-minute no-show rule; test portion release and listing outcome; preserve immediate API deadline checks | Implementation and tests are from PR #5; PR #6 contains documentation changes. BL-DEV-DEPLOY-01 validation remains open. |
 | BL-CORE-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-01, BL-DEV-DEPLOY-01 | Verify the owning Donor completes a reservation and unauthorized roles are rejected; keep API, UI, and requirements aligned | - |
 | BL-CORE-04 | P1 | Not started | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Persist the moderation reason already submitted by the Admin UI and expose it only through authorized Admin reads; test persistence and access control | - |
 
@@ -149,15 +149,15 @@ task.
 | C4 - README deployment target and local setup drift | P1 | Documentation corrected under DR-18. |
 | C5 - Readiness endpoint documented as missing | P1 | Documentation corrected; BL-OPS-01 is Done. |
 | C6 - FR-ADMIN-06 lacks root cause and penalty outcome | P1 | Requirement note corrected; business-rule verification remains in BL-CORE-01/02. |
-| C7 - `CANCELLED` can be overwritten by stock synchronization | P1 | Open; BL-CORE-01 and BL-TEST-02. |
-| C8 - Donor cancellation does not check active reservations | P1 | Open; BL-CORE-01 and BL-TEST-02. |
+| C7 - Historical defect: stock synchronization could overwrite `CANCELLED` | P1 | Fixed and tested in PR #5: `recalculate_listing_status` preserves terminal `CANCELLED`. AS-09 remains partial for reservation-edit and dispute-resolution paths; BL-CORE-01 stays In progress. |
+| C8 - Historical defect: Donor cancellation did not check active reservations | P1 | Fixed and tested in PR #5: `test_donor_cancellation_requires_no_active_reservations` confirms rejection without state mutation. Broader AS-09 coverage remains partial; BL-CORE-01 stays In progress. |
 | C9 - Admin user-block reason is not persisted | P1 | Open; BL-CORE-04, linked to FR-ADMIN-08 and DR-07. |
 | C10 - Admin operations lack a unified audit trail | P1 | Open; BL-AUDIT-01. |
 | C11 - Compose contains a tracked database administrator credential | P1 | Open; BL-SEC-04. The value is not repeated in this document. |
-| C12 - Business, authorization, migration, API, and frontend coverage gaps | P1/P2 | Open; BL-TEST-02, BL-TEST-03, BL-DB-01, and BL-API-01. |
+| C12 - Business, authorization, migration, API, and frontend coverage gaps | P1/P2 | PR #5 added lifecycle and concurrency coverage. The role/organization authorization matrix, migration-upgrade recovery, API OpenAPI behavior, and frontend interaction flows remain open under BL-TEST-03, BL-DB-01, and BL-API-01. |
 | C13 - No Azure deployment evidence or pipeline | P1 | Open; BL-INFRA-01, BL-DEV-DEPLOY-01, and BL-OBS-01. |
 | C14 - Gemini API key present in a shared `backend/.env` | P0 | Open; human action required; BL-SEC-05. The value is not repeated in this document. |
-| C15 - Cancelling a partially reserved listing can leave `RESERVED` reservations that the lifecycle sweep later marks `NO_SHOW` | P0 | Open; BL-CORE-01 and BL-TEST-02. Extends C8 with the penalty consequence. |
+| C15 - Historical defect: partial-listing cancellation could leave reservations for a later no-show | P0 | Fixed and tested in PR #5: cancellation rejects active reservations, and no-show processing rejects active reservations on terminal listings before mutation. AS-09's remaining terminal-listing paths are unverified; BL-CORE-01 stays In progress. |
 | C16 - Database design said no schema change is needed, while BL-CORE-04 and BL-AUDIT-01 need one | P1 | Documentation corrected in [database design](./database-design.md). |
 | C17 - No current acceptance scenarios; archived BRD success metric and availability target conflict with DR-18 | P1 | Documentation added: [acceptance scenarios](./acceptance-scenarios.md) and the [archive note](./archive/README.md). |
 | C18 - Azure SQL authentication and migration/seed execution are undecided | P1 | Open decisions DR-19 and DR-20 (BL-DEC-19, BL-DEC-20); BL-DEV-DEPLOY-01 depends on them. |
@@ -208,11 +208,10 @@ task.
   active reservation may remain. No-show processing raises an integrity
   error before mutations if a `COMPLETED` or `CANCELLED` listing has an active
   reservation; no automatic repair or new no-show policy is assumed.
-* GitHub Actions PR run `49899868939`, attempt 2, passed on correction commit
-  `e0860f3dcef76a1aac53b57b51af4c5e268ee6aa`: backend 44 passed; frontend
-  lint/build passed with seven existing lint warnings. The initial attempt
-  concluded `action_required` without jobs; a rerun produced the retained
-  passing evidence. Final-head checks must also pass before merge.
+* Final PR #5 head `62cefa54643f63d75c19deb651243feda890cd73` passed in
+  Actions run `49900581665`: backend 44 passed and frontend lint/build passed.
+  Earlier correction run `49899868939`, attempt 2, also passed on `e0860f3`.
+  PR #5 is merged; this evidence does not establish Azure deployment behavior.
 * Remaining evidence gap: Azure Container Apps deployment and scale-to-zero
   worker behavior are not claimed because BL-DEV-DEPLOY-01 remains open.
 

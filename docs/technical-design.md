@@ -138,10 +138,11 @@ Destructive setup and cleanup require an explicit matching
 `TEST_DATABASE_APPROVED_HOST=host:port` approval for a disposable test-only
 SQL Server instance; alternate connection overrides are rejected.
 
-The final PR #5 review recorded 44 SQL Server-backed backend tests passing
-locally and in GitHub Actions run `49899868939`, attempt 2, on commit
-`e0860f3`. This is test evidence, not Azure deployment or scale-to-zero
-acceptance evidence.
+PR #5's final head `62cefa5` recorded 44 SQL Server-backed backend tests
+passing locally and in GitHub Actions run `49900581665`; backend and frontend
+checks passed. PR #6 contains documentation/workflow changes, not lifecycle
+implementation or test evidence. These results do not establish Azure
+deployment or scale-to-zero acceptance.
 
 A `COMPLETED` listing requires all its portions in `COMPLETED` reservations
 and no active `RESERVED` reservations, consistent with the existing stock
@@ -151,6 +152,10 @@ mutating any reservations. The lifecycle worker logs that error through its
 existing exception handler; API calls fail rather than report successful
 processing. Repairing corrupt historical data is not an approved business
 transition and is not performed automatically.
+
+The terminal-state and active-reservation fixes are verified in PR #5.
+Acceptance coverage for reservation-edit and dispute-resolution behavior on
+`CANCELLED` listings remains incomplete under AS-09 and BL-CORE-01.
 
 ## Approval boundary
 

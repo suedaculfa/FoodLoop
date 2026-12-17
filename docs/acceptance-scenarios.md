@@ -97,14 +97,14 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 
 ### AS-08 A Donor cannot cancel a listing with active reservations
 
-* **Source:** DR-13; FR-DON-03; finding C15
+* **Source:** DR-13; FR-DON-03; historical finding C15, fixed in PR #5
 * **Given** a listing that is only partially reserved (status `OPEN`) with an
   active `RESERVED` reservation.
 * **When** the owning Donor cancels the listing.
 * **Then** the request is rejected, the listing stays `OPEN`, and the
   reservation is unchanged and does not become `NO_SHOW` because of the
   attempt.
-* **Verification:** verified by `test_donor_cancellation_requires_no_active_reservations`, which confirms rejection and preserves the listing and reservation states; BL-CORE-01.
+* **Verification:** PR #5 test `test_donor_cancellation_requires_no_active_reservations` confirms rejection and preserves the listing and reservation states. The C15 defect is fixed; BL-CORE-01 remains In progress for the broader acceptance matrix.
 
 ### AS-09 `CANCELLED` is terminal
 

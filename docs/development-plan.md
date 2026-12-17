@@ -135,9 +135,10 @@ tests; the final-review full backend suite passed 44 tests, including test-only
 host safety and lifecycle integrity regressions.
 BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-01 does not require
 development deployment after BL-TEST-02; BL-CORE-02's development-deployment
-validation remains open under BL-DEV-DEPLOY-01. Actions PR run
-`49899868939`, attempt 2, passed both backend and frontend jobs on correction
-commit `e0860f3`; subsequent head commits still require passing checks.
+validation remains open under BL-DEV-DEPLOY-01. PR #5's final head `62cefa5`
+passed the 44-test backend suite and frontend checks in Actions run
+`49900581665`. PR #6 contains documentation/workflow changes; it is not the
+source of the CORE implementation or test evidence.
 
 ## Phase 5: Add Admin statistics
 

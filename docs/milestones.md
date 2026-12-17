@@ -31,7 +31,9 @@ recorded backend suite has 44 SQL Server-backed tests; migration, frontend
 interaction, and API-contract evidence remain open. M2's BL-DOCKER-01
 combined-image smoke-test evidence is recorded, but the wider milestone's
 remaining work is open. BL-CORE-01 and BL-CORE-02 implementation and test
-evidence are present. BL-CORE-01 may proceed after BL-TEST-02 without waiting
+evidence comes from PR #5. PR #6 contains documentation/workflow changes and
+does not add application implementation or test evidence. Both CORE tasks
+remain In progress. BL-CORE-01 may proceed after BL-TEST-02 without waiting
 for M3. BL-CORE-02 retains BL-DEV-DEPLOY-01, so its development-deployment
 validation remains open. M3 and later milestone work remain incomplete unless
 their backlog acceptance evidence says otherwise.

@@ -27,9 +27,11 @@ The terms below describe implementation evidence, not release readiness:
 | Deferred | The requirement is explicitly outside the current MVP implementation scope. |
 | Proposed | The FRS identifies a future capability that has not been approved. |
 
-The latest recorded SQL Server-backed suite contains 44 tests, but covers only
-a subset of these requirements. Test evidence and remaining verification gaps
-are recorded in [requirements traceability](./requirements-traceability.md).
+The latest recorded SQL Server-backed suite contains 44 tests from the merged
+PR #5 baseline, but covers only a subset of these requirements. PR #5 contains
+the lifecycle implementation and test evidence; PR #6 contains documentation
+changes. Test evidence and remaining verification gaps are recorded in
+[requirements traceability](./requirements-traceability.md).
 
 ## Authentication and user access
 
@@ -60,7 +62,7 @@ are recorded in [requirements traceability](./requirements-traceability.md).
 |---|---|---|
 | FR-DON-01 | An approved Donor creates a listing with title, optional description, category, portions, pickup location, and future deadline. | Implemented |
 | FR-DON-02 | A Donor updates only its own `OPEN` listing before its deadline; other states and owners are rejected. | Implemented |
-| FR-DON-03 | A Donor cancels only its own eligible listing and retains its record. Reject cancellation while any active `RESERVED` reservation exists. | Implemented; SQL Server-backed lifecycle tests verify active-reservation rejection |
+| FR-DON-03 | A Donor cancels only its own eligible listing and retains its record. Reject cancellation while any active `RESERVED` reservation exists. | Implemented; PR #5 SQL Server-backed lifecycle tests verify active-reservation rejection |
 | FR-DON-04 | Require a listing title of 2 to 200 characters. | Implemented |
 | FR-DON-05 | Reject a portion-count reduction below portions already reserved or completed. | Implemented |
 | FR-DON-06 | Retrieve the Donor organization's listings with status filtering and pagination. | Implemented in API; dashboard requests only the first 50 records |
@@ -117,8 +119,8 @@ are recorded in [requirements traceability](./requirements-traceability.md).
 |---|---|---|
 | FR-SYS-01 | Change an `OPEN` listing to `EXPIRED` after its pickup deadline. | Implemented in the lifecycle sweep; dev worker cadence is 60 seconds while a replica is active |
 | FR-SYS-02 | Enforce deadline eligibility in API requests independently of scheduled processing. | Implemented |
-| FR-SYS-03 | Mark a still-`RESERVED` reservation `NO_SHOW` 15 minutes after its scheduled pickup time; if that time is absent, use the listing deadline. A completion before the cutoff remains allowed. | Implemented; SQL Server-backed exact-cutoff test evidence exists |
-| FR-SYS-04 | Recalculate listing status from total, reserved, completed portions, and deadline while preserving terminal `CANCELLED`. | Implemented; SQL Server-backed terminal-state and stock tests exist |
+| FR-SYS-03 | Mark a still-`RESERVED` reservation `NO_SHOW` 15 minutes after its scheduled pickup time; if that time is absent, use the listing deadline. A completion before the cutoff remains allowed. | Implemented; PR #5 SQL Server-backed exact-cutoff test evidence exists |
+| FR-SYS-04 | Recalculate listing status from total, reserved, completed portions, and deadline while preserving terminal `CANCELLED`. | Implemented; PR #5 SQL Server-backed terminal-state and stock tests exist |
 | FR-SYS-05 | Run lifecycle processing using the existing 60-second in-process worker in the development Container App, configured with minimum replicas 0 and maximum replicas 1. | Partially implemented; deployment configuration is not present. Scale-to-zero can pause the worker until a replica starts |
 | FR-SYS-06 | Prevent concurrent over-allocation while permitting partial reservations. | Implemented; separate-session SQL Server concurrency test evidence exists |
 | FR-SYS-07 | Block new Recipient reservations for three days after three countable no-shows within any rolling 30-day span. Pending disputes do not count; accepted disputes become `COMPLETED`; rejected disputes remain countable; each later qualifying no-show restarts the block through three days after that occurrence. | Implemented in source; tests confirm the blocked-until helper returns a restriction after rejected no-shows. Rolling-window, restart, and pending-dispute boundaries remain incompletely verified |

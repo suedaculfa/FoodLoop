@@ -30,10 +30,12 @@ requirements](./non-functional-requirements.md), and
 | [test_reservation_lifecycle.py](../backend/tests/test_reservation_lifecycle.py) | Separate-session partial-allocation concurrency; cancellation, terminal-state, no-show, completion, dispute, suspension, and test-database safety behavior | Full role/organization matrix, rolling no-show policy boundaries, deployed scale-to-zero behavior |
 | [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build | Docker build/publish, migration upgrade/recovery, and Azure deployment |
 
-The final PR #5 review recorded a full SQL Server backend run of `44 passed`
-locally and in Actions run `49899868939`, attempt 2, on correction commit
-`e0860f3`. The backend and frontend jobs passed. The suite includes isolated
-reservation lifecycle tests and test-host safety regressions.
+PR #5's final head `62cefa5` recorded a full SQL Server backend run of
+`44 passed` locally and in Actions run `49900581665`; the backend and
+frontend jobs passed. The suite includes isolated reservation lifecycle tests
+and test-host safety regressions. PR #6 contains documentation/workflow
+changes, not implementation or test evidence. AS-09 remains partial for
+reservation-edit and dispute-resolution behavior on `CANCELLED` listings.
 
 ## Functional requirement traceability
 
@@ -75,7 +77,7 @@ reservation lifecycle tests and test-host safety regressions.
 | NFR-PRIV-01 | `../backend/app/modules/ai/router.py`; `../backend/app/modules/ai/services/recommendation_service.py`; deployment log configuration | T-NFR-PRIV-01 notice visibility, provider-retention verification, and prompt-log inspection; BL-AI-01 | No notice or provider verification evidence; AI publication remains blocked |
 | NFR-PERF-01 | API and database deployment under test | T-NFR-PERF-01 load test: 100 concurrent virtual users, P95 at or below 2 seconds | No load-test code or result found |
 | NFR-AVL-01 | Azure deployment and monitoring | T-NFR-AVL-01 full-month availability evidence | No deployment or measurement found |
-| NFR-DATA-01 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/alembic/versions/` | T-NFR-DATA-01 partial-allocation, terminal-state, active-reservation cancellation, no-show, and dispute tests; BL-TEST-02 and BL-CORE-01 | Final review, 2026-12-16: full SQL Server backend suite, 44 passed locally and in Actions PR run `49899868939`, attempt 2, on `e0860f3`. Includes explicit test-only host approval, connection-override rejection, isolated database names, and terminal-state integrity regressions in `backend/tests/test_reservation_lifecycle.py`. Zero generated test databases remained after local cleanup. Both Actions jobs passed; Azure deployment remains unverified. |
+| NFR-DATA-01 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/alembic/versions/` | T-NFR-DATA-01 partial-allocation, terminal-state, active-reservation cancellation, no-show, and dispute tests; BL-TEST-02 and BL-CORE-01 | PR #5 final head `62cefa5`: full SQL Server backend suite, 44 passed locally and in Actions run `49900581665`. Includes explicit test-only host approval, connection-override rejection, isolated database names, and terminal-state integrity regressions in `backend/tests/test_reservation_lifecycle.py`. Zero generated test databases remained after local cleanup. Backend and frontend jobs passed; Azure deployment remains unverified. |
 | NFR-TIME-01 | `../backend/app/core/database.py`; listing/reservation schemas; frontend date utilities | T-NFR-TIME-01 UTC serialization and boundary tests | Source checks present; tests absent |
 | NFR-OBS-01 to NFR-OBS-02 | `../backend/app/main.py`; Azure Container Apps and Azure SQL development diagnostics | T-NFR-OBS-01 secret/prompt redaction and health tests; T-NFR-OBS-02 lifecycle and readiness checks; BL-OPS-01 and BL-OBS-01 | Liveness and readiness are implemented and tested; prompt-log verification and Azure diagnostics remain outstanding |
 | NFR-REC-01 | Azure SQL free offer under Azure for Students | T-NFR-REC-01 verify offer eligibility/limits for dev; production restore exercise with approved RPO/RTO; BL-DEV-DEPLOY-01 | No resource or recovery evidence found |

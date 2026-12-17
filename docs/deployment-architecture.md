@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Deployment Architecture
 description: Draft current deployment facts and approved development-only Azure architecture
-ms.date: 2026-12-15
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -30,11 +30,13 @@ environment files from the build context. Set `APP_ORIGIN` to the exact
 frontend origin for both local development and deployment; `COOKIE_SECURE`
 defaults to `true`.
 
-GitHub Actions runs 16 SQL Server-backed backend tests and frontend lint and
-build checks; it does not build/publish the application image or deploy. The
-tracked Compose file currently embeds a local SQL Server administrator
-credential. Its value is intentionally omitted; BL-SEC-04 tracks
-externalizing it before shared use.
+GitHub Actions runs the 44-test SQL Server-backed backend suite and frontend
+lint and build checks; the final PR #5 head `62cefa5` passed these checks in
+run `49900581665`. PR #6 contains documentation/workflow changes, not
+application implementation or test evidence. CI does not build/publish the
+application image or deploy. The tracked Compose file currently embeds a
+local SQL Server administrator credential. Its value is intentionally
+omitted; BL-SEC-04 tracks externalizing it before shared use.
 
 ## Approved development target
 

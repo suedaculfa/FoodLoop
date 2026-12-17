@@ -1,7 +1,7 @@
 ---
 title: FoodLoop API Design
 description: Draft current FastAPI contract, authorization boundaries, request patterns, and documented API discrepancies
-ms.date: 2026-12-15
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -96,9 +96,10 @@ Route evidence: [auth/router.py](../backend/app/modules/auth/router.py),
 
 ## Verification
 
-The current SQL Server-backed suite contains 16 tests, including auth,
-health/readiness, SPA-serving, and Admin-seed cases. CI runs that suite and
-frontend lint/build. API-wide OpenAPI contract tests, full role/organization
-authorization coverage, and tests for most business transitions remain
-open under [the backlog](./backlog.md). Until those tests exist, the table
-above is a source and approved-target reference, not verified API behavior.
+The current SQL Server-backed suite contains 44 tests. PR #5's final head
+`62cefa5` passed the backend and frontend checks in Actions run `49900581665`.
+The suite includes auth, health/readiness, SPA-serving, Admin-seed, and
+reservation-lifecycle cases. API-wide OpenAPI contract tests, the full
+role/organization authorization matrix, and other business-transition tests
+remain open under [the backlog](./backlog.md). The suite count does not mean
+every documented route or requirement has been acceptance-tested.

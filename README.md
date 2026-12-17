@@ -109,8 +109,8 @@ python -m pytest -q tests
 Pop-Location
 ```
 
-PR #5's final review recorded 44 backend tests passing locally and in
-GitHub Actions run `49899868939`, attempt 2, on commit `e0860f3`.
+PR #5's final head `62cefa5` recorded 44 backend tests passing locally and in
+GitHub Actions run `49900581665`; the backend and frontend jobs passed.
 Frontend checks run from
 `frontend`:
 
