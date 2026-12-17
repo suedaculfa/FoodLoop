@@ -1,7 +1,7 @@
 ---
 title: FoodLoop
 description: Local development guide and documentation index for the FoodLoop food redistribution platform
-ms.date: 2026-12-15
+ms.date: 2026-12-17
 ---
 
 ## FoodLoop
@@ -23,6 +23,14 @@ deployment.
 See [ADR-001](docs/adr/ADR-001-dev-deployment-topology.md) and the
 [documentation index](docs/README.md) for the approved boundaries and current
 implementation status.
+
+## Agentic development workflow
+
+FoodLoop uses the installed HVE Core plugin for requirements, planning,
+implementation, testing, review, and documentation maintenance. Follow the
+[HVE Core Agentic SDLC guide](docs/agentic-sdlc.md) before starting a task.
+Every implementation task must trace to approved requirement and backlog IDs,
+retain test evidence, and update affected Markdown documents.
 
 ## Local development
 

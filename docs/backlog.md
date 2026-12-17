@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Implementation Backlog
 description: Human-approved FoodLoop decision records and prioritized implementation tasks with dependencies and acceptance criteria
-ms.date: 2026-12-16
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -60,6 +60,12 @@ dependent implementation tasks below remain open.
 | BL-DEC-16 | P1 | Done | Product Owner agent; AI integration agent; Human approver | None | Record Recipient AI MVP scope and DR-14 release condition | - |
 | BL-DEC-17 | P2 | Done | Product Owner agent; AI integration agent; Human approver | None | Record Donor AI drafting as deferred | - |
 | BL-DEC-18 | P0 | Done | Architecture agent; Platform/DevOps agent; Human approver | None | Record development-only Azure for Students, Container Apps, Azure SQL free offer, and GHCR topology in ADR-001 | - |
+
+## HVE Core workflow integration
+
+| Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
+|---|---|---|---|---|---|---|
+| BL-HVE-01 | P0 | Done | HVE Core RPI; Human approver | Approved documentation baseline | Satisfy NFR-TEST-01 and preserve NFR-DEP-01 by configuring repository-level Copilot instructions, documenting the HVE Core requirements-to-PR lifecycle, linking the guide from the docs index and developer entry point, preserving DR-01 through DR-18, requiring approved requirement and backlog traceability, requiring test evidence before Done, and validating the Markdown/Git changes without application-code or Azure-resource changes | Validation: `git diff --check`; markdownlint 0 issues; fresh-context review Pass; draft PR pending |
 
 ## Open decision records
 

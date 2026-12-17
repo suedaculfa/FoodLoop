@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Development Plan
 description: Draft decision-led implementation sequence for establishing a documentation-driven Agentic SDLC
-ms.date: 2026-12-16
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -14,6 +14,11 @@ Establish a documentation-driven Agentic SDLC for the existing FoodLoop
 project. Use approved requirements, decisions, architecture, backlog, and
 traceability as the inputs to later implementation phases. This plan is not
 authorization to modify application code.
+
+The repository workflow is documented in the
+[HVE Core Agentic SDLC guide](./agentic-sdlc.md). It defines the required
+requirements, planning, implementation, testing, review, and documentation
+maintenance stages without changing the approved application architecture.
 
 ## Planning principles
 

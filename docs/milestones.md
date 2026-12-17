@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Milestones
 description: Draft delivery milestones and exit criteria for the FoodLoop Agentic SDLC
-ms.date: 2026-12-16
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -15,7 +15,7 @@ criteria.
 
 | Milestone | Outcome | Key tasks | Entry conditions | Exit criteria |
 |---|---|---|---|---|
-| M0 - Approved decision baseline | Record approved DR-01 through DR-18 and align documentation | BL-DEC-01 to BL-DEC-18 | Human decision approval received on 2026-12-14 | Decision register, ADR, requirements, architecture, traceability, and backlog reflect the approvals; no implementation is inferred |
+| M0 - Approved decision baseline and HVE workflow | Record approved DR-01 through DR-18 and configure the repository HVE Core workflow | BL-DEC-01 to BL-DEC-18, BL-HVE-01 | Human decision approval received on 2026-12-14; HVE Core plugin available | Decision register, ADR, requirements, architecture, traceability, backlog, repository instructions, and developer workflow guide reflect the approved baseline; no implementation is inferred |
 | M1 - Tests and CI | Establish repeatable verification and CI gates | BL-TEST-01, BL-TEST-02, BL-TEST-03, BL-DB-01, BL-CI-01, BL-CI-02, BL-API-01 | M0 documentation sync complete | Backend/frontend checks and migration verification run in CI with retained evidence |
 | M2 - Combined Docker image | Package FastAPI and React build in one image | BL-DOCKER-01, BL-DOCKER-02 | M1 test and CI gates pass | Image serves UI and API from one origin and contains no committed secret |
 | M3 - Development deployment | Deploy dev-only Azure topology and externalize local/deployment secrets | BL-OPS-01, BL-SEC-02, BL-SEC-03, BL-SEC-04, BL-SEC-05, BL-DEC-19, BL-DEC-20, BL-INFRA-01, BL-DEV-DEPLOY-01, BL-OBS-01 | M2 image verified; Azure for Students and Azure SQL free offer eligibility confirmed | GHCR image runs on Container Apps min 0/max 1 with Azure SQL; migration, HTTPS, Origin, Secure cookie, health, and secret gates pass |
