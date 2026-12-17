@@ -22,8 +22,9 @@ maintenance stages without changing the approved application architecture.
 
 ## Current progress reconciliation
 
-The approved sequence remains test/CI, Docker, development deployment,
-business-rule corrections, Admin statistics, and Recipient AI UI.
+The planned sequence is test/CI and Docker, with development deployment
+required only for tasks that list BL-DEV-DEPLOY-01. Business-rule, Admin
+statistics, and Recipient AI work follows its individual backlog dependencies.
 BL-TEST-01, BL-TEST-02, and BL-CI-01 are Done; BL-DOCKER-01 has recorded
 smoke-test evidence. BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-01
 may proceed after BL-TEST-02 without Azure development deployment; BL-CORE-02
