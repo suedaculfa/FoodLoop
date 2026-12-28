@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Implementation Backlog
 description: Human-approved FoodLoop decision records and prioritized implementation tasks with dependencies and acceptance criteria
-ms.date: 2026-12-17
+ms.date: 2026-12-28
 ---
 
 ## Document control
@@ -128,8 +128,41 @@ instead of choosing an option. Options are recorded in
 | BL-DEC-19 | P0 | Open; human decision required | Architecture agent; Security agent; Human approver | None | Decide how the application authenticates to Azure SQL in development (DR-19); record the decision, update ADR-001, security design, and NFR-SEC-05 | - |
 | BL-DEC-20 | P0 | Open; human decision required | Architecture agent; Platform/DevOps agent; Human approver | None | Decide how migrations and the Admin seed run in the development deployment (DR-20); record the decision and update deployment architecture and NFR-DEP-01 | - |
 | BL-DEC-21 | P1 | Open; human decision required | Product Owner agent; Architecture agent; Human approver | None | Decide who owns the food-category list and how it is validated (DR-21); update FR-REC-04, API and database design, and AI matching | - |
-| BL-DEC-22 | P1 | In progress; human decision approved | Product Owner agent; Architecture agent; Human approver | None | Record the approved RQ-02 decision on disputes where the Donor confirms handover but portions are not allocable (new DR); update FR-DON-11, FR-REC-14, FR-SYS-07; add Admin resolution and timeout escalation requirement; create a new AS scenario; mark RQ-02 and RQ-07 (for this case) resolved; documentation only | - |
-| BL-DEC-23 | P1 | In progress; human decision approved | Product Owner agent; Architecture agent; Human approver | BL-DEC-22 | Record DR-23 amending DR-22: Admin means the existing Admin role; Admin resolution outcomes (accept when allocable, non-countable reject when not allocable); Donor may still accept after escalation; first valid resolution closes the dispute; update affected FR and AS references; documentation only | - |
+
+## Recently approved decision records
+
+These tasks close decision documentation only. They do not complete or
+approve implementation work; the proposed BL-CORE-05 remains separate.
+
+| Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
+|---|---|---|---|---|---|---|
+| BL-DEC-22 | P1 | Done | Product Owner agent; Architecture agent; Human approver | None | Record DR-22 for the insufficient-stock case, its affected requirements, AS-13, and the scoped RQ-02/RQ-07 outcomes; documentation only | Decision and scenarios: `1af7697`; traceability: `5f9e2af` |
+| BL-DEC-23 | P1 | Done | Product Owner agent; Architecture agent; Human approver | BL-DEC-22 | Record DR-23 amending DR-22, affected requirements, and AS-14; documentation only | Decision and scenarios: `1af7697`; traceability: `5f9e2af` |
+
+The decision and scenario records do not establish implementation or
+acceptance testing. AS-13 and AS-14 remain unverified. On 2026-12-28, the
+following local PowerShell count returned `IDs=91; unique=91; MVP=82;
+Deferred=9`; this checks the requirement inventory, not behavior:
+
+```powershell
+$rows = @(Get-Content docs\functional-requirements.md | Where-Object { $_ -cmatch '^\| FR-[A-Z-]+-\d{2} \|' }); $ids = @($rows | ForEach-Object { [regex]::Match($_, 'FR-[A-Z-]+-\d{2}').Value }); "IDs=$($ids.Count); unique=$(@($ids | Select-Object -Unique).Count); MVP=$(@($rows | Where-Object { $_ -match '\| MVP \|' }).Count); Deferred=$(@($rows | Where-Object { $_ -match '\| Deferred \|' }).Count)"
+```
+
+The following local PowerShell check returned `6 traceability rows verified`.
+It checks the decision and scenario references and the missing implementation
+and test status, not acceptance of the underlying behavior:
+
+```powershell
+$matrix = Get-Content docs\requirements-traceability.md
+$ids = @('FR-DON-11', 'FR-REC-14', 'FR-SYS-07', 'FR-ADMIN-13', 'FR-ADMIN-14', 'FR-SYS-10')
+foreach ($id in $ids) {
+  $row = @($matrix | Where-Object { $_ -like "| $id |*" })
+  if ($row.Count -ne 1) { throw "Expected one row for $id" }
+  foreach ($reference in @('DR-22', 'DR-23', 'AS-13', 'AS-14')) { if ($row[0] -notmatch $reference) { throw "$id missing $reference" } }
+  if ($id -in @('FR-ADMIN-13', 'FR-ADMIN-14', 'FR-SYS-10') -and ($row[0] -notmatch 'Implementation: Missing' -or $row[0] -notmatch 'no tests')) { throw "$id has an incorrect status" }
+}
+'6 traceability rows verified'
+```
 
 ## M1: Tests and CI
 
@@ -171,6 +204,7 @@ instead of choosing an option. Options are recorded in
 | BL-CORE-02 | P0 | In progress | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Apply the approved scheduled-pickup plus 15-minute no-show rule; test portion release and listing outcome; preserve immediate API deadline checks | Implementation and tests are from PR #5; PR #6 contains documentation changes. BL-DEV-DEPLOY-01 validation remains open. |
 | BL-CORE-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-01, BL-DEV-DEPLOY-01 | Verify the owning Donor completes a reservation and unauthorized roles are rejected; keep API, UI, and requirements aligned | - |
 | BL-CORE-04 | P1 | Not started | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Persist the moderation reason already submitted by the Admin UI and expose it only through authorized Admin reads; test persistence and access control | - |
+| BL-CORE-05 | P1 | Proposed; task authorization and sequencing not approved | Backend agent; Frontend agent; QA agent | BL-DEC-22, BL-DEC-23; implementation dependencies to be confirmed | Implement and verify the DR-22/DR-23 insufficient-stock dispute behavior for FR-DON-11, FR-REC-14, FR-SYS-07, FR-ADMIN-13, FR-ADMIN-14, and FR-SYS-10, including AS-13 and AS-14 | No implementation or acceptance evidence; proposal only |
 
 ## M5: Admin statistics
 
