@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Requirements Traceability
 description: Mapping from FoodLoop requirements to source evidence, existing tests, and remaining verification
-ms.date: 2026-12-17
+ms.date: 2026-12-28
 ---
 
 ## Document control
@@ -40,6 +40,9 @@ dispute-resolution behavior on `CANCELLED` listings.
 
 ## Functional requirement traceability
 
+Specific rows below supplement grouped rows where decisions add narrower
+dispute behavior. Existing general dispute tests do not verify AS-13 or AS-14.
+
 | Requirement IDs | Primary code evidence | Existing verification and remaining work | Current evidence |
 |---|---|---|---|
 | FR-AUTH-01 to FR-AUTH-05 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/organizations/models.py` | T-AUTH-01 registration validation and atomic record creation | SQL Server-backed registration test exists |
@@ -48,17 +51,23 @@ dispute-resolution behavior on `CANCELLED` listings.
 | FR-DON-01 to FR-DON-05 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-01 create/update/cancel ownership and state; T-DON-02 committed-stock edit boundaries | Active-reservation cancellation rejection and terminal-state status codes are verified against SQL Server |
 | FR-DON-06 to FR-DON-07 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-03 listing ownership, filters, and pagination | None found |
 | FR-DON-08 to FR-DON-11 | `../backend/app/modules/reservations/router.py`; `../frontend/src/pages/DonorDashboard.tsx`; `../frontend/src/components/Disputes.tsx` | T-DON-04 owning-Donor confirmation/completion; T-DON-05 approved dispute lifecycle; BL-CORE-03 | None found |
+| FR-DON-11 | Existing dispute resolution; DR-22 and DR-23 insufficient-stock behavior | AS-13 and AS-14: conflict, unchanged state, stock safety, and owning Donor acceptance after escalation | General dispute transitions are partially tested; the specified insufficient-stock and post-escalation behavior is unverified |
 | FR-DON-12 to FR-DON-15 | `../backend/app/modules/listings/schemas.py` | T-DON-06 input bounds, timezone, and future-deadline validation | None found |
 | FR-REC-01 to FR-REC-06 | `../backend/app/modules/listings/router.py`; `../frontend/src/pages/RecipientDashboard.tsx` | T-REC-01 browse/detail/filter consistency; T-REC-02 stock enrichment; partial-reservation allocation and cancellation edge cases; BL-CORE-01 | `test_concurrent_partial_reservations_never_exceed_stock` asserts separate-session 409 conflict and committed stock total; cancellation and terminal-state tests pass |
 | FR-REC-07 to FR-REC-10 | `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/schemas.py` | T-REC-03 eligibility, partial portions, concurrency, ownership, and pickup-time validation; BL-TEST-02 | Barrier-synchronized separate-session SQL Server concurrency test passes; all test databases are uniquely named per run |
 | FR-REC-11 to FR-REC-15 | `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/penalties.py`; `../frontend/src/components/Disputes.tsx` | T-REC-04 reservation filtering/edit/cancel; T-REC-05 approved block and dispute boundaries; BL-TEST-02 | Cancellation, no-show, dispute, and suspension tests pass against SQL Server |
+| FR-REC-14 | Existing dispute transitions; DR-22 and DR-23 insufficient-stock behavior | AS-13 and AS-14: pending review status and DR-23 non-countable rejection exception | General dispute transitions are partially tested; review visibility and the exception are unverified |
 | FR-ADMIN-01 to FR-ADMIN-10 | `../backend/app/modules/admin/router.py`; `../backend/app/modules/admin/schemas.py`; `../frontend/src/pages/AdminDashboard.tsx` | T-ADMIN-01 review/suspension/user-status transitions | `test_suspension_cancels_reservations_and_preserves_cancelled_listings` passes against SQL Server |
 | FR-ADMIN-11 | No implementation found | T-ADMIN-02 sum of completed reservation portions and Admin authorization; BL-ADMIN-01 | None found |
 | FR-ADMIN-12 | `../backend/app/main.py`; `../backend/app/core/scheduler.py`; `../frontend/src/pages/AdminDashboard.tsx` | T-ADMIN-03 manual sweep authentication, outcomes, and counts | None found |
+| FR-ADMIN-13 | No escalation or Admin-resolution implementation found | DR-22, amended by DR-23; AS-13 and AS-14: 48-hour escalation, pending status, penalty exclusion, and authorized resolution | Implementation: Missing; no tests for the specified behavior |
+| FR-ADMIN-14 | No DR-23 resolution implementation found | DR-22 and DR-23; AS-13 as amended by AS-14: Admin outcomes, owning Donor acceptance, authorization, and first-resolution conflict | Implementation: Missing; no tests for the specified behavior |
 | FR-SYS-01 to FR-SYS-02 | `../backend/app/core/scheduler.py`; `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py` | T-SYS-01 deadline boundary and API enforcement; verify worker behavior with min 0/max 1 under BL-DEV-DEPLOY-01 | None found |
 | FR-SYS-03 to FR-SYS-04 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/models.py` | T-SYS-02 scheduled pickup plus 15-minute no-show boundary; T-SYS-03 status matrix with terminal `CANCELLED`; BL-CORE-01 and BL-CORE-02 | SQL Server tests cover 14m59s, 15m, 15m01s, deadline expiry, missing-schedule fallback, valid stock-derived completion, and explicit integrity errors before any no-show mutation for terminal listings with active reservations (`test_no_show_rejects_active_reservations_on_terminal_listings`, `test_completed_listing_requires_all_stock_completed`) |
 | FR-SYS-05 to FR-SYS-07 | `../backend/app/core/scheduler.py`; `../backend/app/modules/reservations/penalties.py`; `../backend/app/modules/reservations/router.py` | T-SYS-04 one-replica dev worker and scale-to-zero behavior; T-SYS-05 concurrent partial reservations; T-SYS-06 approved penalty/dispute effects; BL-TEST-02 | Separate-session concurrency, no-show/dispute, penalty, and suspension tests pass; deployment scale-to-zero remains unverified |
+| FR-SYS-07 | Existing penalty logic; DR-22 and DR-23 insufficient-stock behavior | AS-13 and AS-14: pending exclusion after escalation and the non-countable rejection exception | General penalty and dispute tests exist; these escalation and exception outcomes are unverified |
 | FR-SYS-08 to FR-SYS-09 | `../backend/app/main.py`; `../backend/tests/test_health_api.py` | T-SYS-07 liveness and database readiness: 200 reachable, 503 unavailable; BL-OPS-01 | Liveness and readiness implemented; reachable and unavailable database behavior covered by SQL Server-backed tests |
+| FR-SYS-10 | No DR-23 non-countable rejection exception found | DR-22 and DR-23; AS-13 context and AS-14: exclude the exceptional rejection while retaining ordinary rejected no-shows as countable | Implementation: Missing; no tests for the specified behavior |
 
 ## AI requirement traceability
 
