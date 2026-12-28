@@ -1,7 +1,7 @@
 ---
 title: FoodLoop HVE Core Agentic SDLC
 description: Developer guide for the repository's HVE Core requirements, planning, implementation, testing, review, and documentation workflow
-ms.date: 2026-12-17
+ms.date: 2026-12-28
 ---
 
 ## Purpose
@@ -17,8 +17,9 @@ resources, or production deployment.
 
 Read the following sources before starting a task:
 
-* [Decision register](./decisions.md) for approved DR-01 through DR-18 and open
-  DR-19 through DR-21.
+* [Decision register](./decisions.md) for decision statuses: approved DR-01
+  through DR-33 and DR-35 through DR-40, owner-decided DR-34, and any later
+  open decisions.
 * [Backlog](./backlog.md) for task IDs, dependencies, status, and acceptance
   criteria.
 * [Development plan](./development-plan.md) for the approved implementation
@@ -51,15 +52,17 @@ explicitly approved by a decision or a separate recorded human approval remains
 draft. NFR-TEST-01, for example, has no approval recorded in DR-01 through
 DR-18. Stop and seek human approval when the requested scope extends beyond
 the recorded approval; an affected-ID reference or backlog status is not itself
-approval. DR-19 through DR-21 remain open and must not be decided implicitly.
+approval. DR-19 through DR-33 and DR-35 through DR-40 are approved; DR-34 is
+an owner decision, and the mentor will be informed and may override it.
+Approval does not mean implementation or verification is complete.
 
 ## Start a task
 
 1. Confirm the task is one user-authorized unit of work.
 2. Identify the affected approved requirement IDs and backlog ID.
 3. Read the relevant source-of-truth documents.
-4. Confirm the task does not require an open decision or a change to DR-01
-   through DR-18.
+4. Confirm the task does not require an open decision or a change to an
+   approved decision.
 5. Create a separate branch for repository changes.
 6. Use the HVE Core skill for the current lifecycle stage.
 7. Retain validation evidence and update affected Markdown documents.
@@ -165,7 +168,7 @@ in the same change:
 * Development plan and milestones for sequence or dependency changes.
 * Backlog status and evidence.
 
-Do not rewrite approved business requirements or change DR-01 through DR-18.
+Do not rewrite approved business requirements or change approved decisions.
 Keep the documentation index and developer entry point linked to this guide.
 
 ## Installed HVE Core inventory

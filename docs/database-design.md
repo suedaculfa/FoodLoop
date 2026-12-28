@@ -1,12 +1,12 @@
 ---
 title: FoodLoop Database Design
 description: Draft current SQL Server schema, migration history, integrity constraints, and approved data rules
-ms.date: 2026-12-16
+ms.date: 2026-12-28
 ---
 
 ## Document control
 
-> **Status: DRAFT. Database decisions DR-03, DR-08, DR-12, and DR-13 are approved; schema and behavior remain unverified.**
+> **Status: DRAFT. Database decisions DR-03, DR-08, DR-12, DR-13, DR-21, DR-23, DR-30, DR-33, DR-35, and DR-37 are approved; schema and behavior remain unverified.**
 
 ## Current database technology
 
@@ -30,9 +30,12 @@ constrained to `DONOR` or `RECIPIENT`; verification status is constrained to
 
 ### Users
 
-`Users` stores `user_id`, optional organization ID, full name, unique email,
-password hash, role, active flag, and creation timestamp. Role is constrained
-to `DONOR`, `RECIPIENT`, or `ADMIN`.
+`Users` currently stores `user_id`, optional organization ID, full name,
+unique email, password hash, role, active flag, and creation timestamp. Role
+is constrained to `DONOR`, `RECIPIENT`, or `ADMIN`. DR-35 approves adding a
+`token_version` value used to invalidate sessions after logout or Admin block.
+DR-33 also requires the user-block reason, acting Admin, and action time to be
+persisted; its storage shape is not yet implemented.
 
 ### FoodListings
 
@@ -47,9 +50,12 @@ requires a positive portion count and constrains status to `OPEN`, `RESERVED`,
 `Reservations` stores `reservation_id`, listing ID, recipient organization
 ID, reserving user ID, reserved portion count, optional scheduled pickup time,
 status, confirmation flag and timestamp, reservation/completion/cancellation/
-no-show timestamps, and optional dispute status and timestamp. The schema
-requires positive reserved portions, constrains reservation status, and
-constrains non-null dispute status to `PENDING`, `ACCEPTED`, or `REJECTED`.
+no-show timestamps, and optional dispute status and timestamp. DR-23 selects
+a `penalty_exempt` field for the exceptional non-countable rejection.
+DR-30 requires optional reason codes for no-show and dispute records; their
+schema shape is not implemented. The schema requires positive reserved
+portions, constrains reservation status, and constrains non-null dispute
+status to `PENDING`, `ACCEPTED`, or `REJECTED`.
 
 Model evidence: [auth/models.py](../backend/app/modules/auth/models.py),
 [organizations/models.py](../backend/app/modules/organizations/models.py),
@@ -84,7 +90,9 @@ See the Mermaid [database diagram](./diagrams/database-design.md).
 | `e5c9d7a3f1b6` | Add no-show dispute status and timestamp |
 
 Migration files are under [backend/alembic/versions](../backend/alembic/versions).
-No automated migration test or Azure migration job was found.
+No automated migration test was found. DR-20 approves a one-off Azure
+Container Apps Job for migrations and Admin seed, but that deployment
+automation is not implemented.
 
 ## Approved data rules and remaining technical gaps
 
@@ -99,9 +107,15 @@ No automated migration test or Azure migration job was found.
 * Under DR-13, a Donor cannot cancel a listing while any active `RESERVED`
   reservation exists. Donor suspension remains a separate administrative
   flow that cancels affected reservations.
-* DR-08 approves the existing no-show and dispute policy; reservation
-  timestamps and dispute status fields already represent its current data.
-  Automated policy verification remains outstanding.
+* DR-08 approves the no-show and dispute policy. DR-37 requires
+  `no_show_at` to represent the occurrence cutoff, not delayed job execution.
+  The current worker records its execution time; implementation and
+  verification remain outstanding.
+* DR-23 selects `penalty_exempt` for the non-countable insufficient-stock
+  dispute rejection; the field and penalty behavior are not implemented.
+* DR-21 approves a fixed server-side category list: Meat, Bakery, Produce,
+  Non-perishable, Dairy, and Prepared meals. The list and validation are not
+  implemented in the current schema or API.
 * No structured ingredient, cuisine, allergen, food-safety, or dietary fields
   are present. Under DR-09, AI may use only Donor-written information and
   must not infer allergens or food-safety facts.
@@ -110,20 +124,23 @@ No automated migration test or Azure migration job was found.
 
 ## Proposed design boundary
 
-DR-01 through DR-18 do not by themselves require a new column. Changes to
-listing cancellation, terminal-state behavior, and aggregate statistics should
-be implemented and tested against the existing schema first.
+Approved decisions require these future data changes: `token_version` under
+DR-35, `penalty_exempt` under DR-23, optional no-show/dispute reason codes under
+DR-30, and persisted user-block reason/actor/time under DR-33. The related
+migrations and behavior are not implemented. Other changes to listing
+cancellation, terminal-state behavior, and aggregate statistics should be
+implemented and tested against the existing schema first.
 
 Open backlog work can require schema changes, each needing a design,
 migration tests (BL-DB-01), a rollback or recovery approach, and human
 approval before implementation:
 
-* BL-CORE-04 persists the Admin moderation reason; the organization and user
-  tables have no column for it.
+* BL-CORE-04 persists the Admin block reason, acting Admin, and action time;
+  the current schema has no such block record.
 * BL-AUDIT-01 records an Admin audit trail; this needs new storage, and event
   detail and retention need human approval.
 * BL-PERF-02 may propose an index on reservation status after measurement.
-* DR-21, if a constrained category list is chosen, may need a column or data
-  migration for legacy category values.
+* DR-21's fixed category list may need data migration for legacy category
+  values.
 
-No migration is approved or implied by this section.
+BL-DB-01 must cover upgrades and recovery for the approved schema changes.

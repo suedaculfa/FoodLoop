@@ -1,13 +1,16 @@
 ---
 title: FoodLoop Decision Register
-description: Human-approved FoodLoop business and architecture decisions with implementation gates and backlog references
-ms.date: 2026-12-17
+description: FoodLoop decision records with approval status, implementation gates, and backlog references
+ms.date: 2026-12-28
 ---
 
 ## Document control
 
 > **Status: DRAFT. DR-01 through DR-18 have human approval recorded on
-> 2026-12-14; DR-22 and DR-23 were approved on 2026-12-17.**
+> 2026-12-14; DR-22 and DR-23 were approved on 2026-12-17. DR-19 through
+> DR-21, DR-24 through DR-33, and DR-35 through DR-40 were approved on
+> 2026-12-28. DR-34 is an owner decision recorded on 2026-12-28; the mentor
+> will be informed and may override it.**
 
 The first 15 records preserve the identifiers in the current working FRS.
 DR-16 to DR-18 record additional scope and deployment decisions. Approval
@@ -15,9 +18,9 @@ does not mean implementation or verification is complete. Requirements,
 architecture, tests, and backlog items must reflect each decision before
 dependent work is marked done.
 
-## Approved decisions
+## Decision records
 
-| ID | Approved decision | Status | Affected requirements | Backlog |
+| ID | Decision record | Status | Affected requirements | Backlog |
 |---|---|---|---|---|
 | DR-01 | The owning Donor marks pickup completion. | Approved | FR-DON-09 | BL-DEC-01 |
 | DR-02 | A reservation becomes `NO_SHOW` 15 minutes after its scheduled pickup time. If no scheduled time exists, retain the current fallback to the listing deadline. Released portions return to `OPEN` inventory while the listing deadline is still in the future; otherwise the listing becomes `EXPIRED`. | Approved | FR-SYS-03, FR-SYS-04 | BL-DEC-02 |
@@ -37,21 +40,33 @@ dependent work is marked done.
 | DR-16 | Recipient AI recommendations are in MVP, subject to the DR-14 notice, prompt-logging, and provider-retention release conditions. | Approved | FR-AI-REC-01 to FR-AI-REC-10 | BL-DEC-16 |
 | DR-17 | Donor AI drafting is deferred and excluded from the current MVP implementation sequence. | Approved | FR-AI-DON-01 to FR-AI-DON-09 | BL-DEC-17 |
 | DR-18 | Development only: use Azure for Students with USD 100 credit, one container containing FastAPI and the React build, Azure Container Apps, the Azure SQL free offer, and GHCR. Do not use AKS, Redis, ACR, or Static Web Apps. See [ADR-001](./adr/ADR-001-dev-deployment-topology.md). | Approved | NFR-REC-01, NFR-DEP-01 | BL-DEC-18 |
-| DR-22 | For RQ-02, when the owning Donor confirms handover but the reservation portions are no longer allocable, return a clear conflict; leave the dispute `PENDING`, reservation state and stock unchanged, and do not accept or automatically reject it. Preserve the stock limit in DR-03 and the DR-08 exclusion of pending disputes from penalties. An Admin resolves disputes stuck for insufficient stock; the owning Donor remains responsible for normal dispute resolution under DR-08. If unresolved after 48 hours from the first Donor acceptance attempt that fails for insufficient stock, escalate to Admin. The dispute remains `PENDING`, is not automatically closed or rejected, and remains excluded from penalties until resolved by an Admin. Show the Recipient a clear status such as "Under review". This resolves RQ-02 and RQ-07 for this insufficient-stock case only. The product owner referred to an "Admin / platform operator"; the platform operator role and its permissions are not defined, and operator authority requires human review. | Approved | FR-DON-11, FR-REC-14, FR-SYS-07, FR-ADMIN-13 | BL-DEC-22 |
-| DR-23 | Amends DR-22. "Admin" means the existing Admin role; there is no separate platform operator role. For an escalated insufficient-stock dispute, an Admin may accept if portions are allocable; the reservation becomes `COMPLETED` without exceeding listing stock under DR-03. If portions are not allocable, an Admin may reject without penalty: close the dispute, do not mark the reservation `COMPLETED`, and do not count the no-show toward penalties. This non-countable rejection is an exception to DR-08 for this case only. After escalation the owning Donor may still accept if portions become allocable. The first valid Donor or Admin resolution closes the dispute; later attempts return a conflict. DR-22's earlier operator-role open item and its statement that only an Admin resolves the pending case are superseded to this extent. | Approved | FR-DON-11, FR-ADMIN-13, FR-ADMIN-14, FR-REC-14, FR-SYS-07, FR-SYS-10 | BL-DEC-23 |
+| DR-19 | For development Azure SQL authentication, choose option A: use a SQL login and store its password as an Azure Container Apps secret. Approved 2026-12-28 by Olcay Unver. | Approved | NFR-SEC-05, NFR-DEP-01 | BL-DEC-19 |
+| DR-20 | Run database migrations and the development Admin seed as a one-off Azure Container Apps Job before the new revision receives traffic (option A). Supply `ADMIN_PASSWORD` through a secret. Approved 2026-12-28 by Olcay Unver. | Approved | NFR-DEP-01, NFR-SEC-05 | BL-DEC-20 |
+| DR-21 | Food categories are a fixed server-side list shared by API and UI (option A), validated on listing create/update. Initial values: Meat, Bakery, Produce, Non-perishable, Dairy, Prepared meals. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-01, FR-DON-12, FR-REC-04, FR-AI-REC-01 to FR-AI-REC-04 | BL-DEC-21 |
+| DR-22 | For RQ-02, when the owning Donor confirms handover but the reservation portions are no longer allocable, return a clear conflict; leave the dispute `PENDING`, reservation state and stock unchanged, and do not accept or automatically reject it. Preserve the stock limit in DR-03 and the DR-08 exclusion of pending disputes from penalties. An Admin resolves disputes stuck for insufficient stock; the owning Donor remains responsible for normal dispute resolution under DR-08. If unresolved after 48 hours from the first Donor acceptance attempt that fails for insufficient stock, escalate to Admin. The dispute remains `PENDING`, is not automatically closed or rejected, and remains excluded from penalties until resolved by an Admin. Show the Recipient a clear status such as "Under review". This resolves RQ-02 and RQ-07 for this insufficient-stock case only. At the time DR-22 was recorded, the "Admin / platform operator" label had no defined operator role; DR-23 subsequently resolves this by specifying the existing Admin role and superseding the operator ambiguity. | Approved | FR-DON-11, FR-REC-14, FR-SYS-07, FR-ADMIN-13 | BL-DEC-22 |
+| DR-23 | Amends DR-22. "Admin" means the existing Admin role; there is no separate platform operator role. For an escalated insufficient-stock dispute, an Admin may accept if portions are allocable; the reservation becomes `COMPLETED` without exceeding listing stock under DR-03. If portions are not allocable, an Admin may reject without penalty: close the dispute, do not mark the reservation `COMPLETED`, and do not count the no-show toward penalties. This non-countable rejection is an exception to DR-08 for this case only. After escalation the owning Donor may still accept if portions become allocable. The first valid Donor or Admin resolution closes the dispute; later attempts return a conflict. DR-22's earlier operator-role open item and its statement that only an Admin resolves the pending case are superseded to this extent. The approved data-model choice is option B: a `penalty_exempt` field. The 2026-12-28 data-model selection was approved by Olcay Unver. | Approved | FR-DON-11, FR-ADMIN-13, FR-ADMIN-14, FR-REC-14, FR-SYS-07, FR-SYS-10 | BL-DEC-23 |
+| DR-24 | A Recipient may cancel its own reservation until 30 minutes before its scheduled pickup time, or, when no pickup time is scheduled, until 30 minutes before the listing deadline. After that cutoff, the API rejects cancellation and the UI hides the cancel action. No-show processing remains governed by DR-02: 15 minutes after scheduled pickup, with the existing listing-deadline fallback when no pickup time exists. Penalties remain governed by DR-08: three countable no-shows in a rolling 30 days start a three-day reservation block. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-03, FR-SYS-03, FR-SYS-07 | BL-FR-02 |
+| DR-25 | Draft functional requirements describing current code-observed behavior are approved in bulk only for that behavior; this does not approve unimplemented or additional proposed behavior, change implementation/evidence status, or approve the nine deferred Donor AI requirements. The approved decisions DR-24, DR-26 through DR-33, and DR-35 through DR-40 govern their stated changes and exceptions. DR-34 records a separate owner decision on the Donor permission matrix and is outside this bulk approval. Approved 2026-12-28 by Olcay Unver. | Approved | Current-behavior portions of MVP functional requirements | BL-FR-01 |
+| DR-26 | A Donor may extend a listing deadline but may not move it earlier than any existing reservation's scheduled pickup time. When a listing time changes, notify each affected Recipient; that Recipient may cancel without penalty. Donor cancellation remains governed by DR-13 and FR-DON-03. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-02, FR-REC-03, FR-REC-10 | BL-FR-03 |
+| DR-27 | When editing a reservation, retain its existing pickup date unless the Recipient explicitly changes that date. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-15 | BL-FR-04 |
+| DR-28 | If a Recipient attempts to reserve the same listing again, route the UI to edit that Recipient's existing reservation; do not add a per-Recipient/listing uniqueness constraint. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-02, FR-REC-09, FR-REC-12 | BL-FR-05 |
+| DR-29 | If the Recipient penalty lookup fails, show a warning and disable the Reserve action until the lookup succeeds. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-13 | BL-FR-06 |
+| DR-30 | Pickup confirmation is informational and idempotent. Add an optional reason code to no-show and dispute records. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-08, FR-REC-14, FR-SYS-03 | BL-FR-07 |
+| DR-31 | After the first page, listing and reservation screens continue through a user-initiated "Load more" action. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-06, FR-REC-01, FR-REC-11 | BL-FR-08 |
+| DR-32 | Admins block and unblock users from a user list showing name and email on the organization detail page. Approved 2026-12-28 by Olcay Unver. | Approved | FR-ADMIN-08, FR-ADMIN-10 | BL-FR-09 |
+| DR-33 | Persist the user-block reason, acting Admin, and time of the action (option A). Approved 2026-12-28 by Olcay Unver. | Approved | FR-ADMIN-08 | BL-FR-10 |
+| DR-34 | Donor permission matrix for RQ-16, derived from current code: an approved Donor may create and manage its own listings, view its own listings and their reservations, confirm and complete reservations for its own listings, and list and resolve disputes for its own listings. These operations remain subject to the existing ownership, state, stock, and organization-approval checks; Admin-only organization and user governance is not granted to Donors. The matrix records code-observed behavior and does not claim that every route is acceptance-tested. Decided 2026-12-28 by Ayse Sueda Culfa (owner decision; mentor informed, not mentor-approved). This replaces the mentor-approval step originally set for RQ-16. | Decided (owner) | FR-AUTH-02, FR-AUTH-05, FR-AUTH-07, FR-AUTH-11, FR-AUTH-12, FR-DON-01 to FR-DON-15 | BL-DEC-34 |
+| DR-35 | Invalidate copied sessions server-side on logout and Admin block by storing `token_version` on the user and incrementing it on each event. Protected requests reject tokens with an older version. Approved 2026-12-28 by Olcay Unver. | Approved | FR-AUTH-09, FR-ADMIN-08 | BL-FR-11 |
+| DR-36 | Gate Recipient AI with `AI_ENABLED`, default off; AI never publishes listings. Responses are in Turkish and include only eligible, open listings. When there are no results or the AI service fails, show a clear message and fall back to the normal listing view. Do not send personal data to the provider. Preserve DR-09 and DR-14, including the no-prompt-logging and provider-retention release conditions. Approved 2026-12-28 by Olcay Unver. | Approved | FR-AI-REC-01 to FR-AI-REC-10, NFR-PRIV-01 | BL-AI-01, BL-AI-05 |
+| DR-37 | Set `no_show_at` to the occurrence cutoff, not the time a delayed job runs: scheduled pickup plus 15 minutes under DR-02; when no scheduled pickup exists, use the DR-02 listing-deadline fallback. Approved 2026-12-28 by Olcay Unver. | Approved | FR-SYS-03, FR-SYS-07 | BL-FR-12 |
+| DR-38 | The 24-hour dispute window is inclusive: accept a dispute submitted exactly 24 hours after `no_show_at`. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-14 | BL-TEST-03 |
+| DR-39 | Any other dispute still pending 48 hours after it was opened is escalated to Admin; the dispute remains pending until resolved. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-10, FR-DON-11, FR-REC-14, FR-ADMIN-13, FR-SYS-07 | BL-FR-13 |
+| DR-40 | Re-application by a rejected organization is out of MVP and is deferred to Post-MVP. This does not defer the in-MVP organization rejection behavior. Approved 2026-12-28 by Olcay Unver. | Approved | FR-ADMIN-02 | BL-FR-01 |
 
-## Open decisions
+## Decision status
 
-These decisions have **no approval**. No option below is selected or implied.
-The notes describe trade-offs for the human reviewer; they are not
-recommendations that bind the project. Dependent backlog tasks must stop at the
-blocker.
-
-| ID | Open question | Options | Status | Affected | Backlog |
-|---|---|---|---|---|---|
-| DR-19 | How does the application authenticate to Azure SQL in the development deployment? | **A.** SQL login with a strong password stored as a Container Apps secret; works with the current `DATABASE_URL` shape but needs secret handling and rotation. **B.** Microsoft Entra managed identity with token-based ODBC authentication; no database password, but needs an Entra administrator, a database user mapped to the identity, and a way for the migration step to authenticate. Verify support and limits under the free offer before choosing. | Open | NFR-SEC-05, NFR-DEP-01 | BL-DEC-19 |
-| DR-20 | How do migrations and the development Admin seed run in the deployment? | **A.** One-off Container Apps Job run by the deployment workflow before the new revision receives traffic. **B.** Run the migration command before the web server in the container start sequence; acceptable only while the maximum replica count is 1 and adds start time after scale-to-zero. **C.** Deployment workflow runs Alembic directly against Azure SQL; needs network access from the runner to the database. In every option the seed needs `ADMIN_PASSWORD` from a secret, and the seeder replaces an existing Admin password on each run; confirm that is acceptable. | Open | NFR-DEP-01, NFR-SEC-05 | BL-DEC-20 |
-| DR-21 | Who owns the food-category list, and how is it validated? | **A.** A fixed server-defined list shared by API and UI, validated on create; legacy values such as the "name · type" format may need data migration. **B.** Keep free text, add normalization, and make the UI filter through the API. **C.** Keep the current behavior and document categories as free text. The choice affects category filtering and AI matching. | Open | FR-REC-04, FR-AI-REC-01 to FR-AI-REC-04 | BL-DEC-21 |
+RQ-16 is resolved by DR-34 (owner decision). No open decision remains in this
+register as of 2026-12-28.
 
 ## Decision record workflow
 
@@ -67,7 +82,10 @@ blocker.
 ## Approval log
 
 Human approval for DR-01 through DR-18 was received on 2026-12-14. The
-approved outcomes are recorded in the table above. DR-19 to DR-21 were opened on 2026-12-16 and remain unapproved. DR-18 is documented in
+approved outcomes are recorded in the table above. DR-19 through DR-21 were
+approved on 2026-12-28 by Olcay Unver, selecting SQL login with a Container
+Apps secret, a Container Apps Job for migrations and Admin seed, and a fixed
+server-side category list. DR-18 is documented in
 [ADR-001](./adr/ADR-001-dev-deployment-topology.md). Approval does not mark
 implementation backlog tasks or requirement verification as complete.
 
@@ -77,5 +95,14 @@ stock. BL-DEC-22 records the documentation task; implementation and
 verification remain outstanding.
 
 The product owner approved DR-23 on 2026-12-17. It amends DR-22 and records
-the specified exception to DR-08 without changing either earlier record.
-BL-DEC-23 authorizes this documentation task.
+the specified exception to DR-08 without changing either earlier record. Its
+option B data-model selection (`penalty_exempt`) was approved on 2026-12-28 by
+Olcay Unver.
+
+The decisions DR-24 through DR-33 and DR-35 through DR-40 were approved on
+2026-12-28 by Olcay Unver. DR-34 is an owner decision recording the
+code-derived Donor permission matrix as written. The mentor will be informed
+and may override it; BL-DEC-34 records the owner decision and mentor
+notification follow-up. BL-FR-01 authorizes the FR
+approval and decision traceability updates; linked implementation items
+remain Not started unless otherwise stated.

@@ -1,13 +1,15 @@
 ---
 title: ADR-001 Development Deployment Topology
 description: Approved development-only Azure architecture for FoodLoop using a combined application container
-ms.date: 2026-12-14
+ms.date: 2026-12-28
 ---
 
 ## Status
 
 Accepted on 2026-12-14 by human approval recorded in
 [decisions](../decisions.md) as DR-18.
+The development SQL authentication and migration/seed execution details were
+approved on 2026-12-28 under DR-19 and DR-20.
 
 ## Context
 
@@ -30,6 +32,11 @@ For development:
   replicas 1.
 * Use the Azure SQL free offer under Azure for Students, subject to confirming
   eligibility, offer availability, quotas, and budget before provisioning.
+* Authenticate to Azure SQL with a SQL login whose password is stored as a
+  Container Apps secret (DR-19).
+* Run migrations and the development Admin seed in a one-off Container Apps
+  Job before the new revision receives traffic (DR-20). Supply
+  `ADMIN_PASSWORD` as a secret.
 * Do not use AKS, Redis, Azure Container Registry, or Azure Static Web Apps.
 * Inject secrets through deployment configuration. Never put secrets,
   including the strong unique development Admin password, in source control,
@@ -72,9 +79,9 @@ approved scope; do not use it to provision excluded services.
 * Azure SQL free-offer eligibility, capacity, and current availability must be
   checked before provisioning. USD 100 is a credit limit, not a measured cost
   estimate.
-* React static-file serving, SPA fallback, database migration ordering,
-  Container Apps secrets, image publication, and readiness behavior require
-  implementation and testing.
+* React static-file serving, SPA fallback, the pre-traffic migration/seed
+  Job, Container Apps secrets, image publication, and readiness behavior
+  require implementation and testing.
 * Production hosting, rate limiting, CSRF-token protection, identity,
   monitoring, backup, recovery objectives, and lifecycle scheduling are not
   decided by this ADR.
@@ -91,5 +98,7 @@ data-retention conditions are met.
 ## References
 
 * [DR-18](../decisions.md)
+* [DR-19](../decisions.md)
+* [DR-20](../decisions.md)
 * [Development deployment architecture](../deployment-architecture.md)
 * [Implementation backlog](../backlog.md)

@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Acceptance Scenarios
-description: Business acceptance scenarios derived from approved decisions DR-01 through DR-18 and the current functional requirements
-ms.date: 2026-12-17
+description: Business acceptance scenarios derived from approved decisions and the current functional requirements
+ms.date: 2026-12-28
 ---
 
 ## Document control
@@ -39,8 +39,11 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 
 ### AS-03 The owning Donor completes a pickup
 
-* **Source:** DR-01; FR-DON-09
+* **Source:** DR-01, DR-30; FR-DON-08, FR-DON-09
 * **Given** a `RESERVED` reservation before its no-show cutoff.
+* **When** the owning Donor confirms pickup more than once.
+* **Then** confirmation is informational and idempotent; reservation state
+  and stock are unchanged.
 * **When** the owning Donor marks it complete.
 * **Then** the reservation becomes `COMPLETED`; the listing becomes
   `COMPLETED` only when all of its portions are completed.
@@ -50,22 +53,24 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 
 ### AS-04 No-show 15 minutes after the scheduled pickup
 
-* **Source:** DR-02; FR-SYS-03, FR-SYS-04
+* **Source:** DR-02, DR-37; FR-SYS-03, FR-SYS-04
 * **Given** a `RESERVED` reservation with scheduled pickup time T.
 * **When** the lifecycle check runs before T + 15 minutes.
 * **Then** the reservation is still `RESERVED`.
 * **When** it runs at or after T + 15 minutes.
-* **Then** the reservation becomes `NO_SHOW` with `no_show_at` set. Its
+* **Then** the reservation becomes `NO_SHOW` with `no_show_at` set to T + 15
+  minutes, not the time the lifecycle job ran. Its
   portions return to `OPEN` inventory if the listing deadline is still in the
   future; otherwise the listing becomes `EXPIRED`.
 * **Verification:** partially verified by `test_scheduled_pickup_no_show_boundaries` at 14m59s, 15m, and 15m01s, including released portions and listing status. The test does not assert `no_show_at`; BL-CORE-02, BL-TEST-02.
 
 ### AS-05 Fallback when no pickup time exists
 
-* **Source:** DR-02; FR-SYS-03
+* **Source:** DR-02, DR-37; FR-SYS-03
 * **Given** a `RESERVED` reservation without a scheduled pickup time.
 * **When** the listing deadline passes.
-* **Then** the reservation becomes `NO_SHOW`.
+* **Then** the reservation becomes `NO_SHOW` with `no_show_at` set to the
+  listing-deadline cutoff, regardless of when the lifecycle job ran.
 * **Verification:** verified by `test_no_show_listing_deadline_and_missing_scheduled_pickup_fallback`, which checks the missing-time deadline fallback and `EXPIRED` listing outcome; BL-CORE-02.
 
 ### AS-06 Three no-shows block new reservations
@@ -82,15 +87,17 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 
 ### AS-07 Dispute of a no-show
 
-* **Source:** DR-08; FR-REC-14, FR-DON-10, FR-DON-11
+* **Source:** DR-08, DR-30, DR-38, DR-39; FR-REC-14, FR-DON-10, FR-DON-11
 * **Given** a `NO_SHOW` reservation.
 * **When** the Recipient disputes it within 24 hours of `no_show_at`.
 * **Then** the dispute is pending and does not count toward the penalty.
+* **And** a dispute submitted exactly 24 hours after `no_show_at` is accepted.
 * **When** the owning Donor accepts and portions remain allocable.
 * **Then** the reservation becomes `COMPLETED`.
 * **When** the owning Donor rejects it.
 * **Then** the reservation stays `NO_SHOW` and counts.
 * **And** a dispute after the 24-hour window is rejected.
+* **And** a no-show or dispute reason code may be omitted.
 * **Verification:** partially verified by `test_completion_and_dispute_resolution` for pending, accepted, and rejected dispute transitions. The 24-hour boundary and pending-dispute penalty behavior are not fully tested; BL-CORE-02, BL-TEST-02.
 * **Related:** AS-13 covers the insufficient-stock escalation case.
 
@@ -144,19 +151,19 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 
 ### AS-12 Development deployment behaves as approved
 
-* **Source:** DR-06, DR-11, DR-18; NFR-DEP-01; FR-SYS-08, FR-SYS-09
+* **Source:** DR-06, DR-11, DR-18, DR-19, DR-20; NFR-DEP-01; FR-SYS-08, FR-SYS-09
 * **Given** the published image deployed to Azure Container Apps with Azure
   SQL in the development environment.
 * **When** a user opens the application over HTTPS.
 * **Then** the UI and API are served from one origin; `/health/live` returns
   200; `/health/ready` returns 200 when the database is reachable and 503
-  otherwise; migrations completed before traffic was enabled; the
+  otherwise; a SQL login uses a Container Apps secret; the one-off Container
+  Apps Job completes migrations and Admin seed before traffic is enabled; the
   authentication cookie is `Secure`; a state-changing request with a missing or
   untrusted Origin is rejected.
 * **Scope:** development only. This replaces the archived BRD success metric
   that names AKS; it does not approve production.
-* **Verification:** not verified; BL-INFRA-01, BL-DEV-DEPLOY-01. Depends on
-  open decisions DR-19 and DR-20.
+* **Verification:** not verified; BL-INFRA-01, BL-DEV-DEPLOY-01.
 
 ## Insufficient-stock dispute escalation
 
@@ -213,3 +220,41 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **Verification:** not verified. Admin resolution, the non-countable
   rejection exception, post-escalation Donor acceptance, and first-resolution
   conflict behavior need implementation and retained test evidence.
+
+### AS-15 Recipient cancellation cutoff
+
+* **Source:** DR-02, DR-08, DR-24; FR-REC-03, FR-SYS-03, FR-SYS-07.
+* **Given** a Recipient's active reservation with a scheduled pickup at T.
+* **When** the Recipient cancels at or before T minus 30 minutes.
+* **Then** cancellation is allowed.
+* **When** the Recipient attempts cancellation after that cutoff.
+* **Then** the API rejects it and the UI does not offer the cancel action.
+* **And** no-show processing remains tied to T plus 15 minutes, not the
+  cancellation cutoff.
+* **And** three countable no-shows in a rolling 30-day window still trigger
+  the DR-08 three-day reservation block.
+* **When** no pickup time is scheduled, apply the same cancellation rule at
+  30 minutes before the listing deadline.
+* **Verification:** not verified; BL-FR-02.
+
+### AS-16 Other pending disputes escalate after 48 hours
+
+* **Source:** DR-08, DR-22, DR-23, DR-39; FR-DON-10, FR-DON-11, FR-REC-14,
+  FR-ADMIN-13, FR-SYS-07.
+* **Given** a pending dispute other than the DR-22 insufficient-stock case.
+* **When** it remains unresolved for 48 hours after it was opened.
+* **Then** it is escalated to Admin and remains pending until resolved.
+* **And** a pending dispute remains excluded from the no-show penalty.
+* **Verification:** not verified; BL-FR-13.
+
+### AS-17 Donor listing-time change protects existing reservations
+
+* **Source:** DR-13, DR-26; FR-DON-02, FR-REC-03, FR-REC-10.
+* **Given** an open listing with an existing reservation and scheduled pickup.
+* **When** the Donor attempts to move the listing deadline before that pickup.
+* **Then** the update is rejected without changing the listing or reservation.
+* **When** the Donor changes a listing time without violating that constraint.
+* **Then** the affected Recipient is notified and may cancel without penalty.
+* **And** the Donor still cannot cancel a listing while an active reservation
+  exists.
+* **Verification:** not verified; BL-FR-03.

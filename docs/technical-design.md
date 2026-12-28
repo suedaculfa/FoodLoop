@@ -1,12 +1,12 @@
 ---
 title: FoodLoop Technical Design
 description: Draft technical design separating the observed FoodLoop implementation from the approved development Azure target
-ms.date: 2026-12-17
+ms.date: 2026-12-28
 ---
 
 ## Document control
 
-> **Status: DRAFT. DR-01 through DR-18 have human approval; application and deployment work remains unimplemented unless noted.**
+> **Status: DRAFT. DR-01 through DR-33 and DR-35 through DR-40 have human approval; DR-34 is an owner decision. Application and deployment work remains unimplemented unless noted.**
 
 ## Purpose and sources
 
@@ -35,8 +35,9 @@ are historical evidence to verify, not approval or test results; see the
 ## Authoritative decision reconciliation
 
 The BRD/TDD and working FRS contain older alternatives that conflict with the
-approved decision register. DR-01 through DR-18 are authoritative for current
-scope and behavior:
+decision register. DR-01 through DR-33 and DR-35 through DR-40 are authoritative
+for approved current scope and behavior; DR-34 records the owner-decided
+code-derived Donor permissions:
 
 * DR-01 assigns pickup completion to the owning Donor, not the Recipient.
 * DR-02 uses 15 minutes after scheduled pickup, or the listing deadline when
@@ -48,6 +49,13 @@ scope and behavior:
 * DR-06 defines database readiness behavior, now implemented in source.
 * DR-08, DR-12, DR-13, and DR-14–DR-17 govern no-shows, terminal states,
   Donor cancellation, and AI scope.
+* DR-19 and DR-20 select SQL-login secret handling and a pre-traffic
+  migration/Admin-seed Job for development deployment.
+* DR-21 fixes the server-side food-category list.
+* DR-23 selects `penalty_exempt`; DR-24 through DR-33 and DR-35 through DR-40
+  define approved reservation, dispute, Admin, session, and Recipient-AI
+  behavior. DR-34 records the owner decision on the code-derived Donor
+  permission matrix.
 
 Legacy BRD/TDD values for Recipient completion, a 60-minute no-show grace
 period, one active reservation per listing, and AKS/Redis deployment remain
@@ -88,8 +96,10 @@ The approved development deployment is one container containing FastAPI and
 the built React application, hosted on Azure Container Apps with minimum
 replicas 0 and maximum replicas 1. Publish the image to GHCR and use the Azure
 SQL free offer under Azure for Students with USD 100 credit. AKS, Redis, ACR,
-and Static Web Apps are excluded. The complete decision and consequences are
-recorded in [ADR-001](./adr/ADR-001-dev-deployment-topology.md).
+and Static Web Apps are excluded. Azure SQL uses a SQL login with its password
+stored as a Container Apps secret; a one-off Container Apps Job runs migrations
+and Admin seed before traffic under DR-19 and DR-20. The complete decision and
+consequences are recorded in [ADR-001](./adr/ADR-001-dev-deployment-topology.md).
 
 This decision is development-only. It does not approve production hosting or
 service-level performance. With minimum replicas 0, the in-process lifecycle
