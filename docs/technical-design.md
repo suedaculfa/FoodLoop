@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Technical Design
 description: Draft technical design separating the observed FoodLoop implementation from the approved development Azure target
-ms.date: 2026-12-14
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -25,12 +25,12 @@ linked documents below.
 * [Deployment architecture](./deployment-architecture.md)
 * [Decision register](./decisions.md)
 
-The source references are the
-[BRD/TDD](<./FoodLoop – Food Waste Redistribution Platform (1).docx>),
-[working FRS](./FoodLoop_Functional_Requirements_Specification.docx), and the
-source files linked throughout this documentation. The FRS is a working draft
-with a pre-existing, uncommitted modification. Its status entries are treated
-as evidence to verify, not as approval or test results.
+The source references are the archived
+[BRD/TDD](<./archive/FoodLoop – Food Waste Redistribution Platform (1).docx>),
+[working FRS](<./archive/FoodLoop_Functional_Requirements_Specification.docx>),
+and source files linked throughout this documentation. Their status entries
+are historical evidence to verify, not approval or test results; see the
+[archive note](./archive/README.md).
 
 ## Authoritative decision reconciliation
 
@@ -121,7 +121,8 @@ absent. The Admin statistics feature is absent. Recipient recommendation code ex
 backend but is not connected to the frontend; DR-16 approves completing its
 UI subject to DR-14. Donor AI drafting is deferred. See
 [requirements traceability](./requirements-traceability.md) and
-[deployment architecture](./deployment-architecture.md).
+[deployment architecture](./deployment-architecture.md), and the
+[2026-12-15 consistency review](./planning/2026-12-15-consistency-review.md).
 
 Reservation lifecycle implementation now preserves terminal `CANCELLED` and
 valid stock-derived `COMPLETED` listing states, rejects Donor cancellation
@@ -137,6 +138,12 @@ Destructive setup and cleanup require an explicit matching
 `TEST_DATABASE_APPROVED_HOST=host:port` approval for a disposable test-only
 SQL Server instance; alternate connection overrides are rejected.
 
+PR #5's final head `62cefa5` recorded 44 SQL Server-backed backend tests
+passing locally and in GitHub Actions run `49900581665`; backend and frontend
+checks passed. PR #6 contains documentation/workflow changes, not lifecycle
+implementation or test evidence. These results do not establish Azure
+deployment or scale-to-zero acceptance.
+
 A `COMPLETED` listing requires all its portions in `COMPLETED` reservations
 and no active `RESERVED` reservations, consistent with the existing stock
 calculation and DR-03. No-show processing rejects active reservations on
@@ -145,6 +152,10 @@ mutating any reservations. The lifecycle worker logs that error through its
 existing exception handler; API calls fail rather than report successful
 processing. Repairing corrupt historical data is not an approved business
 transition and is not performed automatically.
+
+The terminal-state and active-reservation fixes are verified in PR #5.
+Acceptance coverage for reservation-edit and dispute-resolution behavior on
+`CANCELLED` listings remains incomplete under AS-09 and BL-CORE-01.
 
 ## Approval boundary
 

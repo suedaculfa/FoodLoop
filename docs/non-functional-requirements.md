@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Non-Functional Requirements
 description: Draft measurable quality, security, performance, availability, data-integrity, and operational requirements for FoodLoop
-ms.date: 2026-12-14
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -11,8 +11,8 @@ ms.date: 2026-12-14
 This draft uses measurable targets where the BRD or Technical Design provides
 them. It does not claim that any target has been achieved. Missing numeric
 targets, including recovery objectives, remain OPEN rather than being
-invented. See the [BRD/TDD](<./FoodLoop – Food Waste Redistribution Platform (1).docx>),
-[working FRS](./FoodLoop_Functional_Requirements_Specification.docx), and
+invented. See the [archived BRD/TDD](<./archive/FoodLoop – Food Waste Redistribution Platform (1).docx>),
+[archived working FRS](<./archive/FoodLoop_Functional_Requirements_Specification.docx>), and
 [decisions](./decisions.md).
 
 ## Quality requirements
@@ -23,11 +23,11 @@ invented. See the [BRD/TDD](<./FoodLoop – Food Waste Redistribution Platform (
 | NFR-SEC-02 | Passwords use a slow password hash; plaintext passwords are never persisted. | Registration persists a supported password hash; verification accepts the matching password and rejects a mismatch; database inspection confirms no plaintext. Hash algorithm parameters must be confirmed for production. | `argon2.PasswordHasher` is used. Admin seed password verification tests exist, while registration password-hash and plaintext-database tests remain incomplete. |
 | NFR-SEC-03 | Login throttling is mandatory before production. | Before any production deployment, enforce at most five failed attempts per account and source IP in 15 minutes; return HTTP 429 with `Retry-After`; counters work across production replicas. The development environment may defer this control. | No repository implementation found. Redis is not part of the approved development topology; production implementation technology remains to be selected. |
 | NFR-SEC-04 | Deployed cookie-authenticated requests use a `Secure`, `HttpOnly` cookie and Origin validation. A CSRF token is mandatory before production. | Development uses one configured origin, rejects unapproved or missing Origin values on state-changing requests, and sets `Secure`; production additionally rejects state-changing requests with missing/invalid CSRF tokens. | `APP_ORIGIN` configures CORS and exact Origin validation; auth cookies default to `Secure`. SQL Server-backed tests cover allowed/disallowed origins, missing Origin, and cookie attributes. Production CSRF remains outstanding. |
-| NFR-SEC-05 | Secrets and origins are environment-specific and are never committed to the repository. | Dev admin credentials are strong, unique secrets injected outside source control; secrets and prompts are not logged; one configured application origin is used in development. Production secrets and origins require separate approval before rollout. | `ADMIN_PASSWORD` is required by the seed script, must be at least 16 characters, and is not logged; `APP_ORIGIN` is runtime configuration. No secret values are recorded. |
+| NFR-SEC-05 | Secrets and origins are environment-specific and are never committed to the repository. | Dev admin credentials are strong, unique secrets injected outside source control; secrets and prompts are not logged; one configured application origin is used in development. Production secrets and origins require separate approval before rollout. | `ADMIN_PASSWORD` is required by the seed script, must be at least 16 characters, and is not logged; `APP_ORIGIN` is runtime configuration. `docker-compose.yml` still contains a tracked local database credential; BL-SEC-04 tracks its removal. No credential value is reproduced here. |
 | NFR-PRIV-01 | Recipient AI processing is transparent and respects the approved provider data-retention conditions. | Show the AI notice before processing; verify and accept provider retention conditions before enabling AI; automated or inspection evidence confirms prompt text is not written to application, CI, or deployment logs. | No user notice or provider-retention verification evidence found; prompt-log controls are not verified. DR-14 is an AI release gate. |
 | NFR-PERF-01 | Standard API requests meet the existing baseline performance target. | With 100 concurrent virtual users and representative database records, at least 95% of standard API requests complete within 2 seconds. Record the workload, environment, dataset, and result; do not claim a pass without a run artifact. | No load-test suite or result found. |
 | NFR-AVL-01 | A future production service targets at least 99.5% monthly availability, excluding scheduled maintenance. This is not a development-environment SLO. | A production monitoring report for a full measurement month demonstrates at least 99.5% availability under an approved service definition. | The approved scope is development only; no Azure deployment or availability measurement exists. |
-| NFR-DATA-01 | Reservation transactions prevent over-allocation and preserve approved listing/reservation transitions. Partial reservations are allowed; `CANCELLED` listings are terminal; Donor cancellation is rejected while active reservations exist. | Concurrent tests use separate sessions; reserved plus completed portions never exceed stock; cancellation, no-show, completion, suspension, and dispute transitions match DR-02, DR-03, DR-08, DR-12, and DR-13. | SQL Server-backed test evidence exists in `backend/tests/test_reservation_lifecycle.py`; 22 backend tests passed locally at commit `111b5dc`. |
+| NFR-DATA-01 | Reservation transactions prevent over-allocation and preserve approved listing/reservation transitions. Partial reservations are allowed; `CANCELLED` listings are terminal; Donor cancellation is rejected while active reservations exist. | Concurrent tests use separate sessions; reserved plus completed portions never exceed stock; cancellation, no-show, completion, suspension, and dispute transitions match DR-02, DR-03, DR-08, DR-12, and DR-13. | PR #5 final head `62cefa5`: 44 SQL Server-backed backend tests passed locally and in Actions run `49900581665`; backend and frontend jobs passed. Lifecycle and test-host safety coverage is in `backend/tests/test_reservation_lifecycle.py`; Azure deployment remains unverified. |
 | NFR-TIME-01 | Timestamps and deadline decisions use timezone-aware UTC. | API rejects naive timestamps; accepted values normalize to UTC; serialized API timestamps include timezone information; deadline tests cover boundary instants and daylight-saving transitions. | Backend request schemas require timezone-aware datetimes; database time uses SQL Server UTC. No automated tests found. |
 | NFR-OBS-01 | Development exposes liveness and database readiness without logging secrets or AI prompts. | `/health/live` reports process liveness; `/health/ready` returns 200 when Azure SQL is reachable and 503 otherwise; logs exclude secrets and prompts. | `/health/live` and `/health/ready` are implemented; SQL Server-backed tests cover database success and failure. Prompt-log verification remains outstanding. |
 | NFR-OBS-02 | Operational diagnostics detect approved development health failures without adding unapproved services. | Verify database readiness and available Container Apps diagnostics. Production thresholds from the TDD require a separate production observability design. | No alert rules or telemetry configuration found. The dev worker is process-bound and may pause when replicas scale to zero. |
@@ -53,8 +53,9 @@ invented. See the [BRD/TDD](<./FoodLoop – Food Waste Redistribution Platform (
 
 The criteria above are targets, not claims about current quality. The
 [requirements traceability matrix](./requirements-traceability.md) identifies
-code evidence, test evidence, and planned verification IDs. A source file or
-configuration value alone is not proof that a requirement passes in a deployed
-environment. The approved Azure scope is development only; production
-availability, rate limiting, CSRF, provider data handling, and recovery gates
-must be satisfied before production is considered.
+source evidence, existing tests, and unverified criteria. A source file or
+configuration value alone is not proof that a requirement passes in a
+deployed environment. CI does not deploy. The approved Azure scope is
+development only; production availability, rate limiting, CSRF, provider
+data handling, and recovery gates must be satisfied before production is
+considered.

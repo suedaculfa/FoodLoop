@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Deployment Architecture
 description: Draft current deployment facts and approved development-only Azure architecture
-ms.date: 2026-12-14
+ms.date: 2026-12-17
 ---
 
 ## Document control
@@ -30,6 +30,14 @@ environment files from the build context. Set `APP_ORIGIN` to the exact
 frontend origin for both local development and deployment; `COOKIE_SECURE`
 defaults to `true`.
 
+GitHub Actions runs the 44-test SQL Server-backed backend suite and frontend
+lint and build checks; the final PR #5 head `62cefa5` passed these checks in
+run `49900581665`. PR #6 contains documentation/workflow changes, not
+application implementation or test evidence. CI does not build/publish the
+application image or deploy. The tracked Compose file currently embeds a
+local SQL Server administrator credential. Its value is intentionally
+omitted; BL-SEC-04 tracks externalizing it before shared use.
+
 ## Approved development target
 
 DR-18 and [ADR-001](./adr/ADR-001-dev-deployment-topology.md) approve only a
@@ -50,8 +58,10 @@ historical context. No Azure resource or service-level result is claimed.
 
 ## Approved deployment sequence
 
-The [development plan](./development-plan.md) and [backlog](./backlog.md)
-sequence the work as follows:
+The accepted [ADR-001](./adr/ADR-001-dev-deployment-topology.md) records the
+following sequence. **Decision Required:** The proposed BL-CORE-01 local-work
+exception is not stated in ADR-001 and is not approved; see the
+[backlog](./backlog.md). BL-CORE-02 retains BL-DEV-DEPLOY-01.
 
 1. Establish backend/frontend tests and CI checks.
 2. Build one Docker image containing FastAPI and the React production build.
@@ -63,7 +73,7 @@ sequence the work as follows:
    no-prompt-logging, and provider-retention conditions are met.
 
 For development, Container Apps uses minimum replicas 0 and maximum replicas
-1. The existing lifecycle worker runs every 60 seconds inside the FastAPI
+one. The existing lifecycle worker runs every 60 seconds inside the FastAPI
 process. When the app scales to zero, that worker is not running. Therefore
 the 60-second cadence is not guaranteed during idle periods; validate this
 behavior and retain API-level deadline checks. This development choice does

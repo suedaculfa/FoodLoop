@@ -26,15 +26,16 @@ query parameters) are rejected.
 ## Run locally
 
 Provision a separate disposable SQL Server instance; do not use the normal
-development Compose database. From the repository root, set its connection
-settings and explicitly approve only that test endpoint. The example assumes
-that your test-only instance is listening on `127.0.0.1:1434`.
+development Compose database or its host port `1434`. Use a different port,
+independently verify the instance identity, and replace the placeholders with
+its test-only connection settings. Explicitly approve only that endpoint.
+Run the following from the repository root:
 
 ```powershell
-$env:TEST_DATABASE_PASSWORD = '<local SQL Server password>'
-$env:TEST_DATABASE_HOST = '127.0.0.1'
-$env:TEST_DATABASE_PORT = '1434'
-$env:TEST_DATABASE_APPROVED_HOST = '127.0.0.1:1434'
+$env:TEST_DATABASE_PASSWORD = '<test-only SQL Server password>'
+$env:TEST_DATABASE_HOST = '<verified test-only host>'
+$env:TEST_DATABASE_PORT = '<verified test-only port>'
+$env:TEST_DATABASE_APPROVED_HOST = '<verified test-only host>:<verified test-only port>'
 $env:TEST_DATABASE_DRIVER = 'ODBC Driver 17 for SQL Server'
 Push-Location backend
 python -m pip install -r requirements-test.txt

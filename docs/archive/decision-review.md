@@ -1,6 +1,7 @@
 ---
 title: FoodLoop Decision Review
 description: Evidence-based review of OPEN FoodLoop decisions DR-01 through DR-18 for human approval
+ms.date: 2026-12-15
 ---
 
 ## Document control
@@ -19,8 +20,8 @@ review and are not current project status.
 This review evaluates the decisions in [decisions](../decisions.md) against
 the [backlog](../backlog.md), [development plan](../development-plan.md),
 requirements, technical design, the existing
-[BRD/TDD](<../FoodLoop – Food Waste Redistribution Platform (1).docx>),
-the [working FRS](../FoodLoop_Functional_Requirements_Specification.docx),
+[BRD/TDD](<./FoodLoop – Food Waste Redistribution Platform (1).docx>),
+the [working FRS](<./FoodLoop_Functional_Requirements_Specification.docx>),
 and repository source. The BRD/TDD and FRS are treated as evidence, not as
 proof that a feature is implemented, tested, or approved.
 
