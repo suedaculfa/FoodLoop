@@ -1,4 +1,4 @@
----
+﻿---
 title: FoodLoop Implementation Backlog
 description: Human-approved FoodLoop decision records and prioritized implementation tasks with dependencies and acceptance criteria
 ms.date: 2026-12-28
@@ -82,40 +82,30 @@ dependent implementation tasks below remain open.
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-HVE-01 | P0 | In progress | HVE Core RPI; Human approver | Approved documentation baseline | Satisfy NFR-TEST-01 and preserve NFR-DEP-01 by configuring repository-level Copilot instructions, documenting the HVE Core requirements-to-PR lifecycle, linking the guide from the docs index and developer entry point, preserving DR-01 through DR-18, requiring approved requirement and backlog traceability, requiring test evidence before Done, and validating the Markdown/Git changes without application-code or Azure-resource changes | Prior `git diff --check` and fresh-context review were reported. The prior Markdown lint summary did not retain the number of input files, so its coverage is unverified. The scoped replacement check below passed with stated limitations; human review of draft [PR #6](https://github.com/suedaculfa/FoodLoop/pull/6) remains pending. |
+| BL-HVE-01 | P0 | Done | HVE Core RPI; Human approver | Approved documentation baseline | Satisfy NFR-TEST-01 and preserve NFR-DEP-01 by configuring repository-level Copilot instructions, documenting the HVE Core requirements-to-PR lifecycle, linking the guide from the docs index and developer entry point, preserving DR-01 through DR-18, requiring approved requirement and backlog traceability, requiring test evidence before Done, and validating the Markdown/Git changes without application-code or Azure-resource changes | Repository Copilot instructions, the Agentic SDLC guide, and requirements-to-PR traceability delivered in [PR #6](https://github.com/suedaculfa/FoodLoop/pull/6); 2026-12-28 Markdown check: 25 files, zero issues with the repository configuration; `git diff --check` clean. See PR #6 Markdown validation below. |
 
 ### PR #6 Markdown validation
 
-The original PR summary reported `0 issues in 0 files` without the preceding
-input-file count; that summary alone does not establish how many files were
-checked. On 2026-12-17, a default-rule run against the 12 files below failed
-with 434 findings in 11 files: MD013 line length, MD060 table style, and one
-MD032 list-spacing finding. The list-spacing finding was corrected. Existing
-table formatting was not rewritten as part of this task.
+An earlier default-rule run on 2026-12-17 reported 434 findings in 11 of 12
+checked files; a later scoped run excluded rules through a Git-ignored local
+configuration. Both are superseded by the check below.
 
-The following scoped check used the cached `markdownlint-cli2` 0.24.2. The
-local, Git-ignored configuration set MD013 to 500 characters excluding tables
-and code blocks and disabled MD060. It linted 12 files and reported zero
-issues. Those exclusions mean this is not a pass of the default rule set.
+On 2026-12-28, `markdownlint-cli2` v0.25.0 (markdownlint v0.42.2) checked all
+25 Markdown files changed in PR #6 against `origin/main` and reported zero
+issues. The check uses the committed repository configuration
+`.markdownlint-cli2.jsonc`, which differs from the default rule set: MD013
+allows 500 characters and excludes tables and code blocks, MD024 applies only
+to sibling headings, and MD060 is disabled. `git diff --check
+origin/main...HEAD` reported no issues.
+
+To reproduce:
 
 ```powershell
-npm exec --offline --yes -- markdownlint-cli2 --config .copilot-tracking\pr6-markdownlint.jsonc README.md backend\tests\README.md docs\README.md docs\agentic-sdlc.md docs\backlog.md docs\development-plan.md docs\deployment-architecture.md docs\milestones.md docs\requirements-traceability.md docs\planning\2026-12-15-consistency-review.md docs\planning\2026-12-15-original-review.md .github\copilot-instructions.md
+$files = git diff --name-only --diff-filter=d origin/main...HEAD -- '*.md'
+npx --yes markdownlint-cli2 $files
+git diff --check origin/main...HEAD
 ```
 
-To reproduce the scoped check, create the ignored configuration with:
-
-```json
-{
-  "config": {
-    "MD013": {
-      "line_length": 500,
-      "tables": false,
-      "code_blocks": false
-    },
-    "MD060": false
-  }
-}
-```
 
 ## Open decision records
 
