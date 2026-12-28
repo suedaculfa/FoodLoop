@@ -42,8 +42,9 @@ dispute-resolution behavior on `CANCELLED` listings.
 
 DR-25 approves the current-behavior portions of MVP FR IDs within each row's
 stated scope; specific behavior changes are linked below and do not widen that
-approval. Proposed DR-34 records a Donor permission matrix awaiting mentor
-review, not approved behavior. The affected FR-to-DR links are:
+approval. DR-34 is an owner decision recording the code-derived Donor
+permission matrix; the mentor will be informed and may override it. The
+affected FR-to-DR links are:
 
 | Decision | Linked requirements |
 |---|---|
@@ -59,7 +60,7 @@ review, not approved behavior. The affected FR-to-DR links are:
 | DR-31 | FR-DON-06, FR-REC-01, FR-REC-11 |
 | DR-32 | FR-ADMIN-08, FR-ADMIN-10 |
 | DR-33 | FR-ADMIN-08 |
-| Proposed DR-34 (awaiting mentor review) | FR-AUTH-02, FR-AUTH-05, FR-AUTH-07, FR-AUTH-11, FR-AUTH-12, FR-DON-01 to FR-DON-15 |
+| DR-34 (owner decision) | FR-AUTH-02, FR-AUTH-05, FR-AUTH-07, FR-AUTH-11, FR-AUTH-12, FR-DON-01 to FR-DON-15 |
 | DR-35 | FR-AUTH-09, FR-ADMIN-08 |
 | DR-36 | FR-AI-REC-01 to FR-AI-REC-10 |
 | DR-37 | FR-SYS-03, FR-SYS-07 |

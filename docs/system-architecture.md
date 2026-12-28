@@ -90,6 +90,7 @@ for current and approved development-target views.
 ## Decisions that constrain the target
 
 DR-01 through DR-33 and DR-35 through DR-40 are approved and recorded in
-[decisions](./decisions.md); DR-34 is proposed and awaits mentor review.
-Approval does not remove implementation, verification, or production release
-gates.
+[decisions](./decisions.md); DR-34 is an owner decision recording the
+code-derived Donor permission matrix. The mentor will be informed and may
+override it. Approval does not remove implementation, verification, or
+production release gates.

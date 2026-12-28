@@ -6,7 +6,7 @@ ms.date: 2026-12-28
 
 ## Document control
 
-> **Status: DRAFT. DR-01, DR-07, DR-19 through DR-33, and DR-35 through DR-40 approve applicable route behavior; DR-34 is proposed and awaits mentor review. Implementation verification remains outstanding.**
+> **Status: DRAFT. DR-01, DR-07, DR-19 through DR-33, and DR-35 through DR-40 approve applicable route behavior; DR-34 is an owner decision recording the code-derived Donor permissions. Implementation verification remains outstanding.**
 
 ## Contract source
 

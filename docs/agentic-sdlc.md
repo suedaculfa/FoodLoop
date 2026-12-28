@@ -18,8 +18,8 @@ resources, or production deployment.
 Read the following sources before starting a task:
 
 * [Decision register](./decisions.md) for decision statuses: approved DR-01
-  through DR-33 and DR-35 through DR-40, proposed DR-34, and any later open
-  decisions.
+  through DR-33 and DR-35 through DR-40, owner-decided DR-34, and any later
+  open decisions.
 * [Backlog](./backlog.md) for task IDs, dependencies, status, and acceptance
   criteria.
 * [Development plan](./development-plan.md) for the approved implementation
@@ -52,9 +52,9 @@ explicitly approved by a decision or a separate recorded human approval remains
 draft. NFR-TEST-01, for example, has no approval recorded in DR-01 through
 DR-18. Stop and seek human approval when the requested scope extends beyond
 the recorded approval; an affected-ID reference or backlog status is not itself
-approval. DR-19 through DR-33 and DR-35 through DR-40 are approved; DR-34
-awaits mentor review. Approval does not mean implementation or verification is
-complete.
+approval. DR-19 through DR-33 and DR-35 through DR-40 are approved; DR-34 is
+an owner decision, and the mentor will be informed and may override it.
+Approval does not mean implementation or verification is complete.
 
 ## Start a task
 

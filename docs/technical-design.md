@@ -6,7 +6,7 @@ ms.date: 2026-12-28
 
 ## Document control
 
-> **Status: DRAFT. DR-01 through DR-33 and DR-35 through DR-40 have human approval; DR-34 awaits mentor review. Application and deployment work remains unimplemented unless noted.**
+> **Status: DRAFT. DR-01 through DR-33 and DR-35 through DR-40 have human approval; DR-34 is an owner decision. Application and deployment work remains unimplemented unless noted.**
 
 ## Purpose and sources
 
@@ -36,7 +36,8 @@ are historical evidence to verify, not approval or test results; see the
 
 The BRD/TDD and working FRS contain older alternatives that conflict with the
 decision register. DR-01 through DR-33 and DR-35 through DR-40 are authoritative
-for approved current scope and behavior; proposed DR-34 awaits mentor review:
+for approved current scope and behavior; DR-34 records the owner-decided
+code-derived Donor permissions:
 
 * DR-01 assigns pickup completion to the owning Donor, not the Recipient.
 * DR-02 uses 15 minutes after scheduled pickup, or the listing deadline when
@@ -53,7 +54,8 @@ for approved current scope and behavior; proposed DR-34 awaits mentor review:
 * DR-21 fixes the server-side food-category list.
 * DR-23 selects `penalty_exempt`; DR-24 through DR-33 and DR-35 through DR-40
   define approved reservation, dispute, Admin, session, and Recipient-AI
-  behavior. DR-34's Donor permission matrix is proposed and not yet approved.
+  behavior. DR-34 records the owner decision on the code-derived Donor
+  permission matrix.
 
 Legacy BRD/TDD values for Recipient completion, a 60-minute no-show grace
 period, one active reservation per listing, and AKS/Redis deployment remain

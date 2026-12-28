@@ -6,7 +6,7 @@ ms.date: 2026-12-28
 
 ## Document control
 
-> **Status: DRAFT. Applicable decisions DR-01 through DR-33 and DR-35 through DR-40 are approved; DR-34 awaits mentor review. Targets remain unverified until evidence is retained.**
+> **Status: DRAFT. Applicable decisions DR-01 through DR-33 and DR-35 through DR-40 are approved; DR-34 is an owner decision. Targets remain unverified until evidence is retained.**
 
 This draft uses measurable targets where the BRD or Technical Design provides
 them. It does not claim that any target has been achieved. Missing numeric

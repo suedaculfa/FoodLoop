@@ -9,7 +9,8 @@ ms.date: 2026-12-28
 > **Status: DRAFT. DR-01 through DR-18 have human approval recorded on
 > 2026-12-14; DR-22 and DR-23 were approved on 2026-12-17. DR-19 through
 > DR-21, DR-24 through DR-33, and DR-35 through DR-40 were approved on
-> 2026-12-28. DR-34 is proposed and awaits mentor review.**
+> 2026-12-28. DR-34 is an owner decision recorded on 2026-12-28; the mentor
+> will be informed and may override it.**
 
 The first 15 records preserve the identifiers in the current working FRS.
 DR-16 to DR-18 record additional scope and deployment decisions. Approval
@@ -45,7 +46,7 @@ dependent work is marked done.
 | DR-22 | For RQ-02, when the owning Donor confirms handover but the reservation portions are no longer allocable, return a clear conflict; leave the dispute `PENDING`, reservation state and stock unchanged, and do not accept or automatically reject it. Preserve the stock limit in DR-03 and the DR-08 exclusion of pending disputes from penalties. An Admin resolves disputes stuck for insufficient stock; the owning Donor remains responsible for normal dispute resolution under DR-08. If unresolved after 48 hours from the first Donor acceptance attempt that fails for insufficient stock, escalate to Admin. The dispute remains `PENDING`, is not automatically closed or rejected, and remains excluded from penalties until resolved by an Admin. Show the Recipient a clear status such as "Under review". This resolves RQ-02 and RQ-07 for this insufficient-stock case only. At the time DR-22 was recorded, the "Admin / platform operator" label had no defined operator role; DR-23 subsequently resolves this by specifying the existing Admin role and superseding the operator ambiguity. | Approved | FR-DON-11, FR-REC-14, FR-SYS-07, FR-ADMIN-13 | BL-DEC-22 |
 | DR-23 | Amends DR-22. "Admin" means the existing Admin role; there is no separate platform operator role. For an escalated insufficient-stock dispute, an Admin may accept if portions are allocable; the reservation becomes `COMPLETED` without exceeding listing stock under DR-03. If portions are not allocable, an Admin may reject without penalty: close the dispute, do not mark the reservation `COMPLETED`, and do not count the no-show toward penalties. This non-countable rejection is an exception to DR-08 for this case only. After escalation the owning Donor may still accept if portions become allocable. The first valid Donor or Admin resolution closes the dispute; later attempts return a conflict. DR-22's earlier operator-role open item and its statement that only an Admin resolves the pending case are superseded to this extent. The approved data-model choice is option B: a `penalty_exempt` field. The 2026-12-28 data-model selection was approved by Olcay Unver. | Approved | FR-DON-11, FR-ADMIN-13, FR-ADMIN-14, FR-REC-14, FR-SYS-07, FR-SYS-10 | BL-DEC-23 |
 | DR-24 | A Recipient may cancel its own reservation until 30 minutes before its scheduled pickup time, or, when no pickup time is scheduled, until 30 minutes before the listing deadline. After that cutoff, the API rejects cancellation and the UI hides the cancel action. No-show processing remains governed by DR-02: 15 minutes after scheduled pickup, with the existing listing-deadline fallback when no pickup time exists. Penalties remain governed by DR-08: three countable no-shows in a rolling 30 days start a three-day reservation block. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-03, FR-SYS-03, FR-SYS-07 | BL-FR-02 |
-| DR-25 | Draft functional requirements describing current code-observed behavior are approved in bulk only for that behavior; this does not approve unimplemented or additional proposed behavior, change implementation/evidence status, or approve the nine deferred Donor AI requirements. The approved decisions DR-24, DR-26 through DR-33, and DR-35 through DR-40 govern their stated changes and exceptions. DR-34 remains proposed and does not approve its matrix. Approved 2026-12-28 by Olcay Unver. | Approved | Current-behavior portions of MVP functional requirements | BL-FR-01 |
+| DR-25 | Draft functional requirements describing current code-observed behavior are approved in bulk only for that behavior; this does not approve unimplemented or additional proposed behavior, change implementation/evidence status, or approve the nine deferred Donor AI requirements. The approved decisions DR-24, DR-26 through DR-33, and DR-35 through DR-40 govern their stated changes and exceptions. DR-34 records a separate owner decision on the Donor permission matrix and is outside this bulk approval. Approved 2026-12-28 by Olcay Unver. | Approved | Current-behavior portions of MVP functional requirements | BL-FR-01 |
 | DR-26 | A Donor may extend a listing deadline but may not move it earlier than any existing reservation's scheduled pickup time. When a listing time changes, notify each affected Recipient; that Recipient may cancel without penalty. Donor cancellation remains governed by DR-13 and FR-DON-03. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-02, FR-REC-03, FR-REC-10 | BL-FR-03 |
 | DR-27 | When editing a reservation, retain its existing pickup date unless the Recipient explicitly changes that date. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-15 | BL-FR-04 |
 | DR-28 | If a Recipient attempts to reserve the same listing again, route the UI to edit that Recipient's existing reservation; do not add a per-Recipient/listing uniqueness constraint. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-02, FR-REC-09, FR-REC-12 | BL-FR-05 |
@@ -54,7 +55,7 @@ dependent work is marked done.
 | DR-31 | After the first page, listing and reservation screens continue through a user-initiated "Load more" action. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-06, FR-REC-01, FR-REC-11 | BL-FR-08 |
 | DR-32 | Admins block and unblock users from a user list showing name and email on the organization detail page. Approved 2026-12-28 by Olcay Unver. | Approved | FR-ADMIN-08, FR-ADMIN-10 | BL-FR-09 |
 | DR-33 | Persist the user-block reason, acting Admin, and time of the action (option A). Approved 2026-12-28 by Olcay Unver. | Approved | FR-ADMIN-08 | BL-FR-10 |
-| DR-34 | Proposed Donor permission matrix for RQ-16 mentor review, derived from current code: an approved Donor may create and manage its own listings, view its own listings and their reservations, confirm and complete reservations for its own listings, and list and resolve disputes for its own listings. These operations remain subject to the existing ownership, state, stock, and organization-approval checks; Admin-only organization and user governance is not granted to Donors. The matrix records code-observed behavior and does not claim that every route is acceptance-tested. | Proposed - awaiting mentor review | FR-AUTH-02, FR-AUTH-05, FR-AUTH-07, FR-AUTH-11, FR-AUTH-12, FR-DON-01 to FR-DON-15 | BL-DEC-34 |
+| DR-34 | Donor permission matrix for RQ-16, derived from current code: an approved Donor may create and manage its own listings, view its own listings and their reservations, confirm and complete reservations for its own listings, and list and resolve disputes for its own listings. These operations remain subject to the existing ownership, state, stock, and organization-approval checks; Admin-only organization and user governance is not granted to Donors. The matrix records code-observed behavior and does not claim that every route is acceptance-tested. Decided 2026-12-28 by Ayse Sueda Culfa (owner decision; mentor informed, not mentor-approved). This replaces the mentor-approval step originally set for RQ-16. | Decided (owner) | FR-AUTH-02, FR-AUTH-05, FR-AUTH-07, FR-AUTH-11, FR-AUTH-12, FR-DON-01 to FR-DON-15 | BL-DEC-34 |
 | DR-35 | Invalidate copied sessions server-side on logout and Admin block by storing `token_version` on the user and incrementing it on each event. Protected requests reject tokens with an older version. Approved 2026-12-28 by Olcay Unver. | Approved | FR-AUTH-09, FR-ADMIN-08 | BL-FR-11 |
 | DR-36 | Gate Recipient AI with `AI_ENABLED`, default off; AI never publishes listings. Responses are in Turkish and include only eligible, open listings. When there are no results or the AI service fails, show a clear message and fall back to the normal listing view. Do not send personal data to the provider. Preserve DR-09 and DR-14, including the no-prompt-logging and provider-retention release conditions. Approved 2026-12-28 by Olcay Unver. | Approved | FR-AI-REC-01 to FR-AI-REC-10, NFR-PRIV-01 | BL-AI-01, BL-AI-05 |
 | DR-37 | Set `no_show_at` to the occurrence cutoff, not the time a delayed job runs: scheduled pickup plus 15 minutes under DR-02; when no scheduled pickup exists, use the DR-02 listing-deadline fallback. Approved 2026-12-28 by Olcay Unver. | Approved | FR-SYS-03, FR-SYS-07 | BL-FR-12 |
@@ -62,10 +63,10 @@ dependent work is marked done.
 | DR-39 | Any other dispute still pending 48 hours after it was opened is escalated to Admin; the dispute remains pending until resolved. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-10, FR-DON-11, FR-REC-14, FR-ADMIN-13, FR-SYS-07 | BL-FR-13 |
 | DR-40 | Re-application by a rejected organization is out of MVP and is deferred to Post-MVP. This does not defer the in-MVP organization rejection behavior. Approved 2026-12-28 by Olcay Unver. | Approved | FR-ADMIN-02 | BL-FR-01 |
 
-## Open decisions
+## Decision status
 
-RQ-16 remains open pending mentor review of the proposed matrix in DR-34.
-No other open decision remains in this register as of 2026-12-28.
+RQ-16 is resolved by DR-34 (owner decision). No open decision remains in this
+register as of 2026-12-28.
 
 ## Decision record workflow
 
@@ -99,8 +100,9 @@ option B data-model selection (`penalty_exempt`) was approved on 2026-12-28 by
 Olcay Unver.
 
 The decisions DR-24 through DR-33 and DR-35 through DR-40 were approved on
-2026-12-28 by Olcay Unver. DR-34 records the code-derived Donor permission
-matrix as a proposal; the mentor approved the RQ-16 review process, not the
-matrix content. BL-DEC-34 tracks that review. BL-FR-01 authorizes the FR
+2026-12-28 by Olcay Unver. DR-34 is an owner decision recording the
+code-derived Donor permission matrix as written. The mentor will be informed
+and may override it; BL-DEC-34 records the owner decision and mentor
+notification follow-up. BL-FR-01 authorizes the FR
 approval and decision traceability updates; linked implementation items
 remain Not started unless otherwise stated.

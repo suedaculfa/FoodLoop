@@ -6,12 +6,13 @@ ms.date: 2026-12-28
 
 ## Document control and approval boundary
 
-> **Status: DRAFT.** Eighty MVP FR rows are Approved within their linked
-> decision scope; FR-AI-REC-07 and FR-AUTH-11 are partially approved. DR-16
-> approves Recipient AI MVP scope but not the normal-reservation handoff
-> detail. RQ-16 and the Donor permission matrix in proposed DR-34 await mentor
-> review. The nine Donor AI requirements remain Deferred. Approval does not
-> mean implementation or acceptance verification is complete.
+> **Status: DRAFT.** Status totals: 80 Approved, 1 Decided (owner)
+> (FR-AUTH-11), and 1 Partial (FR-AI-REC-07).
+> DR-16 approves Recipient AI MVP scope but not the normal-reservation handoff
+> detail. DR-34 records the owner decision on the Donor permission matrix;
+> the mentor will be informed and may override it. The nine Donor AI
+> requirements remain Deferred. Approval does not mean implementation or
+> acceptance verification is complete.
 
 This specification contains 91 unique requirement IDs: 82 MVP and nine
 Deferred. It preserves the 88 original IDs and the three later additions
@@ -38,8 +39,8 @@ remain archived; see the [supersession note](./archive/README.md).
   does not make an explicitly approved requirement outcome pending.
 * FR-AI-REC-07 remains partially approved: the normal reservation handoff is
   not explicit in DR-16 or the 2026-12-28 decisions, so it is not inferred.
-* RQ-16 remains open: the mentor approved deriving a Donor permission matrix
-  from current code for review, not the proposed matrix content in DR-34.
+* RQ-16 is resolved by DR-34 (owner decision); the mentor will be informed and
+  may override the accepted code-derived Donor permission matrix.
 * **Decision Required** identifies unresolved questions. The register below
   records each RQ's resolution; `RQ-*` labels do not replace decision records.
 * NFR links identify related draft quality requirements; NFR-TEST-01 applies
@@ -73,7 +74,7 @@ are not test results.
 | FR-AUTH-08 | Deliver the JWT access token in an HttpOnly cookie and enforce its configured expiry. | User | MVP | Approved: DR-25 (current behavior only) | Partial; deployment settings remain to verify | Verify: inspect cookie attributes and reject an expired token; verify DR-11 in development. | DR-11, RQ-01, DR-25 | NFR-SEC-01, NFR-SEC-04 | Cookie tests exist; deployed behavior and expiry evidence remain incomplete; AS-12. |
 | FR-AUTH-09 | Allow an authenticated user to log out; reject subsequent protected requests using the cleared session. DR-35 also invalidates copied sessions server-side by incrementing `token_version` on logout. | User | MVP | Approved: DR-25 current behavior; DR-35 session invalidation | Partial: cookie clearing exists; server-side token invalidation is missing | Verify logout, token-version increment, and rejection of previously issued tokens on protected requests. | DR-35, RQ-01, RQ-17 | NFR-SEC-01, NFR-SEC-04 | Logout clears the cookie; copied-token revocation is not implemented. |
 | FR-AUTH-10 | Return the current user's identity, role, active state, and organization details. | User | MVP | Approved: DR-25 (current behavior only) | Observed | Verify: an authenticated user receives the documented fields; unauthenticated access is denied. | RQ-01, DR-25 | NFR-SEC-01, NFR-API-01 | Current-user and unauthenticated tests exist; full field matrix needs evidence. |
-| FR-AUTH-11 | Restrict protected operations to authorized roles and organization ownership. | User | MVP | Partial: DR-25 current behavior; RQ-16 matrix awaits mentor review of proposed DR-34 | Observed | Open approval: mentor reviews the code-derived Donor permission matrix before its permissions are approved; then verify the operation-by-role and ownership denial matrix. | RQ-01, RQ-16, DR-25, proposed DR-34 | NFR-SEC-01 | Basic unauthorized tests exist; full role and ownership matrix is missing. |
+| FR-AUTH-11 | Restrict protected operations to authorized roles and organization ownership. | User | MVP | Decided: DR-34 (owner) | Observed | Verify the code-derived Donor permission matrix against operation-by-role and ownership cases, and record any verification gaps. | RQ-01, RQ-16, DR-25, DR-34 | NFR-SEC-01 | Basic unauthorized tests exist; full role and ownership matrix is missing. |
 | FR-AUTH-12 | Permit organization-specific operations only for active users of an `APPROVED` organization. | Organization user | MVP | Approved: DR-25 (current behavior only) | Observed | Verify: pending, rejected, and suspended organizations are denied; approved active users are eligible. | RQ-01, RQ-16, DR-25 | NFR-SEC-01 | AS-11 is not verified. |
 | FR-AUTH-13 | Route authenticated users to their role dashboard and unauthenticated users to login. | User | MVP | Approved: DR-25 (current behavior only) | Observed | Verify: cover each role, unauthenticated access, and loading state. | RQ-01, DR-25 | NFR-SEC-01 | Frontend role-routing tests are absent. |
 | FR-AUTH-14 | Reject registration passwords shorter than eight characters. | Prospective user | MVP | Approved: DR-25 (current behavior only) | Observed | Verify: reject seven characters and accept eight when other validation succeeds. | RQ-01, DR-25 | NFR-SEC-02 | Registration boundary tests are absent. |
@@ -232,7 +233,7 @@ items link to the approved decision and state any remaining open scope.
 | RQ-13 | RESOLVED by DR-36: Turkish response and only eligible, open listings. |
 | RQ-14 | RESOLVED by DR-36: clear no-result/error message and fallback to the normal listing view. |
 | RQ-15 | RESOLVED by DR-14 and DR-36: no personal data to the provider; preserve notice, no-prompt-logging, and retention gates. |
-| RQ-16 | OPEN; the mentor approved the process of deriving a Donor permission matrix from current code for review, not the matrix content. Proposed DR-34 records the matrix awaiting mentor review; track approval in BL-DEC-34. |
+| RQ-16 | RESOLVED by DR-34 (owner decision): accept the code-derived Donor permission matrix as written; inform the mentor, who may override it. |
 | RQ-17 | RESOLVED by DR-35: invalidate copied sessions with `token_version` on logout and Admin block. |
 | RQ-18 | RESOLVED by DR-40: re-application by rejected organizations is Post-MVP/Deferred. |
 | RQ-19 | RESOLVED by DR-29: warn and disable Reserve if penalty lookup fails. |
@@ -275,9 +276,9 @@ DR-23 selects option B, a `penalty_exempt` field; implementation and migration
 work remain outstanding. This updates the historical data-model question
 without changing the original DR-23 behavior.
 
-RQ-01 through RQ-15 and RQ-17 through RQ-20 are resolved in the register
-above, including the existing DR-22/DR-23 resolution of RQ-02. RQ-16 remains
-open pending mentor review of proposed DR-34. RQ-18 is explicitly Post-MVP.
+RQ-01 through RQ-20 are resolved in the register above, including the
+existing DR-22/DR-23 resolution of RQ-02 and the owner decision for RQ-16.
+RQ-18 is explicitly Post-MVP.
 Acceptance evidence is still required for approved behavior; source
 inspection and historical test results do not constitute new acceptance
 evidence.

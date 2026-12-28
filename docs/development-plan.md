@@ -6,7 +6,7 @@ ms.date: 2026-12-28
 
 ## Document control
 
-> **Status: DRAFT. DR-01 through DR-33 and DR-35 through DR-40 are approved; DR-34 awaits mentor review. This document orders future implementation and does not authorize code changes in this documentation task.**
+> **Status: DRAFT. DR-01 through DR-33 and DR-35 through DR-40 are approved; DR-34 is an owner decision, and the mentor will be informed and may override it. This document orders future implementation and does not authorize code changes in this documentation task.**
 
 ## Objective
 
@@ -61,7 +61,7 @@ ADR-001 does not state this exception. It is not approved; see the
 ## Phase 0: Record the approved baseline
 
 * Record the status of DR-01 through DR-40 in the decision register, including
-  the proposed DR-34 awaiting mentor review.
+  DR-34 as an owner decision and the mentor notification follow-up.
 * Align requirements, architecture, traceability, backlog, and milestones
   with those outcomes.
 * Record the development-only deployment topology in ADR-001.

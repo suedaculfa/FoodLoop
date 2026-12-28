@@ -33,11 +33,12 @@ that source. For approved decisions, the register remains authoritative.
 
 The current requirements and design documents remain drafts where implementation
 or verification is outstanding. DR-01 through DR-33 and DR-35 through DR-40 are
-approved in [decisions](./decisions.md); DR-34 is proposed and awaits mentor
-review. Only behavior explicitly approved there is authorized within its
-recorded scope. DR-25 approves current-behavior portions of MVP FRs in bulk,
-and the later decisions add their specific outcomes. Approval does not verify
-implementation or test outcomes. The historical
+approved in [decisions](./decisions.md); DR-34 is an owner decision recording
+the code-derived Donor permission matrix. The mentor will be informed and may
+override it. Only behavior explicitly recorded in the decision register is
+authorized within its scope. DR-25 approves current-behavior portions of MVP
+FRs in bulk, and the later decisions add their specific outcomes. Approval
+does not verify implementation or test outcomes. The historical
 BRD/TDD and FRS are preserved unchanged under `docs/archive/`. Where their
 content conflicts with approved decisions, follow the decision register and
 the current requirements and architecture documents.

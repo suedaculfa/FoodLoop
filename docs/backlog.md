@@ -76,7 +76,7 @@ dependent implementation tasks below remain open.
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-FR-01 | P0 | Done | Requirements / Planning Agent | Existing FR baseline and RPI research audit | Preserve all 91 FR IDs; record 82 MVP and 9 Deferred; separate scope, approval, implementation status, acceptance criteria, and evidence; record decision statuses and RQ resolutions without treating approval as implementation evidence; retain the DR-14 AI release gate | On 2026-12-28, reconciled all 91 IDs (82 MVP/9 Deferred), recorded approved DR-24 through DR-33 and DR-35 through DR-40, marked DR-34 proposed and RQ-16 open, linked FRs to decisions in the traceability matrix, and updated affected scenarios and design docs. Validation: `npx --yes markdownlint-cli2 "docs/**/*.md"` checked 25 files with 0 issues; all 19 changed Markdown files are UTF-8 without BOM and CRLF. |
+| BL-FR-01 | P0 | Done | Requirements / Planning Agent | Existing FR baseline and RPI research audit | Preserve all 91 FR IDs; record 82 MVP and 9 Deferred; separate scope, approval, implementation status, acceptance criteria, and evidence; record decision statuses and RQ resolutions without treating approval as implementation evidence; retain the DR-14 AI release gate | On 2026-12-28, reconciled all 91 IDs (82 MVP/9 Deferred), recorded approved DR-24 through DR-33 and DR-35 through DR-40, recorded DR-34 as an owner decision and RQ-16 resolved, linked FRs to decisions in the traceability matrix, and updated affected scenarios and design docs. Validation: `npx --yes markdownlint-cli2 "docs/**/*.md"` checked 25 files with 0 issues; all 19 changed Markdown files are UTF-8 without BOM and CRLF. |
 
 ### Approved FR decisions requiring implementation
 
@@ -138,11 +138,11 @@ remains separate and is tracked below.
 | BL-DEC-20 | P0 | Done | Architecture agent; Platform/DevOps agent; Human approver | None | Record approved DR-20: one-off Container Apps Job for migrations and Admin seed before traffic; update ADR-001, deployment architecture, and NFR-DEP-01 | Decision recorded 2026-12-28 in [decisions](./decisions.md), [ADR-001](./adr/ADR-001-dev-deployment-topology.md), and deployment docs; implementation remains in BL-DEV-DEPLOY-01 |
 | BL-DEC-21 | P1 | Done | Product Owner agent; Architecture agent; Human approver | None | Record approved DR-21 fixed server-side category list and update requirements and design | Decision recorded 2026-12-28 in [decisions](./decisions.md), [functional requirements](./functional-requirements.md), and [database design](./database-design.md); implementation remains in BL-FE-01 |
 
-## Pending decision review
+## Completed owner decision
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-DEC-34 | P1 | Not started | Human approver | None | Mentor reviews DR-34 Donor permission matrix | - |
+| BL-DEC-34 | P1 | Done | Product owner | None | Owner decision on DR-34 Donor permission matrix; inform mentor | 2026-12-28: owner decision recorded in DR-34; mentor to be informed in next weekly report |
 
 ## Recently approved decision records
 
