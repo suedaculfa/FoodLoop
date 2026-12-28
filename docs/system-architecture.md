@@ -1,12 +1,12 @@
 ---
 title: FoodLoop System Architecture
 description: Draft current-state and approved development-target architecture for the FoodLoop modular monolith
-ms.date: 2026-12-15
+ms.date: 2026-12-28
 ---
 
 ## Document control
 
-> **Status: DRAFT. The development topology is approved under DR-18; it is not deployed or production-approved.**
+> **Status: DRAFT. The development topology and its deployment details are approved under DR-18 through DR-20; it is not deployed or production-approved.**
 
 ## Current architecture
 
@@ -47,6 +47,9 @@ The approved development topology is documented in
   timing is not guaranteed during idle periods.
 * Secrets are injected from deployment configuration, never committed to the
   repository. The development Admin password must be a strong, unique secret.
+  Azure SQL uses a SQL login with a Container Apps secret under DR-19; a
+  one-off Container Apps Job applies migrations and seeds Admin before traffic
+  under DR-20.
 * Development uses one origin, a `Secure` cookie, and Origin validation.
   Login throttling and CSRF tokens are production release gates.
 
@@ -60,8 +63,8 @@ deployed or measured.
 |---|---|---|
 | React SPA | Authentication UI and donor, recipient, and admin dashboards; relative API paths by default | Built into the FastAPI image and served from the same HTTPS origin |
 | FastAPI API | Authentication, authorization, listing and reservation operations, admin actions, and recommendation endpoint | Modular monolith on one Container Apps replica maximum; approved API contract and readiness behavior |
-| SQL Server/Azure SQL | Persistent organizations, users, listings, and reservations | Durable relational store with approved migrations, backups, and identity configuration |
-| Gemini | Interpret recipient query and rank a bounded set of database candidates | Recipient AI is MVP scope; user notice, no prompt logging, and verified provider retention are release gates |
+| SQL Server/Azure SQL | Persistent organizations, users, listings, and reservations | Durable relational store with approved migrations, backups, and identity configuration; approved data changes include `token_version`, `penalty_exempt`, optional reason codes, and user-block metadata |
+| Gemini | Interpret recipient query and rank a bounded set of database candidates | Recipient AI is disabled by default; only eligible open listings, Turkish responses, no provider-bound personal data, and clear fallback; DR-14 notice, no-prompt-logging, and verified provider retention remain release gates |
 | Lifecycle worker | One worker task per FastAPI process at 60-second interval | Retained for development; scale-to-zero pauses it; production scheduling is not approved |
 | GHCR | No current image registry | Stores the combined development application image |
 | Azure services | None configured in the repository | Development only: Container Apps and Azure SQL free offer under the stated student credit |
@@ -86,6 +89,7 @@ for current and approved development-target views.
 
 ## Decisions that constrain the target
 
-DR-01 through DR-18 are approved and recorded in
-[decisions](./decisions.md). Approval does not remove implementation,
-verification, or production release gates.
+DR-01 through DR-33 and DR-35 through DR-40 are approved and recorded in
+[decisions](./decisions.md); DR-34 is proposed and awaits mentor review.
+Approval does not remove implementation, verification, or production release
+gates.

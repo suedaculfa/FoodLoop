@@ -1,12 +1,12 @@
 ---
 title: FoodLoop Database Diagram
 description: Mermaid ER diagram of the currently modeled SQL Server entities and relationships
-ms.date: 2026-12-14
+ms.date: 2026-12-28
 ---
 
 ## Document control
 
-> **Status: DRAFT. Partial reservations and listing-state decisions are approved; implementation tests remain outstanding.**
+> **Status: DRAFT. The diagram shows current ORM models; approved schema changes remain unimplemented.**
 
 ## Current entity relationship diagram
 
@@ -87,3 +87,9 @@ preserve `CANCELLED` as terminal, and reject Donor listing cancellation while
 active reservations exist. Food safety and allergen data remain Donor-written
 text, not structured or AI-inferred facts. See
 [database design](../database-design.md) and [decisions](../decisions.md).
+
+Approved future schema changes not yet represented here are `token_version`
+on Users (DR-35), `penalty_exempt` on Reservations (DR-23), optional no-show
+and dispute reason codes (DR-30), and user-block reason, acting Admin, and
+action time (DR-33). DR-21's fixed category list also requires server-side
+validation. These are implementation gaps, not existing columns or constraints.

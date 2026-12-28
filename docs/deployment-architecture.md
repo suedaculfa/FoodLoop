@@ -1,12 +1,12 @@
 ---
 title: FoodLoop Deployment Architecture
 description: Draft current deployment facts and approved development-only Azure architecture
-ms.date: 2026-12-17
+ms.date: 2026-12-28
 ---
 
 ## Document control
 
-> **Status: DRAFT. DR-18 approves a development-only Azure target; it is not deployed or production-approved.**
+> **Status: DRAFT. DR-18 through DR-20 approve a development-only Azure target and its SQL authentication and migration/seed method; it is not deployed or production-approved.**
 
 ## Current deployment evidence
 
@@ -17,7 +17,7 @@ development database and a persistent volume. The root
 them with FastAPI in one image. FastAPI serves both from the same origin; the
 image can be run locally with SQL Server but is not deployed to Azure.
 Container Apps configuration, infrastructure templates, Azure resources,
-deployment migration automation, and Azure deployment evidence remain absent.
+Container Apps Job automation, and Azure deployment evidence remain absent.
 The app exposes `/health/live` and the database-backed `/health/ready`
 endpoint, with SQL Server-backed tests for database success and failure.
 
@@ -34,9 +34,9 @@ GitHub Actions runs the 44-test SQL Server-backed backend suite and frontend
 lint and build checks; the final PR #5 head `62cefa5` passed these checks in
 run `49900581665`. PR #6 contains documentation/workflow changes, not
 application implementation or test evidence. CI does not build/publish the
-application image or deploy. The tracked Compose file currently embeds a
-local SQL Server administrator credential. Its value is intentionally
-omitted; BL-SEC-04 tracks externalizing it before shared use.
+application image or deploy. Local Compose reads its SQL Server password from
+an untracked environment file under BL-SEC-04. Azure SQL deployment credentials
+must use the separate DR-19 Container Apps secret.
 
 ## Approved development target
 
@@ -50,6 +50,8 @@ development environment with:
 | Application image | Include FastAPI and the production React build; FastAPI serves the client from the same origin |
 | GHCR | Store the application image |
 | Azure SQL free offer | Development database; confirm eligibility, limits, and offer availability before provisioning |
+| Azure SQL authentication | SQL login; store its password as a Container Apps secret (DR-19) |
+| Migrations and Admin seed | Run as a one-off Container Apps Job before the new revision receives traffic (DR-20) |
 | Excluded services | AKS, Redis, Azure Container Registry, and Azure Static Web Apps |
 
 Do not silently add other Azure services or use production-oriented
@@ -82,15 +84,13 @@ not define production lifecycle scheduling.
 ## Secret and origin handling
 
 * Never commit passwords, tokens, connection strings, or other secrets.
-* `docker-compose.yml` currently contains a hardcoded local SQL Server
-  development password. It is not a production secret, but the development
-  configuration should use an environment-supplied value and a
-  clearly documented local-only default before the secret-handling release
-  gate is considered complete.
+* Local Compose reads its SQL Server password from an environment-supplied
+  value; do not reuse it for Azure SQL or deployment. The development Azure
+  SQL login password must be stored as a Container Apps secret under DR-19.
 * Supply the development Admin password as a strong, unique deployment
   secret. Do not copy its value into this document, the backlog, or logs.
-  Run `python seed_admin.py` in the application image with `ADMIN_PASSWORD`
-  injected through the runtime environment. The seeder requires at least 16
+  Run `python seed_admin.py` in the one-off Container Apps Job with
+  `ADMIN_PASSWORD` injected as a secret. The seeder requires at least 16
   characters and does not print the password.
 * Serve React and API from one HTTPS origin in development.
 * Set the authentication cookie `Secure` and validate request Origin.
@@ -112,14 +112,17 @@ not define production lifecycle scheduling.
   login throttling and CSRF-token controls.
 * Health gate: liveness and database readiness match the approved response
   contract.
-* Migration gate: migration succeeds before the new application version
-  receives traffic; a failed migration blocks rollout.
+* Migration gate: the Container Apps Job runs migrations and Admin seed before
+  the new application version receives traffic; a failed migration blocks
+  rollout.
 * Lifecycle gate: the scale-to-zero effect on the in-process worker is
   documented and tested; no fixed background-processing latency is claimed
   while replicas are zero.
-* AI release gate: user notice is visible, prompts are not logged, and
-  provider data-retention conditions are verified before Recipient AI is
-  enabled.
+* AI release gate: AI is disabled by default; no personal data reaches the
+  provider; Turkish responses, eligible/open listings, and clear no-result
+  or error fallback are implemented; user notice is visible, prompts are not
+  logged, and provider data-retention conditions are verified before
+  Recipient AI is enabled under DR-14 and DR-36.
 
 See the Mermaid [deployment diagram](./diagrams/deployment.md),
 [security design](./security-design.md), and

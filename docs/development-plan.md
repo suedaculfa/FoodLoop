@@ -1,12 +1,12 @@
 ---
 title: FoodLoop Development Plan
 description: Draft decision-led implementation sequence for establishing a documentation-driven Agentic SDLC
-ms.date: 2026-12-17
+ms.date: 2026-12-28
 ---
 
 ## Document control
 
-> **Status: DRAFT. DR-01 through DR-18 are approved. This document orders future implementation and does not authorize code changes in the current documentation task.**
+> **Status: DRAFT. DR-01 through DR-33 and DR-35 through DR-40 are approved; DR-34 awaits mentor review. This document orders future implementation and does not authorize code changes in this documentation task.**
 
 ## Objective
 
@@ -60,7 +60,8 @@ ADR-001 does not state this exception. It is not approved; see the
 
 ## Phase 0: Record the approved baseline
 
-* Record human approval of DR-01 through DR-18 in the decision register.
+* Record the status of DR-01 through DR-40 in the decision register, including
+  the proposed DR-34 awaiting mentor review.
 * Align requirements, architecture, traceability, backlog, and milestones
   with those outcomes.
 * Record the development-only deployment topology in ADR-001.
@@ -106,8 +107,8 @@ and passes the CI checks.
   secret injection, migration gating, liveness, and readiness.
 * Use a strong, unique development Admin password supplied as a secret.
 * Revoke and replace the exposed Gemini key before provisioning (BL-SEC-05).
-* Resolve DR-19 (Azure SQL authentication) and DR-20 (migration and Admin
-  seed execution) before deployment work; both are open decisions.
+* Use the DR-19 SQL login with a Container Apps secret and the DR-20 one-off
+  Container Apps Job for migrations and Admin seed before traffic.
 * Document and test that the in-process 60-second lifecycle worker pauses
   while the app is scaled to zero.
 
@@ -130,9 +131,12 @@ required.
 * Preserve `CANCELLED` as terminal.
 * Reject Donor cancellation while active reservations exist.
 * Keep API-level deadline validation independent of the in-process worker.
-* Fix the Admin user-identification gap and the reservation-edit pickup date
-  (BL-ADMIN-02, BL-FE-02); confirm the additional-partial-reservation UI
-  behavior (BL-FE-03).
+* Implement the approved Recipient cancellation cutoff, deadline-change
+  notification and penalty-free cancellation, reservation-edit date
+  retention, repeat-reservation routing, penalty-lookup warning, reason codes,
+  pagination, Admin user identification and block audit fields, session
+  invalidation, no-show timestamp, and general dispute escalation
+  (BL-FR-02 through BL-FR-13).
 
 **Exit criteria:** Approved reservation and listing transitions pass
 concurrency and boundary tests.
@@ -141,8 +145,8 @@ PR #5 completed the reservation lifecycle implementation and SQL Server-backed
 tests; the final-review full backend suite passed 44 tests, including test-only
 host safety and lifecycle integrity regressions.
 BL-CORE-01 and BL-CORE-02 remain In progress. BL-CORE-01's proposed local-work
-exception remains a Decision Required; BL-CORE-02's development-deployment
-validation remains open under BL-DEV-DEPLOY-01. PR #5's final head `62cefa5`
+exception remains unapproved; BL-CORE-02's development-deployment validation
+remains open under BL-DEV-DEPLOY-01. PR #5's final head `62cefa5`
 passed the 44-test backend suite and frontend checks in Actions run
 `49900581665`. PR #6 contains documentation/workflow changes; it is not the
 source of the CORE implementation or test evidence.
@@ -159,7 +163,10 @@ definition.
 ## Phase 6: Integrate Recipient AI UI
 
 * Add the Recipient request and recommendation experience using the existing
-  backend endpoint and normal reservation flow.
+  backend endpoint and normal reservation flow, with the approved Turkish
+  response and eligible-open-listing scope.
+* Keep `AI_ENABLED` off by default, do not send personal data, and provide
+  explicit no-result/error messages with fallback to manual browsing.
 * Display the approved notice before AI processing.
 * Do not log prompts.
 * Verify and accept provider data-retention conditions before enabling the

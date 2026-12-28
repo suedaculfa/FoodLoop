@@ -40,6 +40,33 @@ dispute-resolution behavior on `CANCELLED` listings.
 
 ## Functional requirement traceability
 
+DR-25 approves the current-behavior portions of MVP FR IDs within each row's
+stated scope; specific behavior changes are linked below and do not widen that
+approval. Proposed DR-34 records a Donor permission matrix awaiting mentor
+review, not approved behavior. The affected FR-to-DR links are:
+
+| Decision | Linked requirements |
+|---|---|
+| DR-21 | FR-DON-01, FR-DON-12, FR-REC-04, FR-AI-REC-01 to FR-AI-REC-04 |
+| DR-22, DR-23 | FR-DON-11, FR-REC-14, FR-SYS-07, FR-ADMIN-13, FR-ADMIN-14, FR-SYS-10 |
+| DR-19, DR-20 | FR-SYS-05 |
+| DR-24 | FR-REC-03 |
+| DR-26 | FR-DON-02, FR-REC-03, FR-REC-10 |
+| DR-27 | FR-REC-15 |
+| DR-28 | FR-REC-02, FR-REC-09, FR-REC-12 |
+| DR-29 | FR-REC-13 |
+| DR-30 | FR-DON-08, FR-REC-14, FR-SYS-03 |
+| DR-31 | FR-DON-06, FR-REC-01, FR-REC-11 |
+| DR-32 | FR-ADMIN-08, FR-ADMIN-10 |
+| DR-33 | FR-ADMIN-08 |
+| Proposed DR-34 (awaiting mentor review) | FR-AUTH-02, FR-AUTH-05, FR-AUTH-07, FR-AUTH-11, FR-AUTH-12, FR-DON-01 to FR-DON-15 |
+| DR-35 | FR-AUTH-09, FR-ADMIN-08 |
+| DR-36 | FR-AI-REC-01 to FR-AI-REC-10 |
+| DR-37 | FR-SYS-03, FR-SYS-07 |
+| DR-38 | FR-REC-14 |
+| DR-39 | FR-DON-10, FR-DON-11, FR-REC-14, FR-ADMIN-13, FR-SYS-07 |
+| DR-40 | FR-ADMIN-02 |
+
 Specific rows below supplement grouped rows where decisions add narrower
 dispute behavior. Existing general dispute tests do not verify AS-13 or AS-14.
 
@@ -79,6 +106,11 @@ dispute behavior. Existing general dispute tests do not verify AS-13 or AS-14.
 | FR-AI-DON-01 to FR-AI-DON-09 | AI schemas exist; no Donor draft endpoint or service found | Deferred under DR-15 and DR-17 | Deferred; no feature implementation test |
 
 ## Non-functional requirement traceability
+
+NFR-SEC-05 and NFR-DEP-01 link to DR-19 and DR-20 for Azure SQL
+authentication and the pre-traffic migration/seed Job. NFR-PRIV-01 links to
+DR-36 for the AI default-off, data-minimization, response, and fallback
+requirements; its release and verification gates remain open.
 
 | Requirement IDs | Primary code or resource | Existing verification and remaining work | Current evidence |
 |---|---|---|---|

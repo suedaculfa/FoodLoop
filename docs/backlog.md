@@ -76,7 +76,28 @@ dependent implementation tasks below remain open.
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-FR-01 | P0 | In progress | Requirements / Planning Agent | Existing FR baseline and RPI research audit | Preserve all 88 FR IDs; separate scope, approval and implementation status; add proposed acceptance criteria marked Pending Approval; identify unresolved RQ/DR decisions without approving them; retain proposed 79 MVP / 9 deferred split; preserve DR-01 through DR-18 and DR-14 AI release gate | Pending |
+| BL-FR-01 | P0 | Done | Requirements / Planning Agent | Existing FR baseline and RPI research audit | Preserve all 91 FR IDs; record 82 MVP and 9 Deferred; separate scope, approval, implementation status, acceptance criteria, and evidence; record decision statuses and RQ resolutions without treating approval as implementation evidence; retain the DR-14 AI release gate | On 2026-12-28, reconciled all 91 IDs (82 MVP/9 Deferred), recorded approved DR-24 through DR-33 and DR-35 through DR-40, marked DR-34 proposed and RQ-16 open, linked FRs to decisions in the traceability matrix, and updated affected scenarios and design docs. Validation: `npx --yes markdownlint-cli2 "docs/**/*.md"` checked 25 files with 0 issues; all 19 changed Markdown files are UTF-8 without BOM and CRLF. |
+
+### Approved FR decisions requiring implementation
+
+These are implementation tasks, not new decisions. All are `Not started`;
+approval in the decision register is not implementation or acceptance
+evidence.
+
+| Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
+|---|---|---|---|---|---|---|
+| BL-FR-02 | P0 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-02 | Enforce the DR-24 Recipient cancellation cutoff in the API and hide cancellation in the UI after the cutoff; test scheduled-pickup and listing-deadline fallback boundaries, no-show timing, and penalty behavior; preserve DR-12 terminal listings | - |
+| BL-FR-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-02 | Under DR-26, prevent deadline changes earlier than existing pickup times; notify affected Recipients when listing time changes; allow their cancellation without penalty; test donor ownership and unchanged state on rejected edits | - |
+| BL-FR-04 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-27, retain the existing pickup date when editing a reservation unless the Recipient explicitly changes it; test date and time edits | - |
+| BL-FR-05 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-28, route a repeat reservation attempt for the same Recipient/listing to the existing reservation editor; do not add a uniqueness constraint; test partial reservations and ownership | - |
+| BL-FR-06 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-29, show a warning and disable Reserve when penalty lookup fails; re-enable only after a successful lookup; test loading, error, and recovery states | - |
+| BL-FR-07 | P2 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-30, make pickup confirmation informational and idempotent and add optional reason codes to no-show and dispute records; add migrations and test omitted/present codes and repeated confirmation | - |
+| BL-FR-08 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-31, add user-initiated "Load more" to Donor listings, Recipient listings, and reservation screens; verify pagination and no duplicate/missing results | - |
+| BL-FR-09 | P1 | Not started | Frontend agent; Backend agent; QA agent | BL-API-01, BL-TEST-03 | Under DR-32, show users by name and email on the organization detail page and let Admins block/unblock the selected user; verify the correct target and authorization | - |
+| BL-FR-10 | P1 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-33, persist user-block reason, acting Admin, and action time; return the data only to authorized Admin reads and test persistence/access control | - |
+| BL-FR-11 | P0 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-35, add `token_version`; increment on logout and Admin block, and reject previously issued tokens on protected requests; test logout, block, and unaffected current sessions | - |
+| BL-FR-12 | P1 | Not started | Backend agent; QA agent | BL-TEST-02 | Under DR-37, set `no_show_at` to scheduled pickup plus 15 minutes or the listing-deadline fallback, independent of job execution time; test delayed jobs and exact boundaries | - |
+| BL-FR-13 | P1 | Not started | Backend agent; QA agent | BL-TEST-02 | Under DR-39, escalate any other dispute still pending 48 hours after it was opened to Admin while leaving it pending; preserve the separate DR-22 insufficient-stock clock and penalty exclusion; test both timers and authorization | - |
 
 ## HVE Core workflow integration
 
@@ -106,17 +127,22 @@ npx --yes markdownlint-cli2 $files
 git diff --check origin/main...HEAD
 ```
 
-## Open decision records
+## Decision records closed
 
-These decisions are not approved. Dependent tasks must stop at the blocker
-instead of choosing an option. Options are recorded in
-[decisions](./decisions.md).
+The following approval questions are closed. Their implementation work
+remains separate and is tracked below.
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-DEC-19 | P0 | Open; human decision required | Architecture agent; Security agent; Human approver | None | Decide how the application authenticates to Azure SQL in development (DR-19); record the decision, update ADR-001, security design, and NFR-SEC-05 | - |
-| BL-DEC-20 | P0 | Open; human decision required | Architecture agent; Platform/DevOps agent; Human approver | None | Decide how migrations and the Admin seed run in the development deployment (DR-20); record the decision and update deployment architecture and NFR-DEP-01 | - |
-| BL-DEC-21 | P1 | Open; human decision required | Product Owner agent; Architecture agent; Human approver | None | Decide who owns the food-category list and how it is validated (DR-21); update FR-REC-04, API and database design, and AI matching | - |
+| BL-DEC-19 | P0 | Done | Architecture agent; Security agent; Human approver | None | Record approved DR-19: SQL login; password stored as a Container Apps secret; update ADR-001, deployment architecture, security design, and NFR-SEC-05 | Decision recorded 2026-12-28 in [decisions](./decisions.md), [ADR-001](./adr/ADR-001-dev-deployment-topology.md), and deployment docs; implementation remains in BL-DEV-DEPLOY-01 |
+| BL-DEC-20 | P0 | Done | Architecture agent; Platform/DevOps agent; Human approver | None | Record approved DR-20: one-off Container Apps Job for migrations and Admin seed before traffic; update ADR-001, deployment architecture, and NFR-DEP-01 | Decision recorded 2026-12-28 in [decisions](./decisions.md), [ADR-001](./adr/ADR-001-dev-deployment-topology.md), and deployment docs; implementation remains in BL-DEV-DEPLOY-01 |
+| BL-DEC-21 | P1 | Done | Product Owner agent; Architecture agent; Human approver | None | Record approved DR-21 fixed server-side category list and update requirements and design | Decision recorded 2026-12-28 in [decisions](./decisions.md), [functional requirements](./functional-requirements.md), and [database design](./database-design.md); implementation remains in BL-FE-01 |
+
+## Pending decision review
+
+| Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
+|---|---|---|---|---|---|---|
+| BL-DEC-34 | P1 | Not started | Human approver | None | Mentor reviews DR-34 Donor permission matrix | - |
 
 ## Recently approved decision records
 
@@ -159,7 +185,7 @@ foreach ($id in $ids) {
 |---|---|---|---|---|---|---|
 | BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; historical PR #1 suite including Docker SPA tests: 8 passed against SQL Server. PR #5's current full backend baseline is 44 passed in Actions run `49900581665`. | `cc8058c`; PR #1; merged as `696120c` |
 | BL-TEST-02 | P0 | Done | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | PR #5 final head `62cefa5`: full SQL Server backend suite, 44 passed locally and in Actions run `49900581665`; backend and frontend jobs passed. Includes test-host safety and lifecycle integrity regressions. |
-| BL-TEST-03 | P1 | Not started | QA agent; Frontend agent | Approved documentation baseline | Approve frontend test approach and cover role navigation, filters, pagination, reservation states, and user-visible errors | - |
+| BL-TEST-03 | P1 | Not started | QA agent; Frontend agent; Backend agent | Approved documentation baseline | Approve frontend test approach and cover role navigation, filters, pagination, reservation states, user-visible errors, Admin user selection, and the inclusive 24-hour dispute boundary in DR-38 | - |
 | BL-DB-01 | P1 | Not started | QA agent; Backend agent | BL-TEST-01 | Verify migration upgrade from an empty database and a supported existing revision; record recovery expectations | - |
 | BL-CI-01 | P0 | Done | Platform/DevOps agent; QA agent; Backend agent; Frontend agent | BL-TEST-01 | Added GitHub Actions backend-test and frontend lint/build jobs with no deployment; user confirmed GitHub Actions passed after ODBC Driver 18 installation | `ea846c9`; PR #1; merged as `696120c` |
 | BL-API-01 | P0 | Not started | Architecture agent; Backend agent; QA agent | BL-TEST-01, BL-CI-01 | Capture OpenAPI for the approved current routes; test authorization, methods, schemas, status codes, and existing FastAPI error behavior | - |
@@ -182,7 +208,7 @@ foreach ($id in $ids) {
 | BL-SEC-04 | P1 | Done | Security agent; Platform/DevOps agent | None | Remove the tracked SQL Server administrator credential from `docker-compose.yml`; require a locally supplied environment secret without printing or persisting its value; verify Compose startup and confirm no credential is present in tracked files | 2026-12-28: `docker-compose.yml` reads `MSSQL_SA_PASSWORD` from the untracked root `.env` and fails fast when it is unset; root `.env.example` lists the variable name only; `docker compose config --quiet` succeeded; `git grep` finds the former literal password in no tracked file. The former development-only password remains in Git history and is no longer used; local containers created with it must be recreated. No password value is recorded. |
 | BL-SEC-05 | P0 | Done | Security agent; Human approver | None | Revoke and replace the Gemini API key that was present in `backend/.env` inside a shared archive (finding C14) and confirm at the provider that the old key no longer works; exclude `.env` files from any archive or package shared outside the machine; keep `backend/.env.example` (added 2026-12-16, variable names only, including `APP_ORIGIN`) current; never record a key value in tracked files, logs, or this backlog. Evidence is the human's confirmation of revocation plus a clean secret scan of tracked files | 2026-12-28: human confirmed the old Gemini key was deleted at the provider and replaced in the local, untracked `backend/.env`; the old key could not be re-tested because its value is no longer held locally. `git grep` found no Google API key pattern in tracked files, and `backend/.env` has never been committed. No key value is recorded. |
 | BL-INFRA-01 | P0 | Not started | Platform/DevOps agent; Security agent; Architecture agent | BL-DOCKER-01, BL-DEC-18 | Define only the approved dev Container Apps and Azure SQL free-offer resources using the existing Bicep direction where suitable; use GHCR; exclude AKS, Redis, ACR, and Static Web Apps; validate Azure for Students eligibility and limits; supply `APP_ORIGIN` (required at startup) from the deployed HTTPS origin, which depends on the Container Apps environment default domain | - |
-| BL-DEV-DEPLOY-01 | P0 | Not started | Platform/DevOps agent; Backend agent; QA agent | BL-INFRA-01, BL-DOCKER-01, BL-OPS-01, BL-SEC-02, BL-SEC-03, BL-SEC-04, BL-SEC-05, BL-CI-01, BL-DEC-19, BL-DEC-20 | Publish image to GHCR and deploy to Container Apps with min replicas 0/max 1; run migration before traffic and seed the development Admin from a runtime secret, both through the mechanism approved in DR-20; connect to Azure SQL with the method approved in DR-19; verify one-origin HTTPS health; document scale-to-zero worker behavior | - |
+| BL-DEV-DEPLOY-01 | P0 | Not started | Platform/DevOps agent; Backend agent; QA agent | BL-INFRA-01, BL-DOCKER-01, BL-OPS-01, BL-SEC-02, BL-SEC-03, BL-SEC-04, BL-SEC-05, BL-CI-01, BL-DEC-19, BL-DEC-20 | Publish image to GHCR and deploy to Container Apps with min replicas 0/max 1; run migrations and Admin seed in a one-off Container Apps Job with `ADMIN_PASSWORD` from a secret before traffic; connect to Azure SQL with a SQL login whose password is a Container Apps secret; verify one-origin HTTPS health; document scale-to-zero worker behavior | - |
 | BL-OBS-01 | P1 | Not started | Platform/DevOps agent; Security agent | BL-DEV-DEPLOY-01 | Verify available Container Apps and Azure SQL diagnostics within the approved dev scope; redact secrets and prompts; do not add unapproved services or exceed the credit | - |
 
 ## M4: Approved business-rule corrections
@@ -192,8 +218,8 @@ foreach ($id in $ids) {
 | BL-CORE-01 | P0 | In progress | Backend agent; QA agent | BL-TEST-02; sequencing decision required | Preserve `CANCELLED` as terminal; reject Donor listing cancellation when any active reservation exists; test all stock-changing paths | Implementation and tests are from PR #5; PR #6 contains documentation changes. The proposed local-work exception to the ADR-001 sequence is not approved; deployment-dependent validation and final closure remain gated by BL-DEV-DEPLOY-01. Direct regression coverage for recalculation of a `CANCELLED` listing and AS-09 reservation-edit and dispute-resolution paths remain unverified. |
 | BL-CORE-02 | P0 | In progress | Backend agent; Platform/DevOps agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Apply the approved scheduled-pickup plus 15-minute no-show rule; test portion release and listing outcome; preserve immediate API deadline checks | Implementation and tests are from PR #5; PR #6 contains documentation changes. BL-DEV-DEPLOY-01 validation remains open. |
 | BL-CORE-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-01, BL-DEV-DEPLOY-01 | Verify the owning Donor completes a reservation and unauthorized roles are rejected; keep API, UI, and requirements aligned | - |
-| BL-CORE-04 | P1 | Not started | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Persist the moderation reason already submitted by the Admin UI and expose it only through authorized Admin reads; test persistence and access control | - |
-| BL-CORE-05 | P1 | Proposed; task authorization and sequencing not approved | Backend agent; Frontend agent; QA agent | BL-DEC-22, BL-DEC-23; implementation dependencies to be confirmed | Implement and verify the DR-22/DR-23 insufficient-stock dispute behavior for FR-DON-11, FR-REC-14, FR-SYS-07, FR-ADMIN-13, FR-ADMIN-14, and FR-SYS-10, including AS-13 and AS-14 | No implementation or acceptance evidence; proposal only |
+| BL-CORE-04 | P1 | Not started | Backend agent; QA agent | BL-TEST-02, BL-DEV-DEPLOY-01 | Under DR-33, persist the user-block reason, acting Admin, and action time; expose them only through authorized Admin reads and test persistence/access control | - |
+| BL-CORE-05 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-DEC-22, BL-DEC-23, BL-TEST-02 | Implement and verify DR-22/DR-23 insufficient-stock dispute behavior for FR-DON-11, FR-REC-14, FR-SYS-07, FR-ADMIN-13, FR-ADMIN-14, and FR-SYS-10, including AS-13 and AS-14 and the `penalty_exempt` field | - |
 
 ## M5: Admin statistics
 
@@ -205,7 +231,8 @@ foreach ($id in $ids) {
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
-| BL-AI-01 | P1 | Not started | AI integration agent; Frontend agent; Security agent; QA agent | BL-TEST-01, BL-DEC-09, BL-DEC-14, BL-DEC-16, BL-ADMIN-01, BL-AI-03, BL-AI-04 | Add Recipient UI using the existing endpoint and normal reservation flow; show notice before processing; verify provider retention conditions; do not log prompts; test language, eligibility, no-result, and outage behavior | - |
+| BL-AI-01 | P1 | Not started | AI integration agent; Frontend agent; Security agent; QA agent | BL-TEST-01, BL-DEC-09, BL-DEC-14, BL-DEC-16, BL-ADMIN-01, BL-AI-03, BL-AI-04, BL-AI-05 | Add Recipient UI using the existing endpoint and normal reservation flow; show notice before processing; implement DR-36 Turkish responses, eligible/open listings, clear no-result/error messages and normal-list fallback; verify provider retention conditions and do not log prompts | - |
+| BL-AI-05 | P1 | Not started | AI integration agent; Backend agent; Security agent; QA agent | BL-TEST-01, BL-DEC-14, BL-DEC-16 | Implement `AI_ENABLED` default off; ensure AI cannot publish listings and no personal data reaches the provider; test disabled state, provider-bound fields, and safe enablement only after DR-14 release gates | - |
 | BL-AI-03 | P1 | Not started | AI integration agent; Backend agent; QA agent | BL-TEST-01 | Make recommendations work for Turkish and English requests against Turkish listings (FR-AI-REC-01, FR-AI-REC-08): the prompts require English output while listing text is Turkish, so the keyword fallback and location filter can miss matches (finding C22); add tests with Turkish queries, diacritics, and provider-unavailable fallback; document the candidate-limit behavior; keep DR-09 (no inferred allergens or unsupported claims) | - |
 | BL-AI-04 | P1 | Not started | AI integration agent; Security agent; Human approver | BL-TEST-01, BL-DEC-14 | Set a provider call timeout and a per-user request limit for the recommendation endpoint so AI use cannot run up provider cost or tie up request workers (finding C23); limits need human approval; verify graceful fallback to manual browsing | - |
 
@@ -225,7 +252,7 @@ task.
 | C6 - FR-ADMIN-06 lacks root cause and penalty outcome | P1 | Requirement note corrected; business-rule verification remains in BL-CORE-01/02. |
 | C7 - Historical defect: stock synchronization could overwrite `CANCELLED` | P1 | Fixed in PR #5: `recalculate_listing_status` preserves terminal `CANCELLED` in source. No direct regression test exercises that guard; AS-09 remains partial. Add coverage under BL-CORE-01, which stays In progress. |
 | C8 - Historical defect: Donor cancellation did not check active reservations | P1 | Fixed and tested in PR #5: `test_donor_cancellation_requires_no_active_reservations` confirms rejection without state mutation. Broader AS-09 coverage remains partial; BL-CORE-01 stays In progress. |
-| C9 - Admin user-block reason is not persisted | P1 | Open; BL-CORE-04, linked to FR-ADMIN-08 and DR-07. |
+| C9 - Admin user-block reason is not persisted | P1 | Implementation remains open under BL-CORE-04 and BL-FR-10; DR-33 approves recording reason, acting Admin, and time for FR-ADMIN-08. |
 | C10 - Admin operations lack a unified audit trail | P1 | Open; BL-AUDIT-01. |
 | C11 - Compose contains a tracked database administrator credential | P1 | Open; BL-SEC-04. The value is not repeated in this document. |
 | C12 - Business, authorization, migration, API, and frontend coverage gaps | P1/P2 | PR #5 added lifecycle and concurrency coverage. The role/organization authorization matrix, migration-upgrade recovery, API OpenAPI behavior, and frontend interaction flows remain open under BL-TEST-03, BL-DB-01, and BL-API-01. |
@@ -234,17 +261,17 @@ task.
 | C15 - Historical defect: partial-listing cancellation could leave reservations for a later no-show | P0 | Fixed and tested in PR #5: cancellation rejects active reservations, and no-show processing rejects active reservations on terminal listings before mutation. AS-09's remaining terminal-listing paths are unverified; BL-CORE-01 stays In progress. |
 | C16 - Database design said no schema change is needed, while BL-CORE-04 and BL-AUDIT-01 need one | P1 | Documentation corrected in [database design](./database-design.md). |
 | C17 - No current acceptance scenarios; archived BRD success metric and availability target conflict with DR-18 | P1 | Documentation added: [acceptance scenarios](./acceptance-scenarios.md) and the [archive note](./archive/README.md). |
-| C18 - Azure SQL authentication and migration/seed execution are undecided | P1 | Open decisions DR-19 and DR-20 (BL-DEC-19, BL-DEC-20); BL-DEV-DEPLOY-01 depends on them. |
-| C19 - Admin UI cannot identify the user ID needed to block or unblock | P1 | Open; BL-ADMIN-02 (needs API-baseline approval). |
-| C20 - Editing a reservation resets the pickup date; default time can pass the deadline | P1 | Open; BL-FE-02. |
-| C21 - UI hides additional partial reservations although DR-03 adds no uniqueness rule | P2 | Open; BL-FE-03 (needs human confirmation). |
+| C18 - Azure SQL authentication and migration/seed execution were undecided | P1 | Resolved by DR-19 and DR-20; implementation remains in BL-DEV-DEPLOY-01. |
+| C19 - Admin UI cannot identify the user ID needed to block or unblock | P1 | UI implementation is open under BL-FR-09; DR-32 approves a name/email user list on organization details. |
+| C20 - Editing a reservation resets the pickup date; default time can pass the deadline | P1 | Pickup-date retention approved by DR-27; implement under BL-FR-04. |
+| C21 - UI hides additional partial reservations although DR-03 adds no uniqueness rule | P2 | Repeat-attempt editing approved by DR-28; implement under BL-FR-05. |
 | C22 - AI prompts require English output while listings are Turkish; fallback and location matching can miss | P1 | Open; BL-AI-03. |
 | C23 - Recommendation endpoint has no provider timeout or per-user limit | P1 | Open; BL-AI-04 (limits need approval). |
 | C24 - Overdue-reservation processing runs on most requests; no index on reservation status | P1 | Open; BL-PERF-02 (measure first). |
-| C25 - Food-category taxonomy is undefined; API and UI disagree | P1 | Open decision DR-21 (BL-DEC-21); BL-FE-01. |
+| C25 - Food-category taxonomy was undefined; API and UI disagree | P1 | DR-21 approves the fixed server list; implementation remains in BL-FE-01. |
 | C26 - Docs said CI retains results; CI keeps only job logs and runs on both push and pull request | P2 | Wording corrected; BL-CI-02 for artifacts and trigger policy. |
 | C27 - Container runs as root, has no health check, and installs a frozen dependency dump | P2 | Open; BL-DOCKER-02. |
-| C28 - Open product questions: re-application after rejection, time limit for pending disputes, request-correlation logging dropped from the archived TDD | P2 | Open question; needs a human decision before any task is created. |
+| C28 - Product questions: re-application after rejection, time limit for pending disputes, request-correlation logging dropped from the archived TDD | P2 | Re-application is Post-MVP under DR-40; other pending disputes escalate after 48 hours under DR-39. Request-correlation logging remains a separate future question if brought into scope. |
 | C29 - BL-SEC-01, BL-PERF-01, BL-FE-01, and BL-AI-02 were missing from milestones | P2 | Corrected in [milestones](./milestones.md). |
 
 ## Production gates and deferred scope
@@ -253,7 +280,7 @@ task.
 |---|---|---|---|---|---|---|
 | BL-SEC-01 | P0 | Not started; production gate | Security agent; Backend agent; Platform/DevOps agent; QA agent | BL-TEST-01 | Before production, enforce at most five failed attempts per account/IP in 15 minutes across replicas; return tested 429/`Retry-After`; choose and verify a production shared-counter technology | - |
 | BL-AI-02 | P2 | Deferred | AI integration agent; Frontend agent; Security agent; QA agent | Reopen DR-15 and DR-17 through human approval | Do not implement Donor AI drafting in the current MVP; if reopened, require editable drafts and explicit Donor submission | - |
-| BL-FE-01 | P2 | Not started | Frontend agent; Backend agent; QA agent | BL-TEST-03, BL-API-01, BL-DEC-21 | Align category matching and pagination: the API stores free-text categories and matches by substring, while the UI uses a fixed list and filters the first page client-side (finding C25); the category list's owner depends on DR-21; schedule after the approved MVP sequence | - |
+| BL-FE-01 | P1 | Not started | Frontend agent; Backend agent; QA agent | BL-TEST-03, BL-API-01, BL-DEC-21 | Implement the DR-21 fixed server-side category list and validate it on listing create/update; align category filtering across API/UI and all loaded pages; migrate or handle legacy category values | - |
 | BL-PERF-01 | P1 | Not started; future release evidence | QA agent; Platform/DevOps agent | BL-CI-01, BL-DEV-DEPLOY-01 | Measure the existing 100-virtual-user and P95 target in an approved environment; retain conditions and results without claiming a production SLO | - |
 | BL-PERF-02 | P1 | Not started; future release evidence | Backend agent; QA agent; Architecture agent; Human approver | BL-TEST-02, BL-PERF-01 | Overdue-reservation processing runs on most API requests, including reads, in addition to the 60-second worker approved in DR-04; it loads every `RESERVED` reservation and `Reservations.status` has no index (finding C24); measure the effect under BL-PERF-01 conditions and, if it is a bottleneck, propose a design; any lifecycle or schema change needs human approval and migration tests; API deadline validation must stay independent of the worker | - |
 

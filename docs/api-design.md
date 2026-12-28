@@ -1,12 +1,12 @@
 ---
 title: FoodLoop API Design
 description: Draft current FastAPI contract, authorization boundaries, request patterns, and documented API discrepancies
-ms.date: 2026-12-17
+ms.date: 2026-12-28
 ---
 
 ## Document control
 
-> **Status: DRAFT. DR-01 and DR-07 approve the current API actor and route baseline; implementation verification remains outstanding.**
+> **Status: DRAFT. DR-01, DR-07, DR-19 through DR-33, and DR-35 through DR-40 approve applicable route behavior; DR-34 is proposed and awaits mentor review. Implementation verification remains outstanding.**
 
 ## Contract source
 
@@ -71,6 +71,18 @@ Route evidence: [auth/router.py](../backend/app/modules/auth/router.py),
   information and are normalized to UTC.
 * Listing and reservation list responses include `data`, `page`, `page_size`,
   and `total_records`.
+* DR-24 requires the reservation cancellation endpoint to reject requests
+  after the approved cutoff. DR-29 requires the UI to disable Reserve if the
+  penalty lookup fails; this is a client behavior, not a new route.
+* DR-21 requires server validation of food categories against the approved
+  fixed list.
+* DR-30 makes confirmation informational and idempotent and adds optional
+  no-show/dispute reason codes. DR-35 requires server-side invalidation of
+  older JWT sessions after logout or Admin block.
+* DR-36 keeps Recipient AI disabled by default, excludes personal data from
+  provider requests, and limits results to eligible open listings. Turkish
+  responses and clear no-result/error fallback are required before enabling
+  the endpoint.
 * Common failures use current FastAPI HTTP errors and validation responses.
   DR-07 does not introduce the TDD's proposed uniform
   `{error: {code, message, details, request_id}}` envelope.

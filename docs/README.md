@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Documentation Index
 description: Source-of-truth index for FoodLoop requirements, decisions, architecture, plans, and evidence
-ms.date: 2026-12-17
+ms.date: 2026-12-28
 ---
 
 ## Purpose
@@ -19,7 +19,7 @@ that source. For approved decisions, the register remains authoritative.
 | What business outcomes must be demonstrable? | [Acceptance scenarios](./acceptance-scenarios.md) | [Decision register](./decisions.md), [Functional requirements](./functional-requirements.md) |
 | What quality, security, and operational targets apply? | [Non-functional requirements](./non-functional-requirements.md) | [Security design](./security-design.md), [deployment architecture](./deployment-architecture.md) |
 | What is implemented, tested, and still unverified? | [Requirements traceability](./requirements-traceability.md) | [Backlog](./backlog.md), source and test paths linked from the matrix |
-| What decisions are still open? | [Decision register, open decisions](./decisions.md) | [Backlog open decision records](./backlog.md) |
+| Are any decisions still open? | [Decision register](./decisions.md) | [Backlog](./backlog.md) |
 | What are the current and target system boundaries? | [System architecture](./system-architecture.md) | [System architecture diagrams](./diagrams/system-architecture.md), [technical design](./technical-design.md) |
 | What is the approved development Azure topology? | [ADR-001](./adr/ADR-001-dev-deployment-topology.md) | [Deployment architecture](./deployment-architecture.md), [decisions](./decisions.md) |
 | What API routes and behavior are canonical? | [API design](./api-design.md), constrained by DR-07 in [decisions](./decisions.md) | Current FastAPI routes and generated OpenAPI |
@@ -31,12 +31,12 @@ that source. For approved decisions, the register remains authoritative.
 
 ## Document lifecycle
 
-The current requirements and design documents remain drafts until approved.
-DR-01 through DR-18 are recorded as approved in [decisions](./decisions.md);
-only behavior explicitly approved there is authorized within its recorded
-scope. The affected requirement IDs identify where it applies; they do not
-automatically approve every statement under an ID. Other requirement scope
-remains draft until separately approved by a human. Approval does not verify
+The current requirements and design documents remain drafts where implementation
+or verification is outstanding. DR-01 through DR-33 and DR-35 through DR-40 are
+approved in [decisions](./decisions.md); DR-34 is proposed and awaits mentor
+review. Only behavior explicitly approved there is authorized within its
+recorded scope. DR-25 approves current-behavior portions of MVP FRs in bulk,
+and the later decisions add their specific outcomes. Approval does not verify
 implementation or test outcomes. The historical
 BRD/TDD and FRS are preserved unchanged under `docs/archive/`. Where their
 content conflicts with approved decisions, follow the decision register and

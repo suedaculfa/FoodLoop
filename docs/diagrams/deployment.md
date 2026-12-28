@@ -1,12 +1,12 @@
 ---
 title: FoodLoop Deployment Diagram
 description: Mermaid diagram of the approved development-only Azure deployment topology
-ms.date: 2026-12-16
+ms.date: 2026-12-28
 ---
 
 ## Document control
 
-> **Status: DRAFT. DR-18 approves the development topology; deployment is not implemented.**
+> **Status: DRAFT. DR-18 through DR-20 approve the development topology, SQL authentication, and migration/seed Job; deployment is not implemented.**
 
 ## Approved development deployment
 
@@ -24,10 +24,12 @@ flowchart TB
     Image[One image<br/>FastAPI and React build]
     GHCR[GHCR]
     ACA[Azure Container Apps<br/>min replicas 0, max 1]
-    SQL[(Azure SQL free offer)]
+    SQL[(Azure SQL free offer<br/>SQL login)]
+    Secrets[Container Apps secrets<br/>SQL password and ADMIN_PASSWORD]
+    Job[One-off Container Apps Job<br/>migrations and Admin seed]
     User[Browser users]
     Worker[In-process worker<br/>60 seconds while active]
-    Gemini[Google Gemini API<br/>enable only after DR-14 gates]
+    Gemini[Google Gemini API<br/>AI disabled by default; enable after DR-14 and DR-36 gates]
     Credit[Azure for Students<br/>USD 100 credit]
 
     Source --> CI
@@ -35,6 +37,10 @@ flowchart TB
     Release -->|build image| Image
     Image -->|publish| GHCR
     GHCR -->|deploy after migration gate| ACA
+    Secrets --> ACA
+    Secrets --> Job
+    Job -->|complete before traffic| SQL
+    Job -. migration/seed gate .-> ACA
     User -->|one HTTPS origin| ACA
     ACA --> SQL
     ACA --> Worker
