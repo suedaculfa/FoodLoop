@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Requirements Traceability
 description: Mapping from FoodLoop requirements to source evidence, existing tests, and remaining verification
-ms.date: 2026-12-28
+ms.date: 2026-12-29
 ---
 
 ## Document control
@@ -28,7 +28,8 @@ requirements](./non-functional-requirements.md), and
 | [test_frontend_serving.py](../backend/tests/test_frontend_serving.py) | React static assets, SPA refresh, and unknown API 404 behavior | Browser interactions, navigation, forms, and API error UX |
 | [test_admin_seed.py](../backend/tests/test_admin_seed.py) | Required/minimum-length Admin secret, hashing, rotation, and no secret in seeder output | Deployment secret injection and full image/log inspection |
 | [test_reservation_lifecycle.py](../backend/tests/test_reservation_lifecycle.py) | Separate-session partial-allocation concurrency; cancellation, terminal-state, no-show, completion, dispute, suspension, and test-database safety behavior | Full role/organization matrix, rolling no-show policy boundaries, deployed scale-to-zero behavior |
-| [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build | Docker build/publish, migration upgrade/recovery, and Azure deployment |
+| [ui-tests](../frontend/ui-tests) | Mocked API tests for role navigation, Recipient filters, reservation states, and visible loading errors | Real API/browser integration, pagination continuation, penalty failure behavior, and Admin user selection |
+| [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build | Frontend test step configured but not yet verified in CI; Docker build/publish, migration upgrade/recovery, and Azure deployment |
 
 PR #5's final head `62cefa5` recorded a full SQL Server backend run of
 `44 passed` locally and in Actions run `49900581665`; the backend and
@@ -37,6 +38,12 @@ and test-host safety regressions. PR #6 contains documentation/workflow
 changes, not implementation or test evidence. The C7 source guard has no
 direct regression test; AS-09 also remains partial for reservation-edit and
 dispute-resolution behavior on `CANCELLED` listings.
+
+BL-TEST-03 local frontend validation on 2026-12-29: `npm test` passed 3 Node
+tests and 7 Vitest tests, with UI test type-checking; `npm run build` passed;
+`npm run lint` passed with 7 pre-existing warnings. The UI tests mock API
+responses and do not establish backend authorization or browser acceptance.
+The DR-38 database boundary remains unverified under BL-TEST-04.
 
 ## Functional requirement traceability
 
@@ -96,6 +103,16 @@ dispute behavior. Existing general dispute tests do not verify AS-13 or AS-14.
 | FR-SYS-07 | Existing penalty logic; DR-22 and DR-23 insufficient-stock behavior | AS-13 and AS-14: pending exclusion after escalation and the non-countable rejection exception | General penalty and dispute tests exist; these escalation and exception outcomes are unverified |
 | FR-SYS-08 to FR-SYS-09 | `../backend/app/main.py`; `../backend/tests/test_health_api.py` | T-SYS-07 liveness and database readiness: 200 reachable, 503 unavailable; BL-OPS-01 | Liveness and readiness implemented; reachable and unavailable database behavior covered by SQL Server-backed tests |
 | FR-SYS-10 | No DR-23 non-countable rejection exception found | DR-22 and DR-23; AS-13 context and AS-14: exclude the exceptional rejection while retaining ordinary rejected no-shows as countable | Implementation: Missing; no tests for the specified behavior |
+
+For FR-REC-01 and BL-FR-08, the Recipient listings API uses offset pagination.
+If listings change between page requests, results can be missed or repeated.
+This known limitation is accepted for the current task; it is not evidence that
+pagination is implemented or verified.
+
+For FR-REC-13, `GET /api/v1/reservations/me/penalty` has an empty success
+response schema in OpenAPI. The route returns `blocked_until`, but the
+generated contract does not describe that field. Contract coverage remains
+open under BL-API-01; no backend change is included in BL-TEST-03.
 
 ## AI requirement traceability
 

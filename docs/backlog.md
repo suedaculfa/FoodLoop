@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Implementation Backlog
 description: Human-approved FoodLoop decision records and prioritized implementation tasks with dependencies and acceptance criteria
-ms.date: 2026-12-28
+ms.date: 2026-12-29
 ---
 
 ## Document control
@@ -92,8 +92,8 @@ evidence.
 | BL-FR-05 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-28, route a repeat reservation attempt for the same Recipient/listing to the existing reservation editor; do not add a uniqueness constraint; test partial reservations and ownership | - |
 | BL-FR-06 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-29, show a warning and disable Reserve when penalty lookup fails; re-enable only after a successful lookup; test loading, error, and recovery states | - |
 | BL-FR-07 | P2 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-30, make pickup confirmation informational and idempotent and add optional reason codes to no-show and dispute records; add migrations and test omitted/present codes and repeated confirmation | - |
-| BL-FR-08 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-31, add user-initiated "Load more" to Donor listings, Recipient listings, and reservation screens; verify pagination and no duplicate/missing results | - |
-| BL-FR-09 | P1 | Not started | Frontend agent; Backend agent; QA agent | BL-API-01, BL-TEST-03 | Under DR-32, show users by name and email on the organization detail page and let Admins block/unblock the selected user; verify the correct target and authorization | - |
+| BL-FR-08 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-31, add user-initiated "Load more" to Donor listings, Recipient listings, and reservation screens; add automated pagination tests and verify no duplicate/missing results for unchanged data; see the accepted offset-pagination limitation in traceability | - |
+| BL-FR-09 | P1 | Not started | Frontend agent; Backend agent; QA agent | BL-API-01, BL-TEST-03 | Under DR-32, show users by name and email on the organization detail page and let Admins block/unblock the selected user; add automated tests for the correct selected target and authorization | - |
 | BL-FR-10 | P1 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-33, persist user-block reason, acting Admin, and action time; return the data only to authorized Admin reads and test persistence/access control | - |
 | BL-FR-11 | P0 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-35, add `token_version`; increment on logout and Admin block, and reject previously issued tokens on protected requests; test logout, block, and unaffected current sessions | - |
 | BL-FR-12 | P1 | Not started | Backend agent; QA agent | BL-TEST-02 | Under DR-37, set `no_show_at` to scheduled pickup plus 15 minutes or the listing-deadline fallback, independent of job execution time; test delayed jobs and exact boundaries | - |
@@ -181,11 +181,19 @@ foreach ($id in $ids) {
 
 ## M1: Tests and CI
 
+Owner decision, 2026-12-29: BL-TEST-03 covers the approved test approach,
+infrastructure, and tests for existing behavior. Load-more tests belong to
+BL-FR-08, and Admin user-selection tests belong to BL-FR-09. Completion of
+BL-TEST-03 satisfies its prerequisite for BL-FR-08 and BL-FR-06. The mentor
+will be informed and may override this decision. Keep BL-TEST-03 in progress
+until frontend CI passes and the mentor has been informed.
+
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
 | BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; historical PR #1 suite including Docker SPA tests: 8 passed against SQL Server. PR #5's current full backend baseline is 44 passed in Actions run `49900581665`. | `cc8058c`; PR #1; merged as `696120c` |
 | BL-TEST-02 | P0 | Done | QA agent; Backend agent | BL-TEST-01 | Add separate-session concurrency and state-transition tests for approved reservation, no-show, cancellation, suspension, dispute, and terminal-state behavior | PR #5 final head `62cefa5`: full SQL Server backend suite, 44 passed locally and in Actions run `49900581665`; backend and frontend jobs passed. Includes test-host safety and lifecycle integrity regressions. |
-| BL-TEST-03 | P1 | Not started | QA agent; Frontend agent; Backend agent | Approved documentation baseline | Approve frontend test approach and cover role navigation, filters, pagination, reservation states, user-visible errors, Admin user selection, and the inclusive 24-hour dispute boundary in DR-38 | - |
+| BL-TEST-03 | P1 | In progress | QA agent; Frontend agent; Backend agent | Approved documentation baseline | Approve frontend test approach; establish infrastructure; cover existing role navigation, filters, reservation states, and user-visible errors. DR-38 inclusive 24-hour boundary: backend test added if it runs in the existing CI test database; otherwise tracked as a separate backlog item. | Owner decision 2026-12-29; mentor notification pending. From `frontend`, `npm test`: 3 Node and 7 Vitest tests passed; `npm run build`: passed; `npm run lint`: passed with 7 pre-existing warnings. CI execution and fresh-context review pending. |
+| BL-TEST-04 | P1 | Not started | QA agent; Backend agent | BL-TEST-02 | Verify DR-38 and FR-REC-14 at the inclusive 24-hour dispute boundary using the existing CI SQL Server test setup, including immediately before, exactly at, and immediately after the boundary | Deferred from BL-TEST-03: the current branch has not been run in the existing CI test database |
 | BL-DB-01 | P1 | Not started | QA agent; Backend agent | BL-TEST-01 | Verify migration upgrade from an empty database and a supported existing revision; record recovery expectations | - |
 | BL-CI-01 | P0 | Done | Platform/DevOps agent; QA agent; Backend agent; Frontend agent | BL-TEST-01 | Added GitHub Actions backend-test and frontend lint/build jobs with no deployment; user confirmed GitHub Actions passed after ODBC Driver 18 installation | `ea846c9`; PR #1; merged as `696120c` |
 | BL-API-01 | P0 | Not started | Architecture agent; Backend agent; QA agent | BL-TEST-01, BL-CI-01 | Capture OpenAPI for the approved current routes; test authorization, methods, schemas, status codes, and existing FastAPI error behavior | - |
