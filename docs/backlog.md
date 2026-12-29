@@ -80,24 +80,28 @@ dependent implementation tasks below remain open.
 
 ### Approved FR decisions requiring implementation
 
-These are implementation tasks, not new decisions. All are `Not started`;
-approval in the decision register is not implementation or acceptance
-evidence.
+These are implementation tasks, not new decisions. Approval in the decision
+register is not implementation or acceptance evidence.
 
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
 | BL-FR-02 | P0 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-02 | Enforce the DR-24 Recipient cancellation cutoff in the API and hide cancellation in the UI after the cutoff; test scheduled-pickup and listing-deadline fallback boundaries, no-show timing, and penalty behavior; preserve DR-12 terminal listings | - |
 | BL-FR-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-02 | Under DR-26, prevent deadline changes earlier than existing pickup times; notify affected Recipients when listing time changes; allow their cancellation without penalty; test donor ownership and unchanged state on rejected edits | - |
-| BL-FR-04 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-27, retain the existing pickup date when editing a reservation unless the Recipient explicitly changes it; test date and time edits | - |
+| BL-FR-04 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-27, retain the existing pickup date when editing a reservation unless the Recipient explicitly changes it; test date and time edits | Mocked UI tests cover unchanged and explicitly changed pickup dates; real API and browser acceptance remain outstanding. |
 | BL-FR-05 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-28, route a repeat reservation attempt for the same Recipient/listing to the existing reservation editor; do not add a uniqueness constraint; test partial reservations and ownership | - |
-| BL-FR-06 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-29, show a warning and disable Reserve when penalty lookup fails; re-enable only after a successful lookup; test loading, error, and recovery states | Recipient UI and mocked API tests added; browser and real API acceptance remain outstanding. |
+| BL-FR-06 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-29, show a warning and disable Reserve when penalty lookup fails; re-enable only after a successful lookup; test loading, error, and recovery states | Mocked UI tests cover the modal during penalty loading, restriction, failure, and recovery; browser and real API acceptance remain outstanding. |
 | BL-FR-07 | P2 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-30, make pickup confirmation informational and idempotent and add optional reason codes to no-show and dispute records; add migrations and test omitted/present codes and repeated confirmation | - |
-| BL-FR-08 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-31, add user-initiated "Load more" to Donor listings, Recipient listings, and reservation screens; add automated pagination tests and verify no duplicate/missing results for unchanged data; see the accepted offset-pagination limitation in traceability | Recipient listings and mocked API pagination tests added; Donor listings and reservation screens remain outstanding. |
+| BL-FR-08 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-31, add user-initiated "Load more" to Donor listings, Recipient listings, and reservation screens; add automated pagination tests and verify no duplicate/missing results for unchanged data; see the accepted offset-pagination limitation in traceability | Recipient listings and reservations have mocked pagination tests; Donor listings and real API/browser acceptance remain outstanding. |
 | BL-FR-09 | P1 | Not started | Frontend agent; Backend agent; QA agent | BL-API-01, BL-TEST-03 | Under DR-32, show users by name and email on the organization detail page and let Admins block/unblock the selected user; add automated tests for the correct selected target and authorization | - |
 | BL-FR-10 | P1 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-33, persist user-block reason, acting Admin, and action time; return the data only to authorized Admin reads and test persistence/access control | - |
 | BL-FR-11 | P0 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-35, add `token_version`; increment on logout and Admin block, and reject previously issued tokens on protected requests; test logout, block, and unaffected current sessions | - |
 | BL-FR-12 | P1 | Not started | Backend agent; QA agent | BL-TEST-02 | Under DR-37, set `no_show_at` to scheduled pickup plus 15 minutes or the listing-deadline fallback, independent of job execution time; test delayed jobs and exact boundaries | - |
 | BL-FR-13 | P1 | Not started | Backend agent; QA agent | BL-TEST-02 | Under DR-39, escalate any other dispute still pending 48 hours after it was opened to Admin while leaving it pending; preserve the separate DR-22 insufficient-stock clock and penalty exclusion; test both timers and authorization | - |
+
+BL-FR-05 is deferred for the Recipient reservation screen task. Multiple active
+reservations for the same Recipient organization and listing require mentor
+guidance on which reservation to edit. Preserve the current behavior until
+that decision is recorded.
 
 ## HVE Core workflow integration
 
@@ -188,7 +192,7 @@ BL-TEST-03 satisfies its prerequisite for BL-FR-08 and BL-FR-06. The mentor
 will be informed and may override this decision. Keep BL-TEST-03 in progress
 until frontend CI passes and the mentor has been informed.
 
-On 2026-12-29, the owner authorized BL-FR-08 and BL-FR-06 work to proceed
+On 2026-12-29, the owner authorized BL-FR-08, BL-FR-06, and BL-FR-04 work to proceed
 while mentor notification is pending. The mentor will be informed on
 2026-12-31 and may override the owner decision. This exception does not mark
 BL-TEST-03 Done or waive its remaining closure conditions.
@@ -296,6 +300,7 @@ task.
 | BL-AI-02 | P2 | Deferred | AI integration agent; Frontend agent; Security agent; QA agent | Reopen DR-15 and DR-17 through human approval | Do not implement Donor AI drafting in the current MVP; if reopened, require editable drafts and explicit Donor submission | - |
 | BL-FE-01 | P1 | Not started | Frontend agent; Backend agent; QA agent | BL-TEST-03, BL-API-01, BL-DEC-21 | Implement the DR-21 fixed server-side category list and validate it on listing create/update; align category filtering across API/UI and all loaded pages; migrate or handle legacy category values | - |
 | BL-FE-02 | P1 | In progress; owner decision; mentor notification pending, may override (DR-34 pattern) | Frontend agent; QA agent; Human approver | None | Design foundation and AppShell (Stitch design system): implement design tokens, fonts, shared UI components, role-based AppShell, and restyle the existing Donor, Recipient, and Admin dashboards. Preserve FR-AUTH-13 role routing and FR-AUTH-08/NFR-SEC-04 cookie-based session behavior. Make visual and structural changes only; add no API endpoints, business rules, or behavior changes. Source: [FoodLoop design system](./design/stitch/stitch_foodloop_AllScreens/stitch_foodloop_dashboard_style_guide/foodloop_design_system.md). | - |
+| BL-FE-03 | P1 | In progress; owner decision; mentor notification pending, may override (DR-34 pattern) | Frontend agent; QA agent; Human approver | BL-FE-02 | Implement the Stitch Recipient reservation modal, inline portion/pickup validation errors, and My Reservations status filter. Preserve FR-AUTH-08 cookie sessions and FR-AUTH-13 role routing. Use existing APIs and UI components; add no backend or API changes. Test supported interactions and error states. | - |
 | BL-PERF-01 | P1 | Not started; future release evidence | QA agent; Platform/DevOps agent | BL-CI-01, BL-DEV-DEPLOY-01 | Measure the existing 100-virtual-user and P95 target in an approved environment; retain conditions and results without claiming a production SLO | - |
 | BL-PERF-02 | P1 | Not started; future release evidence | Backend agent; QA agent; Architecture agent; Human approver | BL-TEST-02, BL-PERF-01 | Overdue-reservation processing runs on most API requests, including reads, in addition to the 60-second worker approved in DR-04; it loads every `RESERVED` reservation and `Reservations.status` has no index (finding C24); measure the effect under BL-PERF-01 conditions and, if it is a bottleneck, propose a design; any lifecycle or schema change needs human approval and migration tests; API deadline validation must stay independent of the worker | - |
 
@@ -316,6 +321,22 @@ task.
 * Real backend acceptance and SQL Server-backed tests remain unverified: no
   disposable test-only SQL Server host was approved. Mentor notification
   remains pending. These checks do not establish WCAG AA conformance.
+
+## BL-FE-03 and Recipient reservation evidence
+
+On 2026-12-29, from `frontend`, `npm test` passed 3 Node tests and 32 Vitest
+tests; `npm run build` passed; `npm run lint` passed with the same 7 warnings
+as the pre-change baseline. The UI tests use mocked API responses. The cookie
+client test checks that requests include credentials, and role-routing tests
+cover the existing dashboard selection. Review follow-up tests cover failed
+list refresh retry and daylight-saving pickup-time ambiguity.
+
+The user reported manual checks of reservation, partial reservation, status
+filtering, date retention, cancellation, and the mobile modal. The test
+environment and full real API/browser acceptance were not independently
+verified. BL-FE-03 remains in progress pending mentor notification and full
+acceptance. BL-FR-04, BL-FR-06, and BL-FR-08 also remain in progress. The
+BL-FR-08 Donor screen remains outside this task.
 
 ## BL-TEST-02 / BL-CORE-01 / BL-CORE-02 evidence
 

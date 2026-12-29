@@ -28,7 +28,7 @@ requirements](./non-functional-requirements.md), and
 | [test_frontend_serving.py](../backend/tests/test_frontend_serving.py) | React static assets, SPA refresh, and unknown API 404 behavior | Browser interactions, navigation, forms, and API error UX |
 | [test_admin_seed.py](../backend/tests/test_admin_seed.py) | Required/minimum-length Admin secret, hashing, rotation, and no secret in seeder output | Deployment secret injection and full image/log inspection |
 | [test_reservation_lifecycle.py](../backend/tests/test_reservation_lifecycle.py) | Separate-session partial-allocation concurrency; cancellation, terminal-state, no-show, completion, dispute, suspension, and test-database safety behavior | Full role/organization matrix, rolling no-show policy boundaries, deployed scale-to-zero behavior |
-| [ui-tests](../frontend/ui-tests) | Mocked API tests for role navigation, Recipient filtering and pagination, reservation states, penalty status, and visible errors | Real API/browser integration, Donor and reservation pagination, and Admin user selection |
+| [ui-tests](../frontend/ui-tests) | Mocked API tests for role navigation, Recipient filtering and pagination, reservation states, penalty status, and visible errors; cookie-client credential setting | Real API/browser integration, Donor pagination, and Admin user selection |
 | [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint, tests, and production build | Docker build/publish, migration upgrade/recovery, and Azure deployment |
 
 PR #5's final head `62cefa5` recorded a full SQL Server backend run of
@@ -51,6 +51,15 @@ BL-FR-08 and BL-FR-06 Recipient validation on 2026-12-29, from `frontend`:
 `npm test` passed 3 Node tests and 18 Vitest tests; `npm run build` passed;
 `npm run lint` passed with 7 pre-existing warnings. The Recipient UI tests
 mock API responses and do not establish real API or browser acceptance.
+
+BL-FE-03, BL-FR-04, BL-FR-06, and Recipient reservations under BL-FR-08 on
+2026-12-29, from `frontend`: `npm test` passed 3 Node tests and 32 Vitest
+tests, `npm run build` passed, and `npm run lint` passed with the same 7
+warnings as the pre-change baseline. These UI tests mock API responses and
+do not establish full real API, browser, or backend business-rule acceptance.
+The user reported manual checks of reservation, partial reservation, status
+filtering, date retention, cancellation, and the mobile modal; the test
+environment was not independently verified.
 
 ## Functional requirement traceability
 
@@ -115,6 +124,21 @@ For FR-REC-01 and BL-FR-08, the Recipient listings API uses offset pagination.
 If listings change between page requests, results can be missed or repeated.
 This known limitation is accepted for the current task. Recipient continuation
 has mocked UI test coverage; real API and browser acceptance remain open.
+
+FR-REC-11 reservation continuation also uses offset pagination and has the
+same changing-data limitation. Mocked tests cover status filtering, successive
+pages, retry, and stale responses; real API and browser acceptance remain open.
+
+Backend follow-up BL-FR-02 must enforce the DR-24 cancellation cutoff,
+including the listing-deadline fallback and boundary tests. Backend follow-up
+BL-FR-03 must implement the DR-26 deadline guard, affected-Recipient
+notification, and penalty-free cancellation. Until those backend capabilities
+are available and verified, this frontend task does not hide cancellation or
+display a donor-time-change banner. BL-FR-05 repeat-attempt routing is also
+deferred pending mentor guidance on multiple active reservations.
+The existing listing-visibility check examines only the first 50 unfiltered
+reservations. An active reservation beyond that page may leave its listing
+visible; this check does not guarantee prevention of repeat attempts.
 
 The Recipient UI sends category and location parameters on each page. The API
 uses case-insensitive substring matching, rather than the previous UI's
