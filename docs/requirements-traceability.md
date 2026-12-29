@@ -28,8 +28,8 @@ requirements](./non-functional-requirements.md), and
 | [test_frontend_serving.py](../backend/tests/test_frontend_serving.py) | React static assets, SPA refresh, and unknown API 404 behavior | Browser interactions, navigation, forms, and API error UX |
 | [test_admin_seed.py](../backend/tests/test_admin_seed.py) | Required/minimum-length Admin secret, hashing, rotation, and no secret in seeder output | Deployment secret injection and full image/log inspection |
 | [test_reservation_lifecycle.py](../backend/tests/test_reservation_lifecycle.py) | Separate-session partial-allocation concurrency; cancellation, terminal-state, no-show, completion, dispute, suspension, and test-database safety behavior | Full role/organization matrix, rolling no-show policy boundaries, deployed scale-to-zero behavior |
-| [ui-tests](../frontend/ui-tests) | Mocked API tests for role navigation, Recipient filters, reservation states, and visible loading errors | Real API/browser integration, pagination continuation, penalty failure behavior, and Admin user selection |
-| [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build | Frontend test step configured but not yet verified in CI; Docker build/publish, migration upgrade/recovery, and Azure deployment |
+| [ui-tests](../frontend/ui-tests) | Mocked API tests for role navigation, Recipient filtering and pagination, reservation states, penalty status, and visible errors | Real API/browser integration, Donor and reservation pagination, and Admin user selection |
+| [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint, tests, and production build | Docker build/publish, migration upgrade/recovery, and Azure deployment |
 
 PR #5's final head `62cefa5` recorded a full SQL Server backend run of
 `44 passed` locally and in Actions run `49900581665`; the backend and
@@ -44,6 +44,13 @@ tests and 7 Vitest tests, with UI test type-checking; `npm run build` passed;
 `npm run lint` passed with 7 pre-existing warnings. The UI tests mock API
 responses and do not establish backend authorization or browser acceptance.
 The DR-38 database boundary remains unverified under BL-TEST-04.
+PR #11 head `5e14997` passed frontend and backend CI in Actions run
+`52546909291`; mentor notification for BL-TEST-03 is still pending.
+
+BL-FR-08 and BL-FR-06 Recipient validation on 2026-12-29, from `frontend`:
+`npm test` passed 3 Node tests and 18 Vitest tests; `npm run build` passed;
+`npm run lint` passed with 7 pre-existing warnings. The Recipient UI tests
+mock API responses and do not establish real API or browser acceptance.
 
 ## Functional requirement traceability
 
@@ -106,8 +113,21 @@ dispute behavior. Existing general dispute tests do not verify AS-13 or AS-14.
 
 For FR-REC-01 and BL-FR-08, the Recipient listings API uses offset pagination.
 If listings change between page requests, results can be missed or repeated.
-This known limitation is accepted for the current task; it is not evidence that
-pagination is implemented or verified.
+This known limitation is accepted for the current task. Recipient continuation
+has mocked UI test coverage; real API and browser acceptance remain open.
+
+The Recipient UI sends category and location parameters on each page. The API
+uses case-insensitive substring matching, rather than the previous UI's
+normalized exact match on the final legacy category segment. Existing values
+such as `and` versus `&` can therefore produce different results.
+The fixed category list and legacy alignment remain in BL-FE-01.
+
+For FR-REC-04, location substring search uses the database collation.
+With the local `Turkish_CI_AS` collation, `Kadıköy` matched 0 records and
+`Kadikoy` matched 5. BL-API-02 tracks the unresolved choice between an
+accent-insensitive collation, a normalized search column, and retaining the
+current behavior. Mentor discussion is planned for 2026-12-31; no option is
+approved. Turkish dotted and dotless `i` need separate verification.
 
 For FR-REC-13, `GET /api/v1/reservations/me/penalty` has an empty success
 response schema in OpenAPI. The route returns `blocked_until`, but the
