@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "npm run test:node && npm run test:ui",
-    "test:node": "node --test test",
+    "test:node": "node --test \"test/**/*.test.mjs\"",
     "test:ui": "tsc -p tsconfig.test.json && vitest run",
     "preview": "vite preview"
   },
