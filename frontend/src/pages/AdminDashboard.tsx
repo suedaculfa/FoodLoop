@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiRequest } from "../api/client";
 import type { OrganizationItem } from "../types/api";
+import { Alert, EmptyState } from "../components/ui";
 
 type OrgAction = "approve" | "reject" | "suspend" | "reinstate";
 
@@ -127,35 +128,26 @@ export function AdminDashboard() {
         }}
       >
         <h2 style={{ margin: 0 }}>Admin Governance Panel</h2>
-        <button className="btn btn-outline" onClick={handleManualSweep}>
+        <button id="lifecycle-sweep" className="btn btn-outline" onClick={handleManualSweep}>
           Run Lifecycle Sweep
         </button>
       </div>
 
-      {error && <div className="alert-error">{error}</div>}
+      {error && <Alert variant="error">{error}</Alert>}
       {infoMessage && (
-        <div
-          className="card"
-          style={{ borderColor: "#86efac", background: "#f0fdf4" }}
-        >
-          {infoMessage}
-        </div>
+        <Alert variant="success">{infoMessage}</Alert>
       )}
 
-      <div className="card" style={{ marginBottom: 24 }}>
+      <div id="user-moderation" className="card" style={{ marginBottom: 24 }}>
         <h3 style={{ marginTop: 0 }}>User Account Moderation</h3>
         <form
+          className="moderation-form"
           onSubmit={(e) => handleUserModeration(e, "block")}
-          style={{
-            display: "grid",
-            gridTemplateColumns: "160px 1fr auto auto",
-            gap: 12,
-            alignItems: "end",
-          }}
         >
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>User ID</label>
+            <label htmlFor="moderation-user-id">User ID</label>
             <input
+              id="moderation-user-id"
               type="number"
               min={1}
               required
@@ -166,8 +158,9 @@ export function AdminDashboard() {
           </div>
 
           <div className="field" style={{ marginBottom: 0 }}>
-            <label>Reason (Optional)</label>
+            <label htmlFor="moderation-reason">Reason (Optional)</label>
             <input
+              id="moderation-reason"
               type="text"
               placeholder="Policy violation or appeal review note"
               value={moderationReason}
@@ -202,8 +195,10 @@ export function AdminDashboard() {
           marginBottom: 12,
         }}
       >
-        <h3 style={{ margin: 0 }}>Organizations</h3>
+        <h3 id="organizations" style={{ margin: 0 }}>Organizations</h3>
+        <label htmlFor="organization-filter">Filter by status</label>
         <select
+          id="organization-filter"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           style={{
@@ -223,7 +218,7 @@ export function AdminDashboard() {
       {loading ? (
         <p style={{ color: "var(--muted)" }}>Loading organizations...</p>
       ) : filteredOrganizations.length === 0 ? (
-        <div className="card">No organizations found for this filter.</div>
+        <EmptyState title="No organizations found for this filter." />
       ) : (
         <div className="grid">
           {filteredOrganizations.map((org) => (

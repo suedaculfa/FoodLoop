@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { Alert, Button, Card, TextField } from "../components/ui";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -26,41 +27,37 @@ export function LoginPage() {
 
   return (
     <div className="container" style={{ maxWidth: 420, marginTop: 48 }}>
-      <div className="card">
+      <Card>
         <h2 style={{ marginTop: 0 }}>FoodLoop Sign In</h2>
-        {error && <div className="alert-error">{error}</div>}
+        {error && <Alert variant="error">{error}</Alert>}
         <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label>Email</label>
-            <input
+            <TextField
+              label="Email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@organization.com"
             />
-          </div>
-          <div className="field">
-            <label>Password</label>
-            <input
+            <TextField
+              label="Password"
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-          </div>
-          <button
-            className="btn"
+          <Button
+            type="submit"
             style={{ width: "100%", justifyContent: "center" }}
             disabled={submitting}
           >
             {submitting ? "Signing in..." : "Sign In"}
-          </button>
+          </Button>
         </form>
         <p style={{ marginTop: 16, fontSize: "0.9rem", color: "var(--muted)" }}>
           Don&apos;t have an account? <Link to="/register">Register</Link>
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

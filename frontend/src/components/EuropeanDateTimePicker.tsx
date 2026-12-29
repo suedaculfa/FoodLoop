@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 interface EuropeanDateTimePickerProps {
+  id?: string;
   value: string;
   onChange: (newValue: string) => void;
   required?: boolean;
@@ -74,6 +75,7 @@ function clampMinutes(digits: string): string {
 }
 
 export function EuropeanDateTimePicker({
+  id,
   value,
   onChange,
   required,
@@ -276,6 +278,7 @@ export function EuropeanDateTimePicker({
     >
       {/* Date selected from calendar */}
       <input
+        id={id}
         type="text"
         value={datePart}
         placeholder="dd/mm/yyyy"

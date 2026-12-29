@@ -58,11 +58,12 @@ export function RegisterPage() {
     <div className="container" style={{ maxWidth: 460, marginTop: 32 }}>
       <div className="card">
         <h2 style={{ marginTop: 0 }}>Organization Registration</h2>
-        {error && <div className="alert-error">{error}</div>}
+        {error && <div className="alert-error" role="alert">{error}</div>}
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label>Account / Organization Type</label>
+            <label htmlFor="register-type">Account / Organization Type</label>
             <select
+              id="register-type"
               value={form.organization_type}
               onChange={(e) =>
                 setForm({
@@ -79,8 +80,9 @@ export function RegisterPage() {
           {isDonor ? (
             <>
               <div className="field">
-                <label>Organization Name</label>
+                <label htmlFor="register-organization">Organization Name</label>
                 <input
+                  id="register-organization"
                   required
                   value={form.organization_name}
                   onChange={(e) =>
@@ -91,8 +93,9 @@ export function RegisterPage() {
               </div>
 
               <div className="field">
-                <label>Contact / Full Name (Optional)</label>
+                <label htmlFor="register-donor-name">Contact / Full Name (Optional)</label>
                 <input
+                  id="register-donor-name"
                   value={form.full_name}
                   onChange={(e) =>
                     setForm({ ...form, full_name: e.target.value })
@@ -102,8 +105,9 @@ export function RegisterPage() {
               </div>
 
               <div className="field">
-                <label>Email</label>
+                <label htmlFor="register-donor-email">Email</label>
                 <input
+                  id="register-donor-email"
                   type="email"
                   required
                   value={form.email}
@@ -113,8 +117,9 @@ export function RegisterPage() {
               </div>
 
               <div className="field">
-                <label>Password</label>
+                <label htmlFor="register-donor-password">Password</label>
                 <input
+                  id="register-donor-password"
                   type="password"
                   required
                   minLength={8}
@@ -126,8 +131,9 @@ export function RegisterPage() {
               </div>
 
               <div className="field">
-                <label>Address</label>
+                <label htmlFor="register-address">Address</label>
                 <input
+                  id="register-address"
                   required
                   value={form.address}
                   onChange={(e) =>
@@ -140,8 +146,9 @@ export function RegisterPage() {
           ) : (
             <>
               <div className="field">
-                <label>Full Name</label>
+                <label htmlFor="register-recipient-name">Full Name</label>
                 <input
+                  id="register-recipient-name"
                   required
                   value={form.full_name}
                   onChange={(e) =>
@@ -152,8 +159,9 @@ export function RegisterPage() {
               </div>
 
               <div className="field">
-                <label>Email</label>
+                <label htmlFor="register-recipient-email">Email</label>
                 <input
+                  id="register-recipient-email"
                   type="email"
                   required
                   value={form.email}
@@ -163,8 +171,9 @@ export function RegisterPage() {
               </div>
 
               <div className="field">
-                <label>Password</label>
+                <label htmlFor="register-recipient-password">Password</label>
                 <input
+                  id="register-recipient-password"
                   type="password"
                   required
                   minLength={8}

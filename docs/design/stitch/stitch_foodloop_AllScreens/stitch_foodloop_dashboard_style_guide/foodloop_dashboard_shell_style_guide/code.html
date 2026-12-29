@@ -1,0 +1,690 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FoodLoop — Dashboard Shell &amp; Style Guide</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#D96B27',
+        'focus-ring': '#11562A',
+        'success': '#11562A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#11562A',
+        'warning': '#735100',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF6D8',
+        'on-warning-container': '#735100',
+        'info': '#1558B0',
+        'on-info': '#FFFFFF',
+        'info-container': '#E8F1FC',
+        'on-info-container': '#1558B0',
+        'status-open-bg': '#E6F4EA',
+        'status-open-text': '#11562A',
+        'status-open-border': '#A8D5B5',
+        'status-reserved-bg': '#E8F1FC',
+        'status-reserved-text': '#1558B0',
+        'status-reserved-border': '#B3D1F5',
+        'status-confirmed-bg': '#E6EAF5',
+        'status-confirmed-text': '#1A2B6D',
+        'status-confirmed-border': '#B4C0E3',
+        'status-completed-bg': '#E7ECE8',
+        'status-completed-text': '#354739',
+        'status-completed-border': '#BFCAC1',
+        'status-expired-bg': '#EFEFEF',
+        'status-expired-text': '#4A4E4A',
+        'status-expired-border': '#C9CCC9',
+        'status-cancelled-bg': '#FCE8E6',
+        'status-cancelled-text': '#A51D1A',
+        'status-cancelled-border': '#F2B8B5',
+        'status-noshow-bg': '#FFF0E5',
+        'status-noshow-text': '#9E4300',
+        'status-noshow-border': '#F5C6A5',
+        'status-dispute-bg': '#FEF6D8',
+        'status-dispute-text': '#735100',
+        'status-dispute-border': '#EBD58C',
+        'light-primary': '#11562A',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2E6F40',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#9E4300',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FF8843',
+        'light-on-secondary-container': '#4A1B00',
+        'light-tertiary': '#7A3346',
+        'light-on-tertiary': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD5',
+        'light-on-error-container': '#930009',
+        'light-background': '#F7FBF0',
+        'light-on-background': '#181D17',
+        'light-surface': '#F7FBF0',
+        'light-surface-dim': '#D7DCD1',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5EB',
+        'light-surface-container': '#EBEFE5',
+        'light-surface-container-high': '#E5EADF',
+        'light-surface-container-highest': '#E0E4DA',
+        'light-on-surface': '#181D17',
+        'light-surface-variant': '#DCE5D9',
+        'light-on-surface-variant': '#404940',
+        'light-outline': '#70796F',
+        'light-outline-variant': '#C0C9BD',
+        'light-inverse-surface': '#2D322B',
+        'light-inverse-on-surface': '#EEF2E8',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Archivo"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile sidebar backdrop -->
+    <div id="mobile-backdrop" class="fixed inset-0 z-30 bg-light-on-background/30 lg:hidden hidden" aria-hidden="true"></div>
+
+    <!-- Left Role-Based Sidebar -->
+    <aside id="app-sidebar" aria-label="Primary navigation" class="fixed inset-y-0 left-0 z-40 w-64 min-h-[1024px] flex flex-col justify-between bg-light-surface-container-low border-r border-light-outline-variant transform -translate-x-full lg:translate-x-0 lg:static lg:flex transition-transform duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between px-gutter-sm pt-gutter-xs">
+          <a href="#top" class="inline-flex items-center gap-2.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-light-primary text-light-on-primary">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span>
+            </span>
+            <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">FoodLoop</span>
+          </a>
+          <button id="close-sidebar-btn" type="button" aria-label="Close navigation menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded text-light-on-surface-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Role Preview Switcher -->
+        <div class="p-1.5 rounded-md bg-light-surface-container border border-light-outline-variant">
+          <p class="px-2 pb-1.5 font-label text-label-md text-light-on-surface-variant uppercase" data-design-text-token="label-md">Role view</p>
+          <div class="grid grid-cols-3 gap-1" role="tablist" aria-label="Switch role navigation preview">
+            <button type="button" role="tab" aria-selected="true" data-role-switch="donor" class="role-tab px-2 py-1.5 rounded font-label text-label-md bg-light-primary text-light-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <span data-design-text-token="label-md">Donor</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-role-switch="recipient" class="role-tab px-2 py-1.5 rounded font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <span data-design-text-token="label-md">Recipient</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-role-switch="admin" class="role-tab px-2 py-1.5 rounded font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <span data-design-text-token="label-md">Admin</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Role-Based Navigation -->
+        <nav aria-label="Role navigation" class="flex flex-col gap-1">
+          <ul id="role-nav-list" class="flex flex-col gap-1">
+            <li>
+              <a href="#top" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+                <span data-design-text-token="label-lg">Style Guide</span>
+              </a>
+            </li>
+            <li>
+              <a href="#colors" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">inventory_2</span>
+                <span data-design-text-token="label-lg">Food Listings</span>
+              </a>
+            </li>
+            <li>
+              <a href="#badges" class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <span class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">event_available</span>
+                  <span data-design-text-token="label-lg">Reservations</span>
+                </span>
+                <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-6 h-5 px-1.5 rounded-full bg-light-secondary text-light-on-secondary font-mono text-mono-sm tabular-nums">
+                  <span data-design-text-token="mono-sm">4</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a href="#alerts" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">gavel</span>
+                <span data-design-text-token="label-lg">No-Show Disputes</span>
+              </a>
+            </li>
+            <li>
+              <a href="#forms" class="flex items-center gap-3 px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+                <span data-design-text-token="label-lg">Organization</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer Status -->
+      <div class="p-gutter-md border-t border-light-outline-variant">
+        <div class="p-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+          <div class="min-w-0">
+            <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Organization Approved</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Active session • UTC</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div id="top" class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 h-16 px-gutter-md lg:px-gutter-xl bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="open-sidebar-btn" type="button" aria-label="Open navigation menu" aria-controls="app-sidebar" aria-expanded="false" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="material-symbols-outlined text-title-lg text-light-primary hidden sm:inline-block" aria-hidden="true">storefront</span>
+            <span id="header-org-name" class="font-headline text-title-md text-light-on-surface truncate" data-design-text-token="title-md">Green Hearth Bakery</span>
+            <span id="header-role-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-status-open-bg text-status-open-text border border-status-open-border font-label text-label-md" data-design-text-token="label-md">Donor</span>
+          </div>
+        </div>
+
+        <!-- User Menu -->
+        <div class="relative">
+          <button id="user-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu-dropdown" class="inline-flex items-center gap-2.5 px-2.5 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">SC</span>
+            <span class="hidden sm:inline font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Selin C.</span>
+            <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div id="user-menu-dropdown" role="menu" hidden class="absolute right-0 mt-2 w-52 p-1.5 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-md z-30">
+            <div class="px-3 py-2 border-b border-light-outline-variant">
+              <p class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">selin@greenhearth.org</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Organization Lead</p>
+            </div>
+            <a href="#forms" role="menuitem" class="flex items-center gap-2.5 px-3 py-2 rounded text-light-on-surface hover:bg-light-surface-container-low font-body text-body-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">settings</span>
+              <span data-design-text-token="body-md">Account Settings</span>
+            </a>
+            <button type="button" role="menuitem" class="w-full flex items-center gap-2.5 px-3 py-2 rounded text-light-error hover:bg-light-error-container font-body text-body-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">logout</span>
+              <span data-design-text-token="body-md">Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Empty Dashboard Shell + Style Guide Content -->
+      <main class="flex-1 p-gutter-md lg:p-page-margin max-w-6xl w-full mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Shell Intro Header -->
+        <section aria-labelledby="page-heading" class="flex flex-col gap-gutter-xs">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div>
+              <p class="font-mono text-mono-sm text-light-primary uppercase" data-design-text-token="mono-sm">Design Foundation • Empty Dashboard Shell</p>
+              <h1 id="page-heading" class="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance" data-design-text-token="display-lg">FoodLoop Style Guide</h1>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant font-mono text-mono-sm" data-design-text-token="mono-sm">WCAG AA • Light Mode</span>
+          </div>
+          <p class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty" data-design-text-token="body-lg">
+            Empty application shell with role-based sidebar navigation, organization header, and core UI primitives shared across Donor, Recipient, and Admin workflows.
+          </p>
+        </section>
+
+        <!-- 1. Colors -->
+        <section id="colors" aria-labelledby="colors-heading" class="p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h2 id="colors-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">1. Color Palette</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Natural green primary, warm orange accent, and stepped warm off-white surfaces.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <div class="rounded-md border border-light-outline-variant overflow-hidden bg-light-surface-container-lowest">
+              <div class="h-16 bg-light-primary flex items-end p-2.5">
+                <span class="font-mono text-mono-sm text-light-on-primary tabular-nums" data-design-text-token="mono-sm">#11562A</span>
+              </div>
+              <div class="p-3">
+                <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Primary Green</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Primary actions &amp; active nav</p>
+              </div>
+            </div>
+
+            <div class="rounded-md border border-light-outline-variant overflow-hidden bg-light-surface-container-lowest">
+              <div class="h-16 bg-accent flex items-end p-2.5">
+                <span class="px-1.5 py-0.5 rounded bg-light-surface-container-lowest font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">#D96B27</span>
+              </div>
+              <div class="p-3">
+                <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Warm Orange Accent</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Highlights, counts &amp; calls</p>
+              </div>
+            </div>
+
+            <div class="rounded-md border border-light-outline-variant overflow-hidden bg-light-surface-container-lowest">
+              <div class="h-16 bg-light-background border-b border-light-outline-variant flex items-end p-2.5">
+                <span class="font-mono text-mono-sm text-light-on-background tabular-nums" data-design-text-token="mono-sm">#F7FBF0</span>
+              </div>
+              <div class="p-3">
+                <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Canvas Surface</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Warm off-white page ground</p>
+              </div>
+            </div>
+
+            <div class="rounded-md border border-light-outline-variant overflow-hidden bg-light-surface-container-lowest">
+              <div class="h-16 bg-light-error flex items-end p-2.5">
+                <span class="font-mono text-mono-sm text-light-on-error tabular-nums" data-design-text-token="mono-sm">#BA1A1A</span>
+              </div>
+              <div class="p-3">
+                <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Error &amp; Destructive</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Validation &amp; cancellation</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Typography -->
+        <section id="typography" aria-labelledby="typography-heading" class="p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h2 id="typography-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">2. Typography</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Archivo for headings, Lato for readable body and form labels, and Spline Sans Mono for counts and timestamps.</p>
+          </div>
+          <div class="flex flex-col divide-y divide-light-outline-variant">
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <span class="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface" data-design-text-token="display-lg">Surplus Food, Shared</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Archivo 700 • 36px / 28px</span>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
+              <span class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Section &amp; Card Heading</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Archivo 600 • 22px</span>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
+              <span class="font-body text-body-lg text-light-on-surface" data-design-text-token="body-lg">Warm, clear body copy for listing descriptions and pickup instructions.</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Lato 400 • 16px</span>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
+              <span class="font-mono text-mono-sm text-light-primary tabular-nums" data-design-text-token="mono-sm">24 PORTIONS • PICKUP 21:00 UTC</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Spline Sans Mono • 12px</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Buttons & 4. Status Badges -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+          <!-- Buttons -->
+          <section id="buttons" aria-labelledby="buttons-heading" class="h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <h2 id="buttons-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">3. Buttons</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Verb-first labels with visible 2px focus rings for keyboard users.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <!-- COMPONENT: button-primary -->
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Create Listing</span>
+              </button>
+
+              <!-- COMPONENT: button-accent -->
+              <button data-component-id="button-accent" data-component-type="button" data-component-variant="accent" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-secondary text-light-on-secondary font-label text-label-lg hover:bg-light-secondary-container hover:text-light-on-secondary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Confirm Pickup</span>
+              </button>
+
+              <!-- COMPONENT: button-secondary -->
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">View Reservations</span>
+              </button>
+
+              <!-- COMPONENT: button-destructive -->
+              <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-error text-light-on-error font-label text-label-lg hover:bg-light-on-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Cancel Listing</span>
+              </button>
+
+              <!-- COMPONENT: button-primary-disabled -->
+              <button data-component-id="button-primary-disabled" data-component-type="button" data-component-variant="primary" type="button" disabled class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg opacity-50 cursor-not-allowed">
+                <span data-design-text-token="label-lg">Reserve Portions (Disabled)</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Status Badges -->
+          <section id="badges" aria-labelledby="badges-heading" class="h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <h2 id="badges-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">4. Status Badges</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Standardized lifecycle colors used identically across every screen.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span data-component-id="badge-status-open" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-open-bg text-status-open-text border border-status-open-border font-label text-label-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-open-text" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">Open</span>
+              </span>
+              <span data-component-id="badge-status-reserved" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-reserved-bg text-status-reserved-text border border-status-reserved-border font-label text-label-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-reserved-text" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">Reserved</span>
+              </span>
+              <span data-component-id="badge-status-confirmed" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-confirmed-bg text-status-confirmed-text border border-status-confirmed-border font-label text-label-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-confirmed-text" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">Confirmed</span>
+              </span>
+              <span data-component-id="badge-status-completed" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-completed-bg text-status-completed-text border border-status-completed-border font-label text-label-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-completed-text" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">Completed</span>
+              </span>
+              <span data-component-id="badge-status-expired" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-expired-bg text-status-expired-text border border-status-expired-border font-label text-label-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-expired-text" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">Expired</span>
+              </span>
+              <span data-component-id="badge-status-cancelled" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-cancelled-bg text-status-cancelled-text border border-status-cancelled-border font-label text-label-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-cancelled-text" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">Cancelled</span>
+              </span>
+              <span data-component-id="badge-status-noshow" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-noshow-bg text-status-noshow-text border border-status-noshow-border font-label text-label-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-noshow-text" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">No-show</span>
+              </span>
+              <span data-component-id="badge-status-dispute" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-dispute-bg text-status-dispute-text border border-status-dispute-border font-label text-label-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-dispute-text" aria-hidden="true"></span>
+                <span data-design-text-token="label-md">Dispute pending</span>
+              </span>
+            </div>
+          </section>
+        </div>
+
+        <!-- 5. Card Specimen -->
+        <section id="cards" aria-labelledby="cards-heading" class="p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h2 id="cards-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">5. Card</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Rounded-corner containers grouping listing details, status, and primary actions.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+            <!-- COMPONENT: card-elevated -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div>
+                  <h3 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Fresh Bakery Assortment</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Green Hearth Bakery • Pickup by 21:00 UTC</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-open-bg text-status-open-text border border-status-open-border font-label text-label-md shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-open-text" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md">Open</span>
+                </span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">24 surplus sourdough loaves and pastries packaged in food-safe crates for evening charity pickup.</p>
+            </article>
+
+            <!-- COMPONENT: card-action -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full flex flex-col justify-between gap-gutter-md p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm">
+              <header class="flex items-start justify-between gap-gutter-md">
+                <div>
+                  <h3 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Prepared Hot Meals</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">18 portions • Central Kitchen</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-reserved-bg text-status-reserved-text border border-status-reserved-border font-label text-label-md shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-reserved-text" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md">Reserved</span>
+                </span>
+              </header>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Sealed insulated trays ready at Loading Bay B. Confirm handoff once the charity courier arrives.</p>
+              <footer class="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <button type="button" class="inline-flex items-center justify-center px-gutter-md py-2 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline font-label text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2">
+                  <span data-design-text-token="label-lg">View Details</span>
+                </button>
+                <button type="button" class="inline-flex items-center justify-center px-gutter-md py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2">
+                  <span data-design-text-token="label-lg">Confirm Pickup</span>
+                </button>
+              </footer>
+            </article>
+          </div>
+        </section>
+
+        <!-- 6. Form Field & 7. Alert Banner -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+          <!-- Form Field -->
+          <section id="forms" aria-labelledby="forms-heading" class="h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <h2 id="forms-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">6. Form Field</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Explicit labels, visible focus rings, and inline validation errors.</p>
+            </div>
+            <div class="flex flex-col gap-gutter-md">
+              <!-- COMPONENT: input-field-text -->
+              <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Listing title</span>
+                <input type="text" placeholder="e.g. Surplus Bakery Assortment" aria-describedby="sg-title-hint" class="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline font-body text-body-md placeholder:text-light-on-surface-variant focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-focus-ring focus:ring-offset-1 transition-colors duration-state-change">
+                <span id="sg-title-hint" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">2 to 200 characters describing the surplus food.</span>
+              </label>
+
+              <!-- COMPONENT: input-field-error -->
+              <label data-component-id="input-field-error" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+                <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Available portions</span>
+                <input type="number" value="0" aria-invalid="true" aria-describedby="sg-portions-error" class="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border-2 border-light-error font-body text-body-md focus:outline-none focus:ring-2 focus:ring-light-error focus:ring-offset-1 transition-colors duration-state-change">
+                <span id="sg-portions-error" role="alert" class="inline-flex items-center gap-1 font-body text-body-sm text-light-error" data-design-text-token="body-sm">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">error</span>
+                  <span>Portion count must be greater than zero.</span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <!-- Alert Banner -->
+          <section id="alerts" aria-labelledby="alerts-heading" class="h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-sm flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <h2 id="alerts-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">7. Alert Banner</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Semantic banners pairing color, icon, and actionable copy.</p>
+            </div>
+            <div class="flex flex-col gap-gutter-sm">
+              <!-- COMPONENT: alert-info -->
+              <div role="alert" data-component-id="alert-info" data-component-type="alert" data-component-variant="info" class="flex items-start gap-3 p-gutter-md rounded-md bg-info-container text-on-info-container border border-status-reserved-border">
+                <span class="material-symbols-outlined text-title-lg shrink-0 mt-0.5" aria-hidden="true">info</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Your organization is approved. You can now publish surplus food listings.</span>
+              </div>
+
+              <!-- COMPONENT: alert-warning -->
+              <div role="alert" data-component-id="alert-warning" data-component-type="alert" data-component-variant="warning" class="flex items-start gap-3 p-gutter-md rounded-md bg-warning-container text-on-warning-container border border-status-dispute-border">
+                <span class="material-symbols-outlined text-title-lg shrink-0 mt-0.5" aria-hidden="true">warning</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Pickup window closes in 30 minutes. Cancellations after the cutoff are locked.</span>
+              </div>
+
+              <!-- COMPONENT: alert-error -->
+              <div role="alert" data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="flex items-start gap-3 p-gutter-md rounded-md bg-light-error-container text-light-on-error-container border border-status-cancelled-border">
+                <span class="material-symbols-outlined text-title-lg shrink-0 mt-0.5" aria-hidden="true">error</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Unable to verify reservation restrictions. Reservations are paused until status loads.</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      const openBtn = document.getElementById('open-sidebar-btn');
+      const closeBtn = document.getElementById('close-sidebar-btn');
+
+      function openSidebar() {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+        openBtn.setAttribute('aria-expanded', 'true');
+      }
+
+      function closeSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+        openBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      if (openBtn) openBtn.addEventListener('click', openSidebar);
+      if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+      if (backdrop) backdrop.addEventListener('click', closeSidebar);
+
+      const userMenuBtn = document.getElementById('user-menu-btn');
+      const userMenuDropdown = document.getElementById('user-menu-dropdown');
+
+      if (userMenuBtn && userMenuDropdown) {
+        userMenuBtn.addEventListener('click', function () {
+          const isOpen = !userMenuDropdown.hasAttribute('hidden');
+          if (isOpen) {
+            userMenuDropdown.setAttribute('hidden', '');
+            userMenuBtn.setAttribute('aria-expanded', 'false');
+          } else {
+            userMenuDropdown.removeAttribute('hidden');
+            userMenuBtn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      }
+
+      const roleData = {
+        donor: {
+          org: 'Green Hearth Bakery',
+          pill: 'Donor',
+          nav: [
+            { icon: 'dashboard', label: 'Dashboard & Style Guide', active: true },
+            { icon: 'inventory_2', label: 'Food Listings', active: false },
+            { icon: 'event_available', label: 'Reservations', badge: '4', active: false },
+            { icon: 'gavel', label: 'No-Show Disputes', active: false },
+            { icon: 'storefront', label: 'Organization', active: false }
+          ]
+        },
+        recipient: {
+          org: 'Hope Community Kitchen',
+          pill: 'Recipient',
+          nav: [
+            { icon: 'dashboard', label: 'Dashboard & Style Guide', active: true },
+            { icon: 'search', label: 'Browse Listings', active: false },
+            { icon: 'bookmark_added', label: 'My Reservations', badge: '2', active: false },
+            { icon: 'gavel', label: 'Disputes & Penalties', active: false },
+            { icon: 'volunteer_activism', label: 'Charity Profile', active: false }
+          ]
+        },
+        admin: {
+          org: 'FoodLoop Operations',
+          pill: 'Admin',
+          nav: [
+            { icon: 'dashboard', label: 'Dashboard & Style Guide', active: true },
+            { icon: 'verified_user', label: 'Organizations', badge: '3', active: false },
+            { icon: 'group', label: 'Users & Blocks', active: false },
+            { icon: 'gavel', label: 'Escalated Disputes', active: false },
+            { icon: 'sync', label: 'Lifecycle Sweep', active: false }
+          ]
+        }
+      };
+
+      const roleTabs = document.querySelectorAll('.role-tab');
+      const headerOrg = document.getElementById('header-org-name');
+      const headerPill = document.getElementById('header-role-pill');
+      const navList = document.getElementById('role-nav-list');
+
+      roleTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const role = tab.getAttribute('data-role-switch');
+          const cfg = roleData[role];
+          if (!cfg) return;
+
+          roleTabs.forEach(function (t) {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            if (active) {
+              t.classList.add('bg-light-primary', 'text-light-on-primary');
+              t.classList.remove('text-light-on-surface-variant', 'hover:bg-light-surface-container-low');
+            } else {
+              t.classList.remove('bg-light-primary', 'text-light-on-primary');
+              t.classList.add('text-light-on-surface-variant', 'hover:bg-light-surface-container-low');
+            }
+          });
+
+          headerOrg.textContent = cfg.org;
+          headerPill.textContent = cfg.pill;
+
+          navList.innerHTML = cfg.nav.map(function (item) {
+            const baseClass = item.active
+              ? 'flex items-center justify-between gap-3 px-3 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2'
+              : 'flex items-center justify-between gap-3 px-3 py-2.5 rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
+            const badgeHtml = item.badge
+              ? '<span class="inline-flex items-center justify-center min-w-6 h-5 px-1.5 rounded-full bg-light-secondary text-light-on-secondary font-mono text-mono-sm tabular-nums"><span data-design-text-token="mono-sm">' + item.badge + '</span></span>'
+              : '';
+            return '<li><a href="#top" ' + (item.active ? 'aria-current="page" ' : '') + 'class="' + baseClass + '"><span class="flex items-center gap-3"><span class="material-symbols-outlined text-title-lg" aria-hidden="true">' + item.icon + '</span><span data-design-text-token="label-lg">' + item.label + '</span></span>' + badgeHtml + '</a></li>';
+          }).join('');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

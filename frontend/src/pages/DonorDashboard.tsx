@@ -8,8 +8,9 @@ import type {
   Reservation,
 } from "../types/api";
 import { FOOD_TYPES } from "../utils/categories";
-import { formatEuropeanDateTime } from "../utils/dateFormat";
+import { formatEuropeanDateTime, localTimeZoneName } from "../utils/dateFormat";
 import { DonorDisputes } from "../components/Disputes";
+import { Alert, EmptyState, StatusBadge } from "../components/ui";
 
 function formatIsoToEuropeanDateTime(isoString: string): string {
   const date = new Date(isoString);
@@ -303,32 +304,23 @@ export function DonorDashboard() {
   return (
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Donor Dashboard</h2>
-      {error && <div className="alert-error">{error}</div>}
-      <DonorDisputes refresh={listings} onDone={loadListings} />
+      {error && <Alert variant="error">{error}</Alert>}
+      <section id="donor-disputes" aria-label="No-show disputes">
+        <h3>No-show disputes</h3>
+        <DonorDisputes refresh={listings} onDone={loadListings} />
+      </section>
       {feedback && (
-        <div
-          style={{
-            padding: "10px 14px",
-            marginBottom: 14,
-            borderRadius: 8,
-            background: "#dcfce7",
-            color: "#166534",
-            border: "1px solid #86efac",
-            fontSize: "0.9rem",
-            fontWeight: 500,
-          }}
-        >
-          ✓ {feedback}
-        </div>
+        <Alert variant="success">{feedback}</Alert>
       )}
 
-      <div className="card">
+      <div className="card" id="new-listing">
         <h3 style={{ marginTop: 0 }}>Create New Food Listing</h3>
         <form onSubmit={handleCreate}>
           <div className="grid">
             <div className="field">
-              <label>Title</label>
+              <label htmlFor="new-title">Title</label>
               <input
+                id="new-title"
                 required
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -337,8 +329,9 @@ export function DonorDashboard() {
             </div>
 
             <div className="field">
-              <label>Food Type</label>
+              <label htmlFor="new-food-type">Food Type</label>
               <select
+                id="new-food-type"
                 value={form.food_type}
                 onChange={(e) =>
                   setForm({ ...form, food_type: e.target.value })
@@ -353,8 +346,9 @@ export function DonorDashboard() {
             </div>
 
             <div className="field">
-              <label>Portion Count</label>
+              <label htmlFor="new-portions">Portion Count</label>
               <input
+                id="new-portions"
                 type="number"
                 min={1}
                 required
@@ -369,8 +363,9 @@ export function DonorDashboard() {
             </div>
 
             <div className="field">
-              <label>Pickup Deadline (dd/mm/yyyy HH:mm)</label>
+              <label htmlFor="new-deadline">Pickup Deadline (dd/mm/yyyy HH:mm), {localTimeZoneName()}</label>
               <EuropeanDateTimePicker
+                id="new-deadline"
                 required
                 value={form.pickup_deadline}
                 onChange={(val) => setForm({ ...form, pickup_deadline: val })}
@@ -378,8 +373,9 @@ export function DonorDashboard() {
             </div>
 
             <div className="field">
-              <label>City / Province</label>
+              <label htmlFor="new-city">City / Province</label>
               <input
+                id="new-city"
                 type="text"
                 required
                 placeholder="e.g. İstanbul"
@@ -391,8 +387,9 @@ export function DonorDashboard() {
             </div>
 
             <div className="field">
-              <label>District</label>
+              <label htmlFor="new-district">District</label>
               <input
+                id="new-district"
                 type="text"
                 required
                 placeholder="e.g. Beşiktaş"
@@ -405,8 +402,9 @@ export function DonorDashboard() {
           </div>
 
           <div className="field">
-            <label>Pickup Street Address & Building Details</label>
+            <label htmlFor="new-address">Pickup Street Address & Building Details</label>
             <textarea
+              id="new-address"
               rows={3}
               required
               value={form.pickup_address_detail}
@@ -418,8 +416,9 @@ export function DonorDashboard() {
           </div>
 
           <div className="field">
-            <label>Description</label>
+            <label htmlFor="new-description">Description</label>
             <textarea
+              id="new-description"
               rows={2}
               required
               value={form.description}
@@ -436,7 +435,7 @@ export function DonorDashboard() {
         </form>
       </div>
 
-      <div
+      <div id="my-listings"
         style={{
           display: "flex",
           justifyContent: "space-between",
@@ -445,7 +444,9 @@ export function DonorDashboard() {
         }}
       >
         <h3 style={{ margin: 0 }}>My Organization Listings</h3>
+        <label htmlFor="listing-filter">Filter by status</label>
         <select
+          id="listing-filter"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           style={{
@@ -463,10 +464,11 @@ export function DonorDashboard() {
         </select>
       </div>
 
+      <span id="incoming-reservations" />
       {loading ? (
         <p style={{ color: "var(--muted)" }}>Loading listings...</p>
       ) : listings.length === 0 ? (
-        <div className="card">No listings found for this filter.</div>
+        <EmptyState title="No listings found for this filter." />
       ) : (
         <div className="grid">
           {listings.map((item) => {
@@ -485,16 +487,15 @@ export function DonorDashboard() {
                   <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
                     #{item.listing_id} · {item.food_category}
                   </span>
-                  <span className={`badge badge-${item.status}`}>
-                    {item.status}
-                  </span>
+                  <StatusBadge status={item.status} />
                 </div>
 
                 {isEditing ? (
                   <div>
                     <div className="field">
-                      <label>Title</label>
+                      <label htmlFor={`edit-title-${item.listing_id}`}>Title</label>
                       <input
+                        id={`edit-title-${item.listing_id}`}
                         value={editForm.title}
                         onChange={(e) =>
                           setEditForm({ ...editForm, title: e.target.value })
@@ -503,8 +504,9 @@ export function DonorDashboard() {
                     </div>
 
                     <div className="field">
-                      <label>Food Type</label>
+                      <label htmlFor={`edit-food-type-${item.listing_id}`}>Food Type</label>
                       <select
+                        id={`edit-food-type-${item.listing_id}`}
                         value={editForm.food_type}
                         onChange={(e) =>
                           setEditForm({
@@ -522,8 +524,9 @@ export function DonorDashboard() {
                     </div>
 
                     <div className="field">
-                      <label>Portion Count</label>
+                      <label htmlFor={`edit-portions-${item.listing_id}`}>Portion Count</label>
                       <input
+                        id={`edit-portions-${item.listing_id}`}
                         type="number"
                         min={1}
                         value={editForm.portion_count}
@@ -537,8 +540,9 @@ export function DonorDashboard() {
                     </div>
 
                     <div className="field">
-                      <label>Pickup Deadline (dd/mm/yyyy HH:mm)</label>
+                      <label htmlFor={`edit-deadline-${item.listing_id}`}>Pickup Deadline (dd/mm/yyyy HH:mm), {localTimeZoneName()}</label>
                       <EuropeanDateTimePicker
+                        id={`edit-deadline-${item.listing_id}`}
                         required
                         value={editForm.pickup_deadline}
                         onChange={(val) =>
@@ -555,8 +559,9 @@ export function DonorDashboard() {
                       }}
                     >
                       <div className="field">
-                        <label>City / Province</label>
+                        <label htmlFor={`edit-city-${item.listing_id}`}>City / Province</label>
                         <input
+                          id={`edit-city-${item.listing_id}`}
                           type="text"
                           required
                           value={editForm.pickup_city}
@@ -569,8 +574,9 @@ export function DonorDashboard() {
                         />
                       </div>
                       <div className="field">
-                        <label>District</label>
+                        <label htmlFor={`edit-district-${item.listing_id}`}>District</label>
                         <input
+                          id={`edit-district-${item.listing_id}`}
                           type="text"
                           required
                           value={editForm.pickup_district}
@@ -585,8 +591,9 @@ export function DonorDashboard() {
                     </div>
 
                     <div className="field">
-                      <label>Street Address & Details</label>
+                      <label htmlFor={`edit-address-${item.listing_id}`}>Street Address & Details</label>
                       <textarea
+                        id={`edit-address-${item.listing_id}`}
                         rows={3}
                         required
                         value={editForm.pickup_address_detail}
@@ -600,8 +607,9 @@ export function DonorDashboard() {
                     </div>
 
                     <div className="field">
-                      <label>Description</label>
+                      <label htmlFor={`edit-description-${item.listing_id}`}>Description</label>
                       <textarea
+                        id={`edit-description-${item.listing_id}`}
                         rows={2}
                         value={editForm.description}
                         onChange={(e) =>
@@ -697,19 +705,7 @@ export function DonorDashboard() {
                                 </div>
                                 <div style={{ color: "var(--muted)", marginTop: 2 }}>
                                   {r.is_confirmed ? (
-                                    <span
-                                      style={{
-                                        display: "inline-block",
-                                        padding: "2px 7px",
-                                        borderRadius: 999,
-                                        background: "#dcfce7",
-                                        color: "#166534",
-                                        fontWeight: 600,
-                                        fontSize: "0.74rem",
-                                      }}
-                                    >
-                                      ✓ Confirmed
-                                    </span>
+                                    <StatusBadge status="CONFIRMED" />
                                   ) : (
                                     <span
                                       style={{

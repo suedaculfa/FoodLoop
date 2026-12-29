@@ -35,12 +35,12 @@ export function PortionStockBar({
         </span>
         <span>
           {completed > 0 && (
-            <span style={{ color: "#dc2626", marginRight: 8 }}>
+            <span style={{ color: "#354739", marginRight: 8 }}>
               ● {completed} picked up
             </span>
           )}
           {reserved > 0 && (
-            <span style={{ color: "#6b7280" }}>● {reserved} reserved</span>
+            <span style={{ color: "#1558b0" }}>● {reserved} reserved</span>
           )}
         </span>
       </div>
@@ -49,7 +49,7 @@ export function PortionStockBar({
         style={{
           width: "100%",
           height: 12,
-          background: "#e5e7eb",
+          background: "#e6f4ea",
           borderRadius: 999,
           overflow: "hidden",
           display: "flex",
@@ -60,8 +60,7 @@ export function PortionStockBar({
           <div
             style={{
               width: `${completedPct}%`,
-              background: "#ef4444",
-              transition: "width 0.25s ease",
+              background: "#354739",
             }}
           />
         )}
@@ -69,8 +68,7 @@ export function PortionStockBar({
           <div
             style={{
               width: `${reservedPct}%`,
-              background: "#9ca3af",
-              transition: "width 0.25s ease",
+              background: "#1558b0",
             }}
           />
         )}

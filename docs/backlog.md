@@ -281,8 +281,27 @@ task.
 | BL-SEC-01 | P0 | Not started; production gate | Security agent; Backend agent; Platform/DevOps agent; QA agent | BL-TEST-01 | Before production, enforce at most five failed attempts per account/IP in 15 minutes across replicas; return tested 429/`Retry-After`; choose and verify a production shared-counter technology | - |
 | BL-AI-02 | P2 | Deferred | AI integration agent; Frontend agent; Security agent; QA agent | Reopen DR-15 and DR-17 through human approval | Do not implement Donor AI drafting in the current MVP; if reopened, require editable drafts and explicit Donor submission | - |
 | BL-FE-01 | P1 | Not started | Frontend agent; Backend agent; QA agent | BL-TEST-03, BL-API-01, BL-DEC-21 | Implement the DR-21 fixed server-side category list and validate it on listing create/update; align category filtering across API/UI and all loaded pages; migrate or handle legacy category values | - |
+| BL-FE-02 | P1 | In progress; owner decision; mentor notification pending, may override (DR-34 pattern) | Frontend agent; QA agent; Human approver | None | Design foundation and AppShell (Stitch design system): implement design tokens, fonts, shared UI components, role-based AppShell, and restyle the existing Donor, Recipient, and Admin dashboards. Preserve FR-AUTH-13 role routing and FR-AUTH-08/NFR-SEC-04 cookie-based session behavior. Make visual and structural changes only; add no API endpoints, business rules, or behavior changes. Source: [FoodLoop design system](./design/stitch/stitch_foodloop_AllScreens/stitch_foodloop_dashboard_style_guide/foodloop_design_system.md). | - |
 | BL-PERF-01 | P1 | Not started; future release evidence | QA agent; Platform/DevOps agent | BL-CI-01, BL-DEV-DEPLOY-01 | Measure the existing 100-virtual-user and P95 target in an approved environment; retain conditions and results without claiming a production SLO | - |
 | BL-PERF-02 | P1 | Not started; future release evidence | Backend agent; QA agent; Architecture agent; Human approver | BL-TEST-02, BL-PERF-01 | Overdue-reservation processing runs on most API requests, including reads, in addition to the 60-second worker approved in DR-04; it loads every `RESERVED` reservation and `Reservations.status` has no index (finding C24); measure the effect under BL-PERF-01 conditions and, if it is a bottleneck, propose a design; any lifecycle or schema change needs human approval and migration tests; API deadline validation must stay independent of the worker | - |
+
+## BL-FE-02 evidence
+
+* From `frontend`, `npm run build` passed and `npm run lint` passed with seven
+  existing warnings.
+* From `frontend`, `npm test` passed three date-format tests, including a
+  daylight-saving offset check.
+* A local mock API supported browser checks for all three role dashboards,
+  unauthenticated redirection, desktop dimensions, mobile drawer focus and
+  Escape, and an inline error.
+  A temporary browser fixture checked modal focus, Escape, and field errors.
+* The design configuration comparison matched 145 color, typography, spacing,
+  radius, and motion values. Four representative tokens were present in the
+  production CSS. The eight status text and background pairs each exceeded
+  4.5:1 contrast.
+* Real backend acceptance and SQL Server-backed tests remain unverified: no
+  disposable test-only SQL Server host was approved. Mentor notification
+  remains pending. These checks do not establish WCAG AA conformance.
 
 ## BL-TEST-02 / BL-CORE-01 / BL-CORE-02 evidence
 
