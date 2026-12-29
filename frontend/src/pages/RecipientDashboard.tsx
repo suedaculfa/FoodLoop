@@ -7,9 +7,10 @@ import type {
   Reservation,
 } from "../types/api";
 import { FOOD_TYPES } from "../utils/categories";
-import { formatEuropeanDateTime } from "../utils/dateFormat";
+import { formatEuropeanDateTime, localTimeZoneName } from "../utils/dateFormat";
 import { FALLBACK_FOOD_IMAGE, resolveFoodImage } from "../utils/foodImages";
 import { DisputeButton, PenaltyBanner } from "../components/Disputes";
+import { Alert, EmptyState, StatusBadge } from "../components/ui";
 
 function sanitizePortionInput(rawValue: string): string {
   return rawValue.replace(/^0+(?=\d)/, "");
@@ -63,10 +64,10 @@ function ReservationPortionBoxes({
   const safeCount = Math.max(1, portions);
   const color =
     status === "COMPLETED"
-      ? "#ef4444"
+      ? "#354739"
       : status === "RESERVED"
-        ? "#9ca3af"
-        : "#22c55e";
+        ? "#1558b0"
+        : "#11562a";
 
   const label =
     status === "COMPLETED"
@@ -295,8 +296,11 @@ export function RecipientDashboard() {
   return (
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Recipient Dashboard</h2>
-      {error && <div className="alert-error">{error}</div>}
-      <PenaltyBanner refresh={reservations} />
+      {error && <Alert variant="error">{error}</Alert>}
+      <section id="recipient-disputes" aria-label="Disputes and penalties">
+        <PenaltyBanner refresh={reservations} />
+        <p>Dispute actions are shown on eligible reservations below.</p>
+      </section>
 
       <div
         style={{
@@ -306,7 +310,10 @@ export function RecipientDashboard() {
           marginBottom: 16,
         }}
       >
+        <div className="field">
+        <label htmlFor="food-type-filter">Food type</label>
         <select
+          id="food-type-filter"
           value={foodTypeFilter}
           onChange={(e) => setFoodTypeFilter(e.target.value)}
           style={{
@@ -322,8 +329,11 @@ export function RecipientDashboard() {
             </option>
           ))}
         </select>
-
+        </div>
+        <div className="field">
+        <label htmlFor="location-filter">Location</label>
         <input
+          id="location-filter"
           type="text"
           placeholder="Search location..."
           value={locationSearch}
@@ -335,13 +345,14 @@ export function RecipientDashboard() {
             minWidth: 220,
           }}
         />
+        </div>
       </div>
 
-      <h3>Available Food Donations</h3>
+      <h3 id="available-listings">Available Food Donations</h3>
       {loading ? (
         <p style={{ color: "var(--muted)" }}>Loading donations...</p>
       ) : visibleListings.length === 0 ? (
-        <div className="card">No available donations match your filters.</div>
+        <EmptyState title="No available donations match your filters." />
       ) : (
         <div className="grid">
           {visibleListings.map((item) => {
@@ -382,9 +393,7 @@ export function RecipientDashboard() {
                   <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
                     #{item.listing_id} · {item.food_category}
                   </span>
-                  <span className={`badge badge-${item.status}`}>
-                    {item.status}
-                  </span>
+                  <StatusBadge status={item.status} />
                 </div>
 
                 <h4 style={{ margin: "4px 0 8px" }}>{item.title}</h4>
@@ -420,8 +429,11 @@ export function RecipientDashboard() {
                     }}
                   >
                     <div className="field">
-                      <label>Portions (max {item.available_portions})</label>
+                      <label htmlFor={`reserve-portions-${item.listing_id}`}>Portions (max {item.available_portions})</label>
                       <input
+                        id={`reserve-portions-${item.listing_id}`}
+                        aria-invalid={Number(reservePortionsInput) > item.available_portions}
+                        aria-describedby={Number(reservePortionsInput) > item.available_portions ? `reserve-error-${item.listing_id}` : undefined}
                         type="number"
                         min={1}
                         max={item.available_portions}
@@ -433,14 +445,15 @@ export function RecipientDashboard() {
                         }
                       />
                       {Number(reservePortionsInput) > item.available_portions && (
-                        <div className="alert-error" role="alert">
+                        <div id={`reserve-error-${item.listing_id}`} className="alert-error" role="alert">
                           Only {item.available_portions} portion(s) left.
                         </div>
                       )}
                     </div>
                     <div className="field">
-                      <label>Pickup Time (24h HH:mm)</label>
+                      <label htmlFor={`reserve-time-${item.listing_id}`}>Pickup Time (24h HH:mm), {localTimeZoneName()}</label>
                       <input
+                        id={`reserve-time-${item.listing_id}`}
                         type="text"
                         value={reserveTimeInput}
                         onChange={(e) => setReserveTimeInput(e.target.value)}
@@ -484,9 +497,9 @@ export function RecipientDashboard() {
         </div>
       )}
 
-      <h3 style={{ marginTop: 28 }}>My Reservations</h3>
+      <h3 id="my-reservations" style={{ marginTop: 28 }}>My Reservations</h3>
       {reservations.length === 0 ? (
-        <div className="card">You have no reservations yet.</div>
+        <EmptyState title="You have no reservations yet." />
       ) : (
         <div className="grid">
           {reservations.map((r) => {
@@ -507,14 +520,15 @@ export function RecipientDashboard() {
                     Reservation #{r.reservation_id} · Listing #{r.listing_id}
                     {relatedListing ? ` (${relatedListing.title})` : ""}
                   </span>
-                  <span className={`badge badge-${r.status}`}>{r.status}</span>
+                  <StatusBadge status={r.status} />
                 </div>
 
                 {isEditing ? (
                   <div>
                     <div className="field">
-                      <label>Portions</label>
+                      <label htmlFor={`edit-portions-${r.reservation_id}`}>Portions</label>
                       <input
+                        id={`edit-portions-${r.reservation_id}`}
                         type="number"
                         min={1}
                         value={editPortionsInput}
@@ -526,8 +540,9 @@ export function RecipientDashboard() {
                       />
                     </div>
                     <div className="field">
-                      <label>Pickup Time (24h HH:mm)</label>
+                      <label htmlFor={`edit-time-${r.reservation_id}`}>Pickup Time (24h HH:mm), {localTimeZoneName()}</label>
                       <input
+                        id={`edit-time-${r.reservation_id}`}
                         type="text"
                         value={editTimeInput}
                         onChange={(e) => setEditTimeInput(e.target.value)}

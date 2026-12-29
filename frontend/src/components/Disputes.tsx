@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "../api/client";
 import type { Reservation } from "../types/api";
 import { formatEuropeanDateTime } from "../utils/dateFormat";
+import { StatusBadge } from "./ui";
 
 type Disputable = Reservation & { dispute_status?: string | null };
 
@@ -31,7 +32,7 @@ export function DisputeButton({ r, onDone }: { r: Disputable; onDone: () => void
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (r.dispute_status === "PENDING") return <p>Waiting for the donor’s answer.</p>;
+  if (r.dispute_status === "PENDING") return <p><StatusBadge status="DISPUTE_PENDING" /> Waiting for the donor’s answer.</p>;
   if (r.dispute_status === "REJECTED") return <p>The donor rejected your dispute.</p>;
 
   const expired =
