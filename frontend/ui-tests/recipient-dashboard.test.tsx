@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { apiRequest } from "../src/api/client";
@@ -23,6 +23,11 @@ function mockRecipientRequests(listings: FoodListing[], reservations: Reservatio
     if (path.startsWith("/api/v1/reservations/me?")) return page(reservations) as T;
     throw new Error(`Unexpected request: ${path}`);
   });
+}
+
+function localInput(date: Date): string {
+  const part = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${part(date.getMonth() + 1)}-${part(date.getDate())}T${part(date.getHours())}:${part(date.getMinutes())}`;
 }
 
 describe("recipient dashboard", () => {
@@ -55,6 +60,26 @@ describe("recipient dashboard", () => {
     await user.clear(screen.getByLabelText("Location"));
     await user.type(screen.getByLabelText("Location"), "nowhere");
     expect(await screen.findByRole("heading", { name: "No available donations match your filters." })).toBeTruthy();
+  });
+
+  it("removes empty location prefixes from cards and the reservation modal", async () => {
+    const user = userEvent.setup();
+    mockRecipientRequests([
+      listing(1, "Bread", "Bakery", " /  — Acibadem Mah. 12"),
+      listing(2, "Soup", "Homemade Food", "Istanbul / Kadikoy — Market Street"),
+    ], []);
+    render(<RecipientDashboard />);
+
+    const card = (await screen.findByRole("heading", { name: "Bread" })).closest(".card");
+    if (!(card instanceof HTMLElement)) throw new Error("Listing card not found");
+    expect(within(card).getByText("Location:").parentElement?.textContent).toBe("Location: Acibadem Mah. 12");
+    expect(screen.getByText("Istanbul / Kadikoy — Market Street")).toBeTruthy();
+    const reserve = within(card).getByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
+    await waitFor(() => expect(reserve.disabled).toBe(false));
+    await user.click(reserve);
+    const dialog = screen.getByRole("dialog", { name: "Make a Reservation" });
+    expect(within(dialog).getByText("Acibadem Mah. 12")).toBeTruthy();
+    expect(within(dialog).queryByText(/\/\s*—/)).toBeNull();
   });
 
   it("shows reservation statuses and only active reservation actions", async () => {
@@ -101,6 +126,7 @@ describe("recipient dashboard", () => {
   it("shows an API loading failure to the recipient", async () => {
     vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
       if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/reservations/me?")) return page([]) as T;
       throw new Error("Listings temporarily unavailable");
     });
     render(<RecipientDashboard />);
@@ -330,6 +356,7 @@ describe("recipient dashboard", () => {
   it("disables an open reservation form while a refreshed penalty check is pending or restricted", async () => {
     const user = userEvent.setup();
     let checks = 0;
+    let resolveCancel: (() => void) | undefined;
     let resolveRefresh: ((value: unknown) => void) | undefined;
     vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
       if (path === "/api/v1/reservations/me/penalty") {
@@ -337,27 +364,402 @@ describe("recipient dashboard", () => {
         if (checks === 1) return { blocked_until: null } as T;
         return new Promise<T>((resolve) => { resolveRefresh = (value) => resolve(value as T); });
       }
-      if (path === "/api/v1/reservations/12/cancel") return {} as T;
+      if (path === "/api/v1/reservations/12/cancel") return new Promise<T>((resolve) => {
+        resolveCancel = () => resolve({} as T);
+      });
       if (path.startsWith("/api/v1/reservations/me?")) return page([reservation(12, 2, "RESERVED")]) as T;
       if (path.startsWith("/api/v1/listings?")) return page([listing(1, "Available", "Seafood", "North")]) as T;
       throw new Error(`Unexpected request: ${path}`);
     });
     render(<RecipientDashboard />);
     await screen.findByRole("heading", { name: "Available" });
-    const reserve = screen.getByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
-    await waitFor(() => expect(reserve.disabled).toBe(false));
-    await user.click(reserve);
     const reservationCard = screen.getByText(/Reservation #12/).closest(".card");
     if (!(reservationCard instanceof HTMLElement)) throw new Error("Reservation card not found");
     await user.click(within(reservationCard).getByRole("button", { name: "Cancel" }));
+    const reserve = screen.getByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
+    await waitFor(() => expect(reserve.disabled).toBe(false));
+    await user.click(reserve);
+    await act(async () => { resolveCancel?.(); });
     await waitFor(() => expect(resolveRefresh).toBeDefined());
-    await screen.findByRole("heading", { name: "Available" });
+    await screen.findByRole("heading", { name: "Available", level: 4 });
     let confirm = screen.getByRole("button", { name: "Confirm Reserve" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     await act(async () => { resolveRefresh?.({ blocked_until: "2030-01-02T10:00:00Z" }); });
-    await screen.findByRole("alert");
+    await screen.findByText(/3 no-shows in 30 days/i);
     confirm = screen.getByRole("button", { name: "Confirm Reserve" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path === "/api/v1/reservations")).toBe(false);
+  });
+
+  it("validates partial reservation fields inline and submits a deadline-equal UTC pickup", async () => {
+    const user = userEvent.setup();
+    const item = listing(1, "Available", "Seafood", "North");
+    const deadline = new Date(Math.floor((Date.now() + 2 * 86400000) / 60000) * 60000);
+    item.pickup_deadline = deadline.toISOString();
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/reservations/me?")) return page([]) as T;
+      if (path.startsWith("/api/v1/listings?")) return page([item]) as T;
+      if (path === "/api/v1/reservations") return {} as T;
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    const reserve = await screen.findByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
+    await waitFor(() => expect(reserve.disabled).toBe(false));
+    await user.click(reserve);
+    const dialog = screen.getByRole("dialog", { name: "Make a Reservation" });
+    expect(within(dialog).getByText(item.pickup_location)).toBeTruthy();
+    expect(within(dialog).getByText(/UTC[+-]\d\d:\d\d/)).toBeTruthy();
+    const portions = within(dialog).getByLabelText(/Portions \(max/);
+    const time = within(dialog).getByLabelText(/Pickup date and time/);
+    expect((within(dialog).getByRole("button", { name: "Decrease portions" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(within(dialog).getByRole("button", { name: "Increase portions" }));
+    expect((portions as HTMLInputElement).value).toBe("2");
+    fireEvent.change(portions, { target: { value: "0" } });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm Reserve" }));
+    expect(within(dialog).getByText("Enter a positive whole number of portions.")).toBeTruthy();
+    expect(within(dialog).getByText("Enter a valid pickup date and time.")).toBeTruthy();
+    fireEvent.change(portions, { target: { value: "4" } });
+    fireEvent.change(time, { target: { value: localInput(new Date(Date.now() - 600000)) } });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm Reserve" }));
+    expect(within(dialog).getByText("Only 3 portion(s) left.")).toBeTruthy();
+    expect(within(dialog).getByText("Pickup time must be in the future.")).toBeTruthy();
+    expect(portions.getAttribute("aria-invalid")).toBe("true");
+    expect(time.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(portions, { target: { value: "2" } });
+    fireEvent.change(time, { target: { value: localInput(new Date(deadline.getTime() + 60000)) } });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm Reserve" }));
+    expect(within(dialog).getByText("Pickup time cannot be after the listing deadline.")).toBeTruthy();
+    expect(vi.mocked(apiRequest).mock.calls.some(([path]) => path === "/api/v1/reservations")).toBe(false);
+    fireEvent.change(time, { target: { value: localInput(deadline) } });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm Reserve" }));
+    await waitFor(() => expect(vi.mocked(apiRequest).mock.calls.some(([path, options]) =>
+      path === "/api/v1/reservations" && options?.method === "POST" &&
+      options.body === JSON.stringify({ listing_id: 1, reserved_portions: 2, scheduled_pickup_at: deadline.toISOString() })
+    )).toBe(true));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps server errors inside the modal and returns focus on close", async () => {
+    const user = userEvent.setup();
+    const item = listing(1, "Available", "Seafood", "North");
+    const deadline = new Date(Math.floor((Date.now() + 2 * 86400000) / 60000) * 60000);
+    item.pickup_deadline = deadline.toISOString();
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/reservations/me?")) return page([]) as T;
+      if (path.startsWith("/api/v1/listings?")) return page([item]) as T;
+      if (path === "/api/v1/reservations") throw new Error("Stock changed");
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    const reserve = await screen.findByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
+    await waitFor(() => expect(reserve.disabled).toBe(false));
+    await user.click(reserve);
+    const dialog = screen.getByRole("dialog", { name: "Make a Reservation" });
+    fireEvent.change(within(dialog).getByLabelText(/Pickup date and time/), { target: { value: localInput(deadline) } });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm Reserve" }));
+    expect((await within(dialog).findByRole("alert")).textContent).toContain("Stock changed");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(reserve);
+  });
+
+  it("associates a server pickup validation error with the pickup field", async () => {
+    const user = userEvent.setup();
+    const item = listing(1, "Available", "Seafood", "North");
+    const deadline = new Date(Math.floor((Date.now() + 2 * 86400000) / 60000) * 60000);
+    item.pickup_deadline = deadline.toISOString();
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/reservations/me?")) return page([]) as T;
+      if (path.startsWith("/api/v1/listings?")) return page([item]) as T;
+      if (path === "/api/v1/reservations") throw new Error("Scheduled pickup time must be in the future");
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    const reserve = await screen.findByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
+    await waitFor(() => expect(reserve.disabled).toBe(false));
+    await user.click(reserve);
+    const dialog = screen.getByRole("dialog", { name: "Make a Reservation" });
+    const time = within(dialog).getByLabelText(/Pickup date and time/);
+    fireEvent.change(time, { target: { value: localInput(deadline) } });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm Reserve" }));
+    const error = await within(dialog).findByText("Scheduled pickup time must be in the future");
+    expect(time.getAttribute("aria-invalid")).toBe("true");
+    expect(time.getAttribute("aria-describedby")).toContain(error.id);
+  });
+
+  it("retains the pickup date on portion-only edits and sends an explicitly changed date", async () => {
+    const user = userEvent.setup();
+    const original = reservation(11, 1, "RESERVED");
+    original.scheduled_pickup_at = "2030-01-05T10:15:00Z";
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/reservations/me?")) return page([original]) as T;
+      if (path.startsWith("/api/v1/listings?")) return page([]) as T;
+      if (path === "/api/v1/reservations/11") return original as T;
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    let card = (await screen.findByText(/Reservation #11/)).closest(".card");
+    if (!(card instanceof HTMLElement)) throw new Error("Reservation card not found");
+    await user.click(within(card).getByRole("button", { name: "Edit" }));
+    const originalLocal = localInput(new Date(original.scheduled_pickup_at));
+    expect((within(card).getByLabelText(/Pickup date and time/) as HTMLInputElement).value).toBe(originalLocal);
+    fireEvent.change(within(card).getByLabelText("Portions"), { target: { value: "2" } });
+    await user.click(within(card).getByRole("button", { name: "Update Reservation" }));
+    await waitFor(() => expect(vi.mocked(apiRequest).mock.calls.some(([path, options]) =>
+      path === "/api/v1/reservations/11" && options?.body === JSON.stringify({ reserved_portions: 2 })
+    )).toBe(true));
+    card = (await screen.findByText(/Reservation #11/)).closest(".card");
+    if (!(card instanceof HTMLElement)) throw new Error("Reservation card not found after refresh");
+    await user.click(within(card).getByRole("button", { name: "Edit" }));
+    const changed = "2030-01-07T13:30";
+    fireEvent.change(within(card).getByLabelText(/Pickup date and time/), { target: { value: changed } });
+    await user.click(within(card).getByRole("button", { name: "Update Reservation" }));
+    await waitFor(() => expect(vi.mocked(apiRequest).mock.calls.some(([path, options]) =>
+      path === "/api/v1/reservations/11" && options?.body === JSON.stringify({
+        reserved_portions: 1, scheduled_pickup_at: new Date(changed).toISOString(),
+      })
+    )).toBe(true));
+  });
+
+  it("filters and loads reservation pages without changing the existing listing guard", async () => {
+    const user = userEvent.setup();
+    const active = reservation(11, 1, "RESERVED");
+    const completed = [reservation(12, 2, "COMPLETED"), reservation(13, 3, "COMPLETED")];
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/listings?")) return page([listing(1, "Already reserved", "Seafood", "North")]) as T;
+      if (path.startsWith("/api/v1/reservations/me?")) {
+        const params = new URLSearchParams(path.split("?")[1]);
+        if (params.get("status") === "COMPLETED") {
+          const current = Number(params.get("page"));
+          return { data: [completed[current - 1]], page: current, page_size: 1, total_records: 2 } as T;
+        }
+        return page([active]) as T;
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByText(/Reservation #11/);
+    await user.selectOptions(screen.getByLabelText("Reservation status"), "COMPLETED");
+    expect(await screen.findByText(/Reservation #12/)).toBeTruthy();
+    expect(screen.queryByText(/Reservation #11/)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Already reserved" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Load more reservations" }));
+    expect(await screen.findByText(/Reservation #13/)).toBeTruthy();
+    expect(screen.getAllByText(/Reservation #12/)).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Load more reservations" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "My Reservations" }));
+    expect(vi.mocked(apiRequest).mock.calls.some(([path]) => {
+      const params = new URLSearchParams(path.split("?")[1]);
+      return path.startsWith("/api/v1/reservations/me?") && params.get("status") === "COMPLETED" && params.get("page") === "2";
+    })).toBe(true);
+  });
+
+  it("ignores stale reservation pages after a status filter change", async () => {
+    const user = userEvent.setup();
+    let resolveMore: ((value: unknown) => void) | undefined;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/listings?")) return page([]) as T;
+      if (path.startsWith("/api/v1/reservations/me?")) {
+        const params = new URLSearchParams(path.split("?")[1]);
+        if (params.get("status") === "ALL" && params.get("page") === "2") {
+          return new Promise<T>((resolve) => { resolveMore = (value) => resolve(value as T); });
+        }
+        if (params.get("status") === "ALL") return { data: [reservation(11, 1, "RESERVED")], page: 1, page_size: 1, total_records: 2 } as T;
+        if (params.get("status") === "COMPLETED") return page([reservation(12, 2, "COMPLETED")]) as T;
+        return page([]) as T;
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByText(/Reservation #11/);
+    await user.click(screen.getByRole("button", { name: "Load more reservations" }));
+    await waitFor(() => expect(resolveMore).toBeDefined());
+    await user.selectOptions(screen.getByLabelText("Reservation status"), "COMPLETED");
+    await screen.findByText(/Reservation #12/);
+    await act(async () => { resolveMore?.({ data: [reservation(13, 3, "RESERVED")], page: 2, page_size: 1, total_records: 2 }); });
+    expect(screen.queryByText(/Reservation #13/)).toBeNull();
+    expect(screen.getByText(/Reservation #12/)).toBeTruthy();
+  });
+
+  it("retains reservations and retries a failed next-page request", async () => {
+    const user = userEvent.setup();
+    let attempts = 0;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/listings?")) return page([]) as T;
+      if (path.startsWith("/api/v1/reservations/me?")) {
+        const params = new URLSearchParams(path.split("?")[1]);
+        if (!params.has("status")) return page([]) as T;
+        const current = Number(params.get("page"));
+        if (current === 2 && attempts++ === 0) throw new Error("Reservations page failed");
+        return { data: [reservation(current, current, "RESERVED")], page: current, page_size: 1, total_records: 2 } as T;
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByText(/Reservation #1/);
+    await user.click(screen.getByRole("button", { name: "Load more reservations" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Reservations page failed");
+    expect(screen.getByText(/Reservation #1/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Load more reservations" }));
+    expect(await screen.findByText(/Reservation #2/)).toBeTruthy();
+  });
+
+  it("allows retry when the initial reservation list fails", async () => {
+    const user = userEvent.setup();
+    let attempts = 0;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/listings?")) return page([]) as T;
+      if (path.startsWith("/api/v1/reservations/me?")) {
+        const params = new URLSearchParams(path.split("?")[1]);
+        if (!params.has("status")) return page([]) as T;
+        if (attempts++ === 0) throw new Error("Reservation list unavailable");
+        return page([reservation(12, 1, "RESERVED")]) as T;
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Reservation list unavailable");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(/Reservation #12/)).toBeTruthy();
+  });
+
+  it("retries a failed first-page refresh after a cancellation", async () => {
+    const user = userEvent.setup();
+    let attempts = 0;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/listings?")) return page([]) as T;
+      if (path === "/api/v1/reservations/12/cancel") return {} as T;
+      if (path.startsWith("/api/v1/reservations/me?")) {
+        if (!new URLSearchParams(path.split("?")[1]).has("status")) return page([]) as T;
+        attempts += 1;
+        if (attempts === 2) throw new Error("Refresh failed");
+        return page([reservation(12, 1, attempts === 1 ? "RESERVED" : "CANCELLED")]) as T;
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByText(/Reservation #12/);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Refresh failed");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    const card = screen.getByText(/Reservation #12/).closest(".card");
+    if (!(card instanceof HTMLElement)) throw new Error("Reservation card not found");
+    expect(await within(card).findByText("Cancelled")).toBeTruthy();
+  });
+
+  it("requires an explicit offset for repeated local pickup times", async () => {
+    const previousTimezone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    const now = vi.spyOn(Date, "now").mockReturnValue(new Date("2029-01-01T00:00:00Z").getTime());
+    try {
+      const user = userEvent.setup();
+      const item = listing(1, "Available", "Seafood", "North");
+      item.pickup_deadline = "2030-11-04T00:00:00Z";
+      vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+        if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+        if (path.startsWith("/api/v1/reservations/me?")) return page([]) as T;
+        if (path.startsWith("/api/v1/listings?")) return page([item]) as T;
+        if (path === "/api/v1/reservations") return {} as T;
+        throw new Error(`Unexpected request: ${path}`);
+      });
+      render(<RecipientDashboard />);
+      const reserve = await screen.findByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
+      await waitFor(() => expect(reserve.disabled).toBe(false));
+      await user.click(reserve);
+      const dialog = screen.getByRole("dialog", { name: "Make a Reservation" });
+      const time = within(dialog).getByLabelText(/Pickup date and time/);
+      fireEvent.change(time, { target: { value: "2030-03-10T02:15" } });
+      await user.click(within(dialog).getByRole("button", { name: "Confirm Reserve" }));
+      expect(within(dialog).getByText("Enter a valid pickup date and time.")).toBeTruthy();
+      fireEvent.change(time, { target: { value: "2030-11-03T01:45" } });
+      const occurrence = within(dialog).getByLabelText("Pickup time occurrence");
+      expect(within(occurrence).getByRole("option", { name: "UTC-04:00" })).toBeTruthy();
+      expect(within(occurrence).getByRole("option", { name: "UTC-05:00" })).toBeTruthy();
+      await user.click(within(dialog).getByRole("button", { name: "Confirm Reserve" }));
+      expect(within(dialog).getByText("Choose which occurrence of this local time to use.")).toBeTruthy();
+      await user.selectOptions(occurrence, "2030-11-03T06:45:00.000Z");
+      await user.click(within(dialog).getByRole("button", { name: "Confirm Reserve" }));
+      await waitFor(() => expect(vi.mocked(apiRequest).mock.calls.some(([path, options]) =>
+        path === "/api/v1/reservations" && options?.body === JSON.stringify({
+          listing_id: 1, reserved_portions: 1, scheduled_pickup_at: "2030-11-03T06:45:00.000Z",
+        })
+      )).toBe(true));
+    } finally {
+      now.mockRestore();
+      if (previousTimezone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTimezone;
+    }
+  });
+
+  it("can edit an ambiguous pickup to the other occurrence without changing its local time", async () => {
+    const previousTimezone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      const user = userEvent.setup();
+      const original = reservation(11, 1, "RESERVED");
+      original.scheduled_pickup_at = "2030-11-03T05:45:00.000Z";
+      vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+        if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+        if (path.startsWith("/api/v1/reservations/me?")) return page([original]) as T;
+        if (path.startsWith("/api/v1/listings?")) return page([]) as T;
+        if (path === "/api/v1/reservations/11") return original as T;
+        throw new Error(`Unexpected request: ${path}`);
+      });
+      render(<RecipientDashboard />);
+      const card = (await screen.findByText(/Reservation #11/)).closest(".card");
+      if (!(card instanceof HTMLElement)) throw new Error("Reservation card not found");
+      await user.click(within(card).getByRole("button", { name: "Edit" }));
+      await user.selectOptions(within(card).getByLabelText("Pickup time occurrence"), "2030-11-03T06:45:00.000Z");
+      await user.click(within(card).getByRole("button", { name: "Update Reservation" }));
+      await waitFor(() => expect(vi.mocked(apiRequest).mock.calls.some(([path, options]) =>
+        path === "/api/v1/reservations/11" && options?.body === JSON.stringify({
+          reserved_portions: 1, scheduled_pickup_at: "2030-11-03T06:45:00.000Z",
+        })
+      )).toBe(true));
+    } finally {
+      if (previousTimezone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTimezone;
+    }
+  });
+
+  it("allows a failed penalty refresh to recover from inside the modal", async () => {
+    const user = userEvent.setup();
+    let checks = 0;
+    let resolveCancel: (() => void) | undefined;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") {
+        checks += 1;
+        if (checks === 2) throw new Error("Penalty unavailable");
+        return { blocked_until: null } as T;
+      }
+      if (path === "/api/v1/reservations/12/cancel") return new Promise<T>((resolve) => {
+        resolveCancel = () => resolve({} as T);
+      });
+      if (path.startsWith("/api/v1/reservations/me?")) return page([reservation(12, 2, "RESERVED")]) as T;
+      if (path.startsWith("/api/v1/listings?")) return page([listing(1, "Available", "Seafood", "North")]) as T;
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    const card = (await screen.findByText(/Reservation #12/)).closest(".card");
+    if (!(card instanceof HTMLElement)) throw new Error("Reservation card not found");
+    await user.click(within(card).getByRole("button", { name: "Cancel" }));
+    const reserve = await screen.findByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
+    await waitFor(() => expect(reserve.disabled).toBe(false));
+    await user.click(reserve);
+    await act(async () => { resolveCancel?.(); });
+    const dialog = screen.getByRole("dialog", { name: "Make a Reservation" });
+    const retry = await within(dialog).findByRole("button", { name: "Try again" });
+    expect((within(dialog).getByRole("button", { name: "Confirm Reserve" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(retry);
+    await waitFor(() => expect((within(dialog).getByRole("button", { name: "Confirm Reserve" }) as HTMLButtonElement).disabled).toBe(false));
   });
 });
