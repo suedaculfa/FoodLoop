@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../api/client";
 import { PortionStockBar } from "../components/PortionStockBar";
 import type {
@@ -8,9 +8,12 @@ import type {
 } from "../types/api";
 import { FOOD_TYPES } from "../utils/categories";
 import { formatEuropeanDateTime, localTimeZoneName } from "../utils/dateFormat";
-import { FALLBACK_FOOD_IMAGE, resolveFoodImage } from "../utils/foodImages";
-import { DisputeButton, PenaltyBanner } from "../components/Disputes";
-import { Alert, EmptyState, StatusBadge } from "../components/ui";
+import { DisputeButton } from "../components/Disputes";
+import { Alert, Button, Card, EmptyState, Select, StatusBadge, TextField } from "../components/ui";
+
+type PenaltyState =
+  | { status: "loading" | "unverified" | "clear" }
+  | { status: "restricted"; until: string };
 
 function sanitizePortionInput(rawValue: string): string {
   return rawValue.replace(/^0+(?=\d)/, "");
@@ -22,36 +25,6 @@ function parsePortionCount(rawValue: string): number {
     return 1;
   }
   return Math.floor(parsed);
-}
-
-function normalizeCategoryKey(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-}
-
-// Older listings may be stored as "Something · Food Type".
-// The food type is always the last segment.
-function extractFoodTypeKey(listingCategory: string): string {
-  const parts = listingCategory.split(" · ");
-  return normalizeCategoryKey(parts[parts.length - 1]);
-}
-
-// Exact match only: a listing shows up under a filter only if its
-// food type is exactly the selected one.
-function matchesSelectedCategory(
-  listingCategory: string,
-  selectedFilter: string
-): boolean {
-  if (!selectedFilter || selectedFilter === "ALL") {
-    return true;
-  }
-
-  return (
-    extractFoodTypeKey(listingCategory) === normalizeCategoryKey(selectedFilter)
-  );
 }
 
 function ReservationPortionBoxes({
@@ -141,6 +114,18 @@ export function RecipientDashboard() {
   const [locationSearch, setLocationSearch] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [penalty, setPenalty] = useState<PenaltyState>({ status: "loading" });
+  const [penaltyRefresh, setPenaltyRefresh] = useState(0);
+  const [dataRefresh, setDataRefresh] = useState(0);
+  const requestId = useRef(0);
+  const penaltyRequestId = useRef(0);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const listingsHeadingRef = useRef<HTMLHeadingElement>(null);
+  const penaltyAreaRef = useRef<HTMLElement>(null);
+  const focusAfterLoad = useRef(false);
 
   const [reserveFormListingId, setReserveFormListingId] = useState<
     number | null
@@ -157,30 +142,110 @@ export function RecipientDashboard() {
   const [editTimeInput, setEditTimeInput] = useState<string>("16:00");
   const [savingEdit, setSavingEdit] = useState(false);
 
-  const loadData = async () => {
+  const listingPath = useCallback((requestedPage: number) => {
+    const params = new URLSearchParams({ page: String(requestedPage), page_size: "100" });
+    if (foodTypeFilter !== "ALL") params.set("category", foodTypeFilter);
+    if (locationSearch.trim()) params.set("location", locationSearch.trim());
+    return `/api/v1/listings?${params}`;
+  }, [foodTypeFilter, locationSearch]);
+
+  const loadData = useCallback(async () => {
+    const currentRequest = ++requestId.current;
     setLoading(true);
+    setLoadingMore(false);
     setError(null);
+    setListings([]);
+    setPage(1);
+    setHasMore(false);
+    focusAfterLoad.current = false;
     try {
       const [listingsRes, reservationsRes] = await Promise.all([
-        apiRequest<PaginatedResponse<FoodListing>>(
-          "/api/v1/listings?page=1&page_size=100"
-        ),
+        apiRequest<PaginatedResponse<FoodListing>>(listingPath(1)),
         apiRequest<PaginatedResponse<Reservation>>(
           "/api/v1/reservations/me?page=1&page_size=50"
         ),
       ]);
+      if (currentRequest !== requestId.current) return;
       setListings(listingsRes.data);
       setReservations(reservationsRes.data);
+      setPage(listingsRes.page);
+      setHasMore(listingsRes.page * listingsRes.page_size < listingsRes.total_records);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load data");
+      if (currentRequest === requestId.current) {
+        setError(err instanceof Error ? err.message : "Failed to load data");
+      }
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) setLoading(false);
+    }
+  }, [listingPath]);
+
+  useEffect(() => {
+    loadData();
+    return () => { requestId.current += 1; };
+  }, [loadData, dataRefresh]);
+
+  useEffect(() => {
+    const currentRequest = ++penaltyRequestId.current;
+    apiRequest<{ blocked_until: string | null }>("/api/v1/reservations/me/penalty")
+      .then((result) => {
+        if (currentRequest !== penaltyRequestId.current) return;
+        if (result.blocked_until === null) {
+          setPenalty({ status: "clear" });
+        } else if (typeof result.blocked_until === "string" && !Number.isNaN(Date.parse(result.blocked_until))) {
+          setPenalty({ status: "restricted", until: result.blocked_until });
+        } else {
+          setPenalty({ status: "unverified" });
+        }
+      })
+      .catch(() => {
+        if (currentRequest === penaltyRequestId.current) setPenalty({ status: "unverified" });
+      });
+    return () => { penaltyRequestId.current += 1; };
+  }, [penaltyRefresh]);
+
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
+
+  const refreshPenalty = () => {
+    penaltyRequestId.current += 1;
+    setPenalty({ status: "loading" });
+    setPenaltyRefresh((value) => value + 1);
+  };
+
+  const refreshData = () => {
+    refreshPenalty();
+    setDataRefresh((value) => value + 1);
+  };
+
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return;
+    const currentRequest = requestId.current;
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const result = await apiRequest<PaginatedResponse<FoodListing>>(listingPath(page + 1));
+      if (currentRequest !== requestId.current) return;
+      setListings((existing) => [...existing, ...result.data]);
+      setPage(result.page);
+      const more = result.page * result.page_size < result.total_records;
+      setHasMore(more);
+      focusAfterLoad.current = !more;
+    } catch (err) {
+      if (currentRequest === requestId.current) {
+        setError(err instanceof Error ? err.message : "Failed to load more donations");
+      }
+    } finally {
+      if (currentRequest === requestId.current) setLoadingMore(false);
     }
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (!loadingMore && focusAfterLoad.current) {
+      focusAfterLoad.current = false;
+      listingsHeadingRef.current?.focus();
+    }
+  }, [loadingMore]);
 
   const listingById = useMemo(() => {
     const map = new Map<number, FoodListing>();
@@ -201,12 +266,14 @@ export function RecipientDashboard() {
   }, [reservations]);
 
   const openReserveBox = (item: FoodListing) => {
+    if (penalty.status !== "clear") return;
     setReserveFormListingId(item.listing_id);
     setReservePortionsInput("1");
     setReserveTimeInput("16:00");
   };
 
   const handleReserve = async (listingId: number) => {
+    if (penalty.status !== "clear") return;
     setError(null);
     setReserving(true);
     try {
@@ -221,7 +288,7 @@ export function RecipientDashboard() {
         }),
       });
       setReserveFormListingId(null);
-      await loadData();
+      refreshData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to reserve");
     } finally {
@@ -249,7 +316,7 @@ export function RecipientDashboard() {
         }),
       });
       setEditingReservationId(null);
-      await loadData();
+      refreshData();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to update reservation"
@@ -265,14 +332,13 @@ export function RecipientDashboard() {
       await apiRequest(`/api/v1/reservations/${reservationId}/cancel`, {
         method: "POST",
       });
-      await loadData();
+      refreshData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to cancel");
     }
   };
 
   const visibleListings = useMemo(() => {
-    const normalizedLoc = locationSearch.trim().toLowerCase();
     return listings.filter((item) => {
       if (activeReservedListingIds.has(item.listing_id)) {
         return false;
@@ -280,46 +346,44 @@ export function RecipientDashboard() {
       if (item.available_portions <= 0) {
         return false;
       }
-      if (!matchesSelectedCategory(item.food_category, foodTypeFilter)) {
-        return false;
-      }
-      if (
-        normalizedLoc &&
-        !item.pickup_location.toLowerCase().includes(normalizedLoc)
-      ) {
-        return false;
-      }
       return true;
     });
-  }, [listings, activeReservedListingIds, foodTypeFilter, locationSearch]);
+  }, [listings, activeReservedListingIds]);
 
   return (
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Recipient Dashboard</h2>
-      {error && <Alert variant="error">{error}</Alert>}
-      <section id="recipient-disputes" aria-label="Disputes and penalties">
-        <PenaltyBanner refresh={reservations} />
+      {error && <div ref={errorRef} tabIndex={-1}><Alert variant="error">{error}</Alert></div>}
+      <section id="recipient-disputes" aria-label="Disputes and penalties" ref={penaltyAreaRef} tabIndex={-1}>
+        {penalty.status === "loading" && <p role="status">Checking reservation status...</p>}
+        {penalty.status === "restricted" && (
+          <Alert variant="error">
+            3 no-shows in 30 days. You can reserve again after{" "}
+            {formatEuropeanDateTime(penalty.until)}.
+          </Alert>
+        )}
+        {penalty.status === "unverified" && (
+          <Alert variant="warning">
+            Your reservation status cannot be verified. Reservations are unavailable until it can be checked.{" "}
+            <Button variant="secondary" onClick={() => {
+              refreshPenalty();
+              penaltyAreaRef.current?.focus();
+            }}>Try again</Button>
+          </Alert>
+        )}
         <p>Dispute actions are shown on eligible reservations below.</p>
       </section>
 
-      <div
-        style={{
-          display: "flex",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 16,
-        }}
-      >
-        <div className="field">
-        <label htmlFor="food-type-filter">Food type</label>
-        <select
+      <h3 id="available-listings" ref={listingsHeadingRef} tabIndex={-1}>Available Listings</h3>
+      <p>Browse available food donations and reserve portions for pickup.</p>
+      <Card className="mb-6 grid gap-4 md:grid-cols-[1fr_2fr]">
+        <Select
           id="food-type-filter"
+          label="Food type"
           value={foodTypeFilter}
-          onChange={(e) => setFoodTypeFilter(e.target.value)}
-          style={{
-            padding: "8px 12px",
-            borderRadius: 8,
-            border: "1px solid var(--border)",
+          onChange={(e) => {
+            requestId.current += 1;
+            setFoodTypeFilter(e.target.value);
           }}
         >
           <option value="ALL">All Food Types</option>
@@ -328,60 +392,39 @@ export function RecipientDashboard() {
               {type}
             </option>
           ))}
-        </select>
-        </div>
-        <div className="field">
-        <label htmlFor="location-filter">Location</label>
-        <input
+        </Select>
+        <TextField
           id="location-filter"
+          label="Location"
           type="text"
           placeholder="Search location..."
           value={locationSearch}
-          onChange={(e) => setLocationSearch(e.target.value)}
-          style={{
-            padding: "8px 12px",
-            borderRadius: 8,
-            border: "1px solid var(--border)",
-            minWidth: 220,
+          onChange={(e) => {
+            requestId.current += 1;
+            setLocationSearch(e.target.value);
           }}
         />
-        </div>
-      </div>
+      </Card>
 
-      <h3 id="available-listings">Available Food Donations</h3>
       {loading ? (
-        <p style={{ color: "var(--muted)" }}>Loading donations...</p>
-      ) : visibleListings.length === 0 ? (
-        <EmptyState title="No available donations match your filters." />
+        <p role="status" aria-live="polite" style={{ color: "var(--muted)" }}>Loading donations...</p>
+      ) : visibleListings.length === 0 && !hasMore && !error ? (
+        <EmptyState
+          title="No available donations match your filters."
+          description="Try another category or location."
+          action={<Button variant="secondary" onClick={() => {
+            requestId.current += 1;
+            setFoodTypeFilter("ALL");
+            setLocationSearch("");
+          }}>Clear filters</Button>}
+        />
       ) : (
         <div className="grid">
           {visibleListings.map((item) => {
             const isFormOpen = reserveFormListingId === item.listing_id;
-            const imageUrl = resolveFoodImage(
-              item.title,
-              item.description,
-              item.food_category
-            );
 
             return (
-              <div key={item.listing_id} className="card">
-                <img
-                  src={imageUrl}
-                  alt={item.title}
-                  onError={(e) => {
-                    if (e.currentTarget.src !== FALLBACK_FOOD_IMAGE) {
-                      e.currentTarget.src = FALLBACK_FOOD_IMAGE;
-                    }
-                  }}
-                  style={{
-                    width: "100%",
-                    height: 150,
-                    objectFit: "cover",
-                    borderRadius: 8,
-                    marginBottom: 10,
-                  }}
-                />
-
+              <Card key={item.listing_id}>
                 <div
                   style={{
                     display: "flex",
@@ -406,6 +449,7 @@ export function RecipientDashboard() {
                   available={item.available_portions}
                   reserved={item.reserved_portions}
                   completed={item.completed_portions}
+                  showZeroCounts
                 />
 
                 <div style={{ fontSize: "0.85rem", marginTop: 12 }}>
@@ -464,7 +508,7 @@ export function RecipientDashboard() {
                       <button
                         type="button"
                         className="btn"
-                        disabled={reserving}
+                        disabled={reserving || penalty.status !== "clear"}
                         onClick={() => handleReserve(item.listing_id)}
                       >
                         {reserving ? "Reserving..." : "Confirm Reserve"}
@@ -482,18 +526,26 @@ export function RecipientDashboard() {
                     </div>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    className="btn"
+                  <Button
                     style={{ marginTop: 14 }}
+                    disabled={penalty.status !== "clear"}
                     onClick={() => openReserveBox(item)}
                   >
                     Reserve Portions
-                  </button>
+                  </Button>
                 )}
-              </div>
+              </Card>
             );
           })}
+        </div>
+      )}
+      {!loading && hasMore && (
+        <div className="mt-6 text-center">
+          {visibleListings.length === 0 && <p role="status">No available donations on this page. More results may be available.</p>}
+          <Button variant="secondary" disabled={loadingMore} onClick={loadMore}>
+            {loadingMore ? "Loading more..." : "Load more"}
+          </Button>
+          {loadingMore && <span className="sr-only" role="status">Loading more donations...</span>}
         </div>
       )}
 
@@ -598,7 +650,7 @@ export function RecipientDashboard() {
                         : `Reserved: ${formatEuropeanDateTime(r.reserved_at)}`}
                     </div>
                     
-                    <DisputeButton r={r} onDone={loadData} />
+                    <DisputeButton r={r} onDone={refreshData} />
                     {r.status === "RESERVED" && (
                       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
                         <button

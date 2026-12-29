@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../api/client";
 import type { Reservation } from "../types/api";
-import { formatEuropeanDateTime } from "../utils/dateFormat";
 import { StatusBadge } from "./ui";
 
 type Disputable = Reservation & { dispute_status?: string | null };
@@ -9,24 +8,6 @@ type Disputable = Reservation & { dispute_status?: string | null };
 const DAY_MS = 24 * 60 * 60 * 1000;
 const message = (err: unknown) =>
   err instanceof Error ? err.message : "Something went wrong";
-
-export function PenaltyBanner({ refresh }: { refresh: unknown }) {
-  const [until, setUntil] = useState<string | null>(null);
-
-  useEffect(() => {
-    apiRequest<{ blocked_until: string | null }>("/api/v1/reservations/me/penalty")
-      .then((res) => setUntil(res.blocked_until))
-      .catch(() => setUntil(null));
-  }, [refresh]);
-
-  if (!until) return null;
-  return (
-    <div className="alert-error" role="alert">
-      3 no-shows in 30 days. You can reserve again after{" "}
-      {formatEuropeanDateTime(until)}.
-    </div>
-  );
-}
 
 export function DisputeButton({ r, onDone }: { r: Disputable; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
