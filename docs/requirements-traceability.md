@@ -28,7 +28,7 @@ requirements](./non-functional-requirements.md), and
 | [test_frontend_serving.py](../backend/tests/test_frontend_serving.py) | React static assets, SPA refresh, and unknown API 404 behavior | Browser interactions, navigation, forms, and API error UX |
 | [test_admin_seed.py](../backend/tests/test_admin_seed.py) | Required/minimum-length Admin secret, hashing, rotation, and no secret in seeder output | Deployment secret injection and full image/log inspection |
 | [test_reservation_lifecycle.py](../backend/tests/test_reservation_lifecycle.py) | Separate-session partial-allocation concurrency; cancellation, terminal-state, no-show, completion, dispute, suspension, and test-database safety behavior | Full role/organization matrix, rolling no-show policy boundaries, deployed scale-to-zero behavior |
-| [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build; Docker build job added under BL-CI-03 | Hosted Docker build execution, image publication, migration upgrade/recovery, and Azure deployment |
+| [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build; Docker build job added under BL-CI-03 | Image publication, migration upgrade/recovery, and Azure deployment |
 
 PR #5's final head `62cefa5` recorded a full SQL Server backend run of
 `44 passed` locally and in Actions run `49900581665`; the backend and
@@ -141,7 +141,14 @@ requirements; its release and verification gates remain open.
   that successful allocations never exceed the listing's available portions.
 * CI results are available as GitHub Actions job logs; the workflow does not
   upload test or build artifacts (BL-CI-02). The BL-CI-03 Docker build job
-  requires hosted CI verification. A main-based isolated worktree at base
+  passed in hosted CI for PR #15 commit
+  `ef849483cae6d5bd61c47f9fcb541d0aba116b1d`. The same PR-triggered run passed
+  the SQL Server backend tests (44 passed) and frontend lint/build. See the
+  [frontend lint/build job](https://github.com/suedaculfa/FoodLoop/actions/runs/52743618709/job/163242742685),
+  [backend SQL Server test job](https://github.com/suedaculfa/FoodLoop/actions/runs/52743618709/job/163242742659),
+  and [Docker image build job](https://github.com/suedaculfa/FoodLoop/actions/runs/52743618709/job/163242742356).
+  The frontend job ran lint and production build, not Vitest. CI does not
+  publish the image or deploy. A main-based isolated worktree at base
   `713ef56` with the BL-CI-03 changes built locally without `backend/public`;
   the image contains `/app/public/index.html`. This does not verify runtime
   behavior. Migration-upgrade, image-publication, and deployment validation
