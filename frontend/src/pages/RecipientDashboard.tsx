@@ -110,10 +110,15 @@ function isoToHhMm(iso?: string | null): string {
 export function RecipientDashboard() {
   const [listings, setListings] = useState<FoodListing[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [reservationListings, setReservationListings] = useState<Map<number, FoodListing>>(new Map());
   const [foodTypeFilter, setFoodTypeFilter] = useState<string>("ALL");
   const [locationSearch, setLocationSearch] = useState<string>("");
+  const [debouncedLocation, setDebouncedLocation] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [loadingReservations, setLoadingReservations] = useState(true);
+  const [reservationsAvailable, setReservationsAvailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reservationError, setReservationError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -145,11 +150,20 @@ export function RecipientDashboard() {
   const listingPath = useCallback((requestedPage: number) => {
     const params = new URLSearchParams({ page: String(requestedPage), page_size: "100" });
     if (foodTypeFilter !== "ALL") params.set("category", foodTypeFilter);
-    if (locationSearch.trim()) params.set("location", locationSearch.trim());
+    if (debouncedLocation.trim()) params.set("location", debouncedLocation.trim());
     return `/api/v1/listings?${params}`;
-  }, [foodTypeFilter, locationSearch]);
+  }, [foodTypeFilter, debouncedLocation]);
 
-  const loadData = useCallback(async () => {
+  useEffect(() => {
+    if (locationSearch === debouncedLocation) return;
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setDebouncedLocation(locationSearch);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [locationSearch, debouncedLocation]);
+
+  const loadListings = useCallback(async () => {
     const currentRequest = ++requestId.current;
     setLoading(true);
     setLoadingMore(false);
@@ -159,15 +173,9 @@ export function RecipientDashboard() {
     setHasMore(false);
     focusAfterLoad.current = false;
     try {
-      const [listingsRes, reservationsRes] = await Promise.all([
-        apiRequest<PaginatedResponse<FoodListing>>(listingPath(1)),
-        apiRequest<PaginatedResponse<Reservation>>(
-          "/api/v1/reservations/me?page=1&page_size=50"
-        ),
-      ]);
+      const listingsRes = await apiRequest<PaginatedResponse<FoodListing>>(listingPath(1));
       if (currentRequest !== requestId.current) return;
       setListings(listingsRes.data);
-      setReservations(reservationsRes.data);
       setPage(listingsRes.page);
       setHasMore(listingsRes.page * listingsRes.page_size < listingsRes.total_records);
     } catch (err) {
@@ -180,9 +188,37 @@ export function RecipientDashboard() {
   }, [listingPath]);
 
   useEffect(() => {
-    loadData();
+    loadListings();
     return () => { requestId.current += 1; };
-  }, [loadData, dataRefresh]);
+  }, [loadListings, dataRefresh]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<PaginatedResponse<Reservation>>("/api/v1/reservations/me?page=1&page_size=50")
+      .then((result) => {
+        if (!active) return;
+        setReservations(result.data);
+        setReservationError(null);
+        setReservationsAvailable(true);
+        setLoadingReservations(false);
+        const ids = [...new Set(result.data.map((item) => item.listing_id))];
+        ids.forEach((id) => {
+          apiRequest<FoodListing>(`/api/v1/listings/${id}`)
+            .then((detail) => {
+              if (!active) return;
+              setReservationListings((existing) => new Map(existing).set(id, detail));
+            })
+            .catch(() => {});
+        });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setReservationError(err instanceof Error ? err.message : "Failed to load data");
+        setReservationsAvailable(false);
+        setLoadingReservations(false);
+      });
+    return () => { active = false; };
+  }, [dataRefresh]);
 
   useEffect(() => {
     const currentRequest = ++penaltyRequestId.current;
@@ -204,8 +240,8 @@ export function RecipientDashboard() {
   }, [penaltyRefresh]);
 
   useEffect(() => {
-    if (error) errorRef.current?.focus();
-  }, [error]);
+    if (error || reservationError) errorRef.current?.focus();
+  }, [error, reservationError]);
 
   const refreshPenalty = () => {
     penaltyRequestId.current += 1;
@@ -215,6 +251,7 @@ export function RecipientDashboard() {
 
   const refreshData = () => {
     refreshPenalty();
+    setLoadingReservations(true);
     setDataRefresh((value) => value + 1);
   };
 
@@ -246,14 +283,6 @@ export function RecipientDashboard() {
       listingsHeadingRef.current?.focus();
     }
   }, [loadingMore]);
-
-  const listingById = useMemo(() => {
-    const map = new Map<number, FoodListing>();
-    for (const item of listings) {
-      map.set(item.listing_id, item);
-    }
-    return map;
-  }, [listings]);
 
   const activeReservedListingIds = useMemo(() => {
     const ids = new Set<number>();
@@ -353,13 +382,17 @@ export function RecipientDashboard() {
   return (
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Recipient Dashboard</h2>
-      {error && <div ref={errorRef} tabIndex={-1}><Alert variant="error">{error}</Alert></div>}
+      {(reservationError || error) && <div ref={errorRef} tabIndex={-1}><Alert variant="error">{reservationError || error}</Alert></div>}
       <section id="recipient-disputes" aria-label="Disputes and penalties" ref={penaltyAreaRef} tabIndex={-1}>
         {penalty.status === "loading" && <p role="status">Checking reservation status...</p>}
         {penalty.status === "restricted" && (
           <Alert variant="error">
             3 no-shows in 30 days. You can reserve again after{" "}
-            {formatEuropeanDateTime(penalty.until)}.
+            {formatEuropeanDateTime(penalty.until)}.{" "}
+            <Button variant="secondary" onClick={() => {
+              refreshPenalty();
+              penaltyAreaRef.current?.focus();
+            }}>Refresh status</Button>
           </Alert>
         )}
         {penalty.status === "unverified" && (
@@ -400,15 +433,14 @@ export function RecipientDashboard() {
           placeholder="Search location..."
           value={locationSearch}
           onChange={(e) => {
-            requestId.current += 1;
             setLocationSearch(e.target.value);
           }}
         />
       </Card>
 
-      {loading ? (
+      {loading || loadingReservations || locationSearch !== debouncedLocation ? (
         <p role="status" aria-live="polite" style={{ color: "var(--muted)" }}>Loading donations...</p>
-      ) : visibleListings.length === 0 && !hasMore && !error ? (
+      ) : !reservationsAvailable ? null : visibleListings.length === 0 && !hasMore && !error ? (
         <EmptyState
           title="No available donations match your filters."
           description="Try another category or location."
@@ -539,7 +571,7 @@ export function RecipientDashboard() {
           })}
         </div>
       )}
-      {!loading && hasMore && (
+      {!loading && !loadingReservations && reservationsAvailable && locationSearch === debouncedLocation && hasMore && (
         <div className="mt-6 text-center">
           {visibleListings.length === 0 && <p role="status">No available donations on this page. More results may be available.</p>}
           <Button variant="secondary" disabled={loadingMore} onClick={loadMore}>
@@ -556,7 +588,7 @@ export function RecipientDashboard() {
         <div className="grid">
           {reservations.map((r) => {
             const isEditing = editingReservationId === r.reservation_id;
-            const relatedListing = listingById.get(r.listing_id);
+            const relatedListing = reservationListings.get(r.listing_id);
 
             return (
               <div key={r.reservation_id} className="card">

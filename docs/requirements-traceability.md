@@ -52,6 +52,14 @@ BL-FR-08 and BL-FR-06 Recipient validation on 2026-12-29, from `frontend`:
 `npm run lint` passed with 7 pre-existing warnings. The Recipient UI tests
 mock API responses and do not establish real API or browser acceptance.
 
+PR #12 review fixes for FR-REC-01, FR-REC-04, FR-REC-05, FR-REC-11 and
+FR-REC-13 (BL-FR-08 and BL-FR-06) on 2026-12-30, from `frontend`:
+`npm test` passed 3 Node tests and 22 Vitest tests; `npm run lint` passed
+with 7 existing warnings; `npm run build` passed. Mocked UI tests cover
+reservation titles across filters, debounced location requests, and
+restriction refresh after a failed check. Real API and browser acceptance
+remain outstanding.
+
 ## Functional requirement traceability
 
 DR-25 approves the current-behavior portions of MVP FR IDs within each row's
