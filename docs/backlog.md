@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Implementation Backlog
 description: Human-approved FoodLoop decision records and prioritized implementation tasks with dependencies and acceptance criteria
-ms.date: 2026-12-28
+ms.date: 2026-12-30
 ---
 
 ## Document control
@@ -190,6 +190,7 @@ foreach ($id in $ids) {
 | BL-CI-01 | P0 | Done | Platform/DevOps agent; QA agent; Backend agent; Frontend agent | BL-TEST-01 | Added GitHub Actions backend-test and frontend lint/build jobs with no deployment; user confirmed GitHub Actions passed after ODBC Driver 18 installation | `ea846c9`; PR #1; merged as `696120c` |
 | BL-API-01 | P0 | Not started | Architecture agent; Backend agent; QA agent | BL-TEST-01, BL-CI-01 | Capture OpenAPI for the approved current routes; test authorization, methods, schemas, status codes, and existing FastAPI error behavior | - |
 | BL-CI-02 | P2 | Not started | Platform/DevOps agent; Security agent; QA agent | BL-CI-01 | Upload backend test results and frontend lint/build output as workflow artifacts (current CI keeps only job logs; finding C26); decide and document the trigger policy because `push` and `pull_request` both run on branch work; cache backend dependencies; add dependency and secret scanning suited to the repository; add no deployment step | - |
+| BL-CI-03 | P1 | In progress; owner-authorized; mentor approval pending | Platform/DevOps agent; QA agent; Human approver | BL-CI-01, BL-DOCKER-01 | Add a build-only CI job for the combined Docker image using the repository-root context; validate a clean tracked-files build and its frontend index without publishing or deployment. Preserve existing jobs and triggers. | Owner authorized implementation on 2026-12-30; this is not mentor approval or acceptance. A main-based isolated worktree at base `713ef56` with the BL-CI-03 changes built locally without `backend/public`; the image contains `/app/public/index.html`. Hosted CI evidence remains pending. |
 
 ## M2: Combined Docker image
 

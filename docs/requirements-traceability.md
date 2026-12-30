@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Requirements Traceability
 description: Mapping from FoodLoop requirements to source evidence, existing tests, and remaining verification
-ms.date: 2026-12-28
+ms.date: 2026-12-30
 ---
 
 ## Document control
@@ -28,7 +28,7 @@ requirements](./non-functional-requirements.md), and
 | [test_frontend_serving.py](../backend/tests/test_frontend_serving.py) | React static assets, SPA refresh, and unknown API 404 behavior | Browser interactions, navigation, forms, and API error UX |
 | [test_admin_seed.py](../backend/tests/test_admin_seed.py) | Required/minimum-length Admin secret, hashing, rotation, and no secret in seeder output | Deployment secret injection and full image/log inspection |
 | [test_reservation_lifecycle.py](../backend/tests/test_reservation_lifecycle.py) | Separate-session partial-allocation concurrency; cancellation, terminal-state, no-show, completion, dispute, suspension, and test-database safety behavior | Full role/organization matrix, rolling no-show policy boundaries, deployed scale-to-zero behavior |
-| [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build | Docker build/publish, migration upgrade/recovery, and Azure deployment |
+| [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint and production build; Docker build job added under BL-CI-03 | Hosted Docker build execution, image publication, migration upgrade/recovery, and Azure deployment |
 
 PR #5's final head `62cefa5` recorded a full SQL Server backend run of
 `44 passed` locally and in Actions run `49900581665`; the backend and
@@ -140,5 +140,14 @@ requirements; its release and verification gates remain open.
 * The expected concurrency test uses separate database sessions and asserts
   that successful allocations never exceed the listing's available portions.
 * CI results are available as GitHub Actions job logs; the workflow does not
-  upload test or build artifacts (BL-CI-02). Docker, migration-upgrade,
-  image-publication, and deployment validation gates remain backlog work.
+  upload test or build artifacts (BL-CI-02). The BL-CI-03 Docker build job
+  requires hosted CI verification. A main-based isolated worktree at base
+  `713ef56` with the BL-CI-03 changes built locally without `backend/public`;
+  the image contains `/app/public/index.html`. This does not verify runtime
+  behavior. Migration-upgrade, image-publication, and deployment validation
+  gates remain backlog work.
+* On 2026-12-30, from the isolated worktree root,
+  `docker build --tag foodloop-bl-ci-03-validation:b70de14b-713ef56 .`
+  exited 0; the repeat build used cache. The first build ran the frontend build.
+  `docker run --rm --entrypoint /bin/sh foodloop-bl-ci-03-validation:b70de14b-713ef56 -c 'test -f /app/public/index.html && echo PASS:/app/public/index.html'`
+  exited 0 and printed `PASS:/app/public/index.html`.
