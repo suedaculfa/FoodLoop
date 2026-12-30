@@ -163,10 +163,14 @@ describe("recipient dashboard", () => {
 
   it("does not offer reservations when the reservation list fails to load", async () => {
     const user = userEvent.setup();
+    let reservationsAvailable = false;
     vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
       if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
       if (path.startsWith("/api/v1/listings?")) return page([listing(1, "Available", "Seafood", "North")]) as T;
-      if (path.startsWith("/api/v1/reservations/me?")) throw new Error("Reservations unavailable");
+      if (path.startsWith("/api/v1/reservations/me?")) {
+        if (!reservationsAvailable) throw new Error("Reservations unavailable");
+        return page([]) as T;
+      }
       throw new Error(`Unexpected request: ${path}`);
     });
     render(<RecipientDashboard />);
@@ -177,6 +181,12 @@ describe("recipient dashboard", () => {
     )).toHaveLength(2));
     expect(screen.getByRole("alert").textContent).toContain("Reservations unavailable");
     expect(screen.queryByRole("button", { name: "Reserve Portions" })).toBeNull();
+    reservationsAvailable = true;
+    await user.click(screen.getByRole("button", { name: "Retry reservations" }));
+    expect(await screen.findByRole("button", { name: "Reserve Portions" })).toBeTruthy();
+    expect(vi.mocked(apiRequest).mock.calls.filter(([path]) =>
+      path.startsWith("/api/v1/listings?")
+    )).toHaveLength(2);
   });
 
   it("loads the next filtered page without duplicating or omitting listings", async () => {

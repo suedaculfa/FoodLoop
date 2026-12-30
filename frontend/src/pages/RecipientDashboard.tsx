@@ -125,6 +125,7 @@ export function RecipientDashboard() {
   const [penalty, setPenalty] = useState<PenaltyState>({ status: "loading" });
   const [penaltyRefresh, setPenaltyRefresh] = useState(0);
   const [dataRefresh, setDataRefresh] = useState(0);
+  const [reservationRefresh, setReservationRefresh] = useState(0);
   const requestId = useRef(0);
   const penaltyRequestId = useRef(0);
   const errorRef = useRef<HTMLDivElement>(null);
@@ -218,7 +219,7 @@ export function RecipientDashboard() {
         setLoadingReservations(false);
       });
     return () => { active = false; };
-  }, [dataRefresh]);
+  }, [dataRefresh, reservationRefresh]);
 
   useEffect(() => {
     const currentRequest = ++penaltyRequestId.current;
@@ -382,7 +383,18 @@ export function RecipientDashboard() {
   return (
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Recipient Dashboard</h2>
-      {(reservationError || error) && <div ref={errorRef} tabIndex={-1}><Alert variant="error">{reservationError || error}</Alert></div>}
+      {(reservationError || error) && (
+        <div ref={errorRef} tabIndex={-1}>
+          <Alert variant="error">
+            {reservationError || error}
+            {reservationError && <>{" "}<Button variant="secondary" onClick={() => {
+              setLoadingReservations(true);
+              setReservationError(null);
+              setReservationRefresh((value) => value + 1);
+            }}>Retry reservations</Button></>}
+          </Alert>
+        </div>
+      )}
       <section id="recipient-disputes" aria-label="Disputes and penalties" ref={penaltyAreaRef} tabIndex={-1}>
         {penalty.status === "loading" && <p role="status">Checking reservation status...</p>}
         {penalty.status === "restricted" && (
