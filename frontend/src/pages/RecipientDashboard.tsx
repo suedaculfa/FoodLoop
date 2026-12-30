@@ -20,6 +20,29 @@ const reservationFilters: { value: ReservationFilter; label: string }[] = [
   { value: "NO_SHOW", label: "No-show" },
 ];
 
+const categoryArtwork = new Map<string, { icon: string; color: string }>([
+  ["fast food", { icon: "lunch_dining", color: "#fef6d8" }],
+  ["traditional food", { icon: "dinner_dining", color: "#fce8e6" }],
+  ["seafood", { icon: "set_meal", color: "#e8f1fc" }],
+  ["grill", { icon: "outdoor_grill", color: "#fff0e5" }],
+  ["homemade food", { icon: "soup_kitchen", color: "#e6f4ea" }],
+  ["street food", { icon: "takeout_dining", color: "#fef6d8" }],
+  ["bakery & pastry", { icon: "bakery_dining", color: "#fff0e5" }],
+  ["dessert", { icon: "icecream", color: "#fce8e6" }],
+  ["meat", { icon: "kebab_dining", color: "#fce8e6" }],
+  ["bakery", { icon: "bakery_dining", color: "#fff0e5" }],
+  ["produce", { icon: "eco", color: "#e6f4ea" }],
+  ["non-perishable", { icon: "inventory_2", color: "#fef6d8" }],
+  ["dairy", { icon: "egg_alt", color: "#e8f1fc" }],
+  ["prepared meals", { icon: "dinner_dining", color: "#e6f4ea" }],
+]);
+const fallbackArtwork = { icon: "restaurant", color: "#ebefe5" };
+
+function artworkForCategory(category: string) {
+  const parts = category.split(" · ");
+  return categoryArtwork.get(parts[parts.length - 1].trim().toLowerCase()) ?? fallbackArtwork;
+}
+
 type PenaltyState =
   | { status: "loading" | "unverified" | "clear" }
   | { status: "restricted"; until: string };
@@ -118,6 +141,7 @@ function offsetLabel(date: Date): string {
 }
 
 export function RecipientDashboard() {
+  const [categoryFontLoaded, setCategoryFontLoaded] = useState(false);
   const [listings, setListings] = useState<FoodListing[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [reservationGuard, setReservationGuard] = useState<Reservation[]>([]);
@@ -146,6 +170,26 @@ export function RecipientDashboard() {
   const reservationsHeadingRef = useRef<HTMLHeadingElement>(null);
   const penaltyAreaRef = useRef<HTMLElement>(null);
   const focusAfterLoad = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!document.fonts) {
+      console.warn("Material Symbols font loading is unavailable; category icons are hidden.");
+      return;
+    }
+    document.fonts.load('24px "Material Symbols Outlined"')
+      .then((fonts) => {
+        if (fonts.length === 0) {
+          console.warn("Material Symbols font was not found; category icons are hidden.");
+        } else if (active) {
+          setCategoryFontLoaded(true);
+        }
+      })
+      .catch((error: unknown) => {
+        console.warn("Material Symbols font could not load; category icons are hidden.", error);
+      });
+    return () => { active = false; };
+  }, []);
 
   const [reserveListing, setReserveListing] = useState<FoodListing | null>(null);
   const [reservePortionsInput, setReservePortionsInput] =
@@ -561,6 +605,26 @@ export function RecipientDashboard() {
         <div className="grid">
           {visibleListings.map((item) => (
               <Card key={item.listing_id}>
+                <div
+                  aria-hidden="true"
+                  data-testid="category-artwork"
+                  style={{
+                    aspectRatio: "16 / 5",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: artworkForCategory(item.food_category).color,
+                    borderRadius: "var(--radius-md)",
+                    color: "var(--color-primary)",
+                    marginBottom: 16,
+                  }}
+                >
+                  {categoryFontLoaded && (
+                    <span className="material-symbols-outlined" style={{ fontSize: 48 }}>
+                      {artworkForCategory(item.food_category).icon}
+                    </span>
+                  )}
+                </div>
                 <div
                   style={{
                     display: "flex",

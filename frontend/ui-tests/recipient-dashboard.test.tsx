@@ -31,6 +31,81 @@ function localInput(date: Date): string {
 }
 
 describe("recipient dashboard", () => {
+  it("shows decorative category bands for known, legacy, and unknown categories", async () => {
+    const categories = [
+      ["Fast Food", "lunch_dining"],
+      ["Traditional Food", "dinner_dining"],
+      ["Seafood", "set_meal"],
+      ["Grill", "outdoor_grill"],
+      ["Homemade Food", "soup_kitchen"],
+      ["Street Food", "takeout_dining"],
+      ["Legacy · Bakery & Pastry", "bakery_dining"],
+      [" dessert ", "icecream"],
+      ["Meat", "kebab_dining"],
+      ["Bakery", "bakery_dining"],
+      ["Produce", "eco"],
+      ["Non-perishable", "inventory_2"],
+      ["Dairy", "egg_alt"],
+      ["Prepared meals", "dinner_dining"],
+      ["Other cuisine", "restaurant"],
+      ["", "restaurant"],
+    ];
+    mockRecipientRequests(categories.map(([category], index) =>
+      listing(index + 1, `Item ${index + 1}`, category, "North")
+    ), []);
+    render(<RecipientDashboard />);
+
+    await screen.findByRole("heading", { name: "Item 1" });
+    await waitFor(() => {
+      categories.forEach(([category, icon], index) => {
+        const card = screen.getByRole("heading", { name: `Item ${index + 1}` }).closest(".card");
+        if (!(card instanceof HTMLElement)) throw new Error("Listing card not found");
+        const artwork = within(card).getByTestId("category-artwork");
+        expect(artwork.getAttribute("aria-hidden")).toBe("true");
+        expect(artwork.textContent?.trim()).toBe(icon);
+        if (category.trim()) expect(card.textContent).toContain(category);
+      });
+    });
+  });
+
+  it("keeps the category band but hides icon text until the font loads and if loading fails", async () => {
+    let rejectFont: (reason: Error) => void = () => { throw new Error("Font request was not started"); };
+    vi.mocked(document.fonts.load).mockReturnValue(new Promise((_, reject) => { rejectFont = reject; }));
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockRecipientRequests([listing(1, "Bread", "Bakery", "North")], []);
+    render(<RecipientDashboard />);
+
+    const artwork = await screen.findByTestId("category-artwork");
+    expect(artwork.textContent).toBe("");
+    await act(async () => { rejectFont(new Error("Font unavailable")); });
+    expect(artwork.textContent).toBe("");
+    expect(artwork.style.backgroundColor).not.toBe("");
+    const card = artwork.closest(".card");
+    if (!(card instanceof HTMLElement)) throw new Error("Listing card not found");
+    expect(within(card).getByText(/Bakery/)).toBeTruthy();
+    expect(warning).toHaveBeenCalledWith(
+      "Material Symbols font could not load; category icons are hidden.", expect.any(Error)
+    );
+    warning.mockRestore();
+  });
+
+  it.each(["missing font", "missing font API"])("keeps icon text hidden with %s", async (failure) => {
+    if (failure === "missing font") {
+      vi.mocked(document.fonts.load).mockResolvedValue([]);
+    } else {
+      Object.defineProperty(document, "fonts", { configurable: true, value: undefined });
+    }
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockRecipientRequests([listing(1, "Bread", "Bakery", "North")], []);
+    render(<RecipientDashboard />);
+
+    const artwork = await screen.findByTestId("category-artwork");
+    await waitFor(() => expect(warning).toHaveBeenCalled());
+    expect(artwork.textContent).toBe("");
+    expect(artwork.style.backgroundColor).not.toBe("");
+    warning.mockRestore();
+  });
+
   it("filters listings through the category and location API parameters", async () => {
     const user = userEvent.setup();
     mockRecipientRequests(
