@@ -128,6 +128,9 @@ export function RecipientDashboard() {
   const [reservationRefresh, setReservationRefresh] = useState(0);
   const requestId = useRef(0);
   const penaltyRequestId = useRef(0);
+  const pendingEligibilityRequests = useRef(0);
+  const reservationListingsRef = useRef(new Map<number, FoodListing>());
+  const listingDetailRequests = useRef(new Map<number, Promise<FoodListing>>());
   const errorRef = useRef<HTMLDivElement>(null);
   const listingsHeadingRef = useRef<HTMLHeadingElement>(null);
   const penaltyAreaRef = useRef<HTMLElement>(null);
@@ -155,6 +158,23 @@ export function RecipientDashboard() {
     return `/api/v1/listings?${params}`;
   }, [foodTypeFilter, debouncedLocation]);
 
+  const refreshPenalty = useCallback(() => {
+    penaltyRequestId.current += 1;
+    setPenalty({ status: "loading" });
+    setPenaltyRefresh((value) => value + 1);
+  }, []);
+
+  const beginEligibilityRequest = useCallback(() => {
+    pendingEligibilityRequests.current += 1;
+    penaltyRequestId.current += 1;
+    setPenalty({ status: "loading" });
+  }, []);
+
+  const endEligibilityRequest = useCallback(() => {
+    pendingEligibilityRequests.current -= 1;
+    if (pendingEligibilityRequests.current === 0) refreshPenalty();
+  }, [refreshPenalty]);
+
   useEffect(() => {
     if (locationSearch === debouncedLocation) return;
     const timer = window.setTimeout(() => {
@@ -173,6 +193,7 @@ export function RecipientDashboard() {
     setPage(1);
     setHasMore(false);
     focusAfterLoad.current = false;
+    beginEligibilityRequest();
     try {
       const listingsRes = await apiRequest<PaginatedResponse<FoodListing>>(listingPath(1));
       if (currentRequest !== requestId.current) return;
@@ -185,8 +206,9 @@ export function RecipientDashboard() {
       }
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
+      endEligibilityRequest();
     }
-  }, [listingPath]);
+  }, [listingPath, beginEligibilityRequest, endEligibilityRequest]);
 
   useEffect(() => {
     loadListings();
@@ -195,6 +217,7 @@ export function RecipientDashboard() {
 
   useEffect(() => {
     let active = true;
+    beginEligibilityRequest();
     apiRequest<PaginatedResponse<Reservation>>("/api/v1/reservations/me?page=1&page_size=50")
       .then((result) => {
         if (!active) return;
@@ -203,11 +226,28 @@ export function RecipientDashboard() {
         setReservationsAvailable(true);
         setLoadingReservations(false);
         const ids = [...new Set(result.data.map((item) => item.listing_id))];
+        const currentIds = new Set(ids);
+        reservationListingsRef.current = new Map(
+          [...reservationListingsRef.current].filter(([id]) => currentIds.has(id))
+        );
+        setReservationListings(reservationListingsRef.current);
         ids.forEach((id) => {
-          apiRequest<FoodListing>(`/api/v1/listings/${id}`)
+          if (reservationListingsRef.current.has(id)) return;
+          let request = listingDetailRequests.current.get(id);
+          if (!request) {
+            request = apiRequest<FoodListing>(`/api/v1/listings/${id}`);
+            listingDetailRequests.current.set(id, request);
+            request.finally(() => {
+              if (listingDetailRequests.current.get(id) === request) {
+                listingDetailRequests.current.delete(id);
+              }
+            }).catch(() => {});
+          }
+          request
             .then((detail) => {
               if (!active) return;
-              setReservationListings((existing) => new Map(existing).set(id, detail));
+              reservationListingsRef.current = new Map(reservationListingsRef.current).set(id, detail);
+              setReservationListings(reservationListingsRef.current);
             })
             .catch(() => {});
         });
@@ -216,12 +256,33 @@ export function RecipientDashboard() {
         if (!active) return;
         setReservationError(err instanceof Error ? err.message : "Failed to load data");
         setReservationsAvailable(false);
+        setReservations([]);
+        reservationListingsRef.current = new Map();
+        setReservationListings(reservationListingsRef.current);
         setLoadingReservations(false);
-      });
+      })
+      .finally(endEligibilityRequest);
     return () => { active = false; };
-  }, [dataRefresh, reservationRefresh]);
+  }, [dataRefresh, reservationRefresh, beginEligibilityRequest, endEligibilityRequest]);
 
   useEffect(() => {
+    const updated = new Map(reservationListingsRef.current);
+    let changed = false;
+    for (const item of listings) {
+      const cached = updated.get(item.listing_id);
+      if (cached && item.updated_at >= cached.updated_at && item.title !== cached.title) {
+        updated.set(item.listing_id, item);
+        changed = true;
+      }
+    }
+    if (changed) {
+      reservationListingsRef.current = updated;
+      setReservationListings(updated);
+    }
+  }, [listings]);
+
+  useEffect(() => {
+    if (pendingEligibilityRequests.current > 0) return;
     const currentRequest = ++penaltyRequestId.current;
     apiRequest<{ blocked_until: string | null }>("/api/v1/reservations/me/penalty")
       .then((result) => {
@@ -244,14 +305,7 @@ export function RecipientDashboard() {
     if (error || reservationError) errorRef.current?.focus();
   }, [error, reservationError]);
 
-  const refreshPenalty = () => {
-    penaltyRequestId.current += 1;
-    setPenalty({ status: "loading" });
-    setPenaltyRefresh((value) => value + 1);
-  };
-
   const refreshData = () => {
-    refreshPenalty();
     setLoadingReservations(true);
     setDataRefresh((value) => value + 1);
   };
@@ -261,6 +315,7 @@ export function RecipientDashboard() {
     const currentRequest = requestId.current;
     setLoadingMore(true);
     setError(null);
+    beginEligibilityRequest();
     try {
       const result = await apiRequest<PaginatedResponse<FoodListing>>(listingPath(page + 1));
       if (currentRequest !== requestId.current) return;
@@ -275,6 +330,7 @@ export function RecipientDashboard() {
       }
     } finally {
       if (currentRequest === requestId.current) setLoadingMore(false);
+      endEligibilityRequest();
     }
   };
 
@@ -309,14 +365,19 @@ export function RecipientDashboard() {
     try {
       const portions = parsePortionCount(reservePortionsInput);
       const scheduledIso = buildTodayPickupIso(reserveTimeInput);
-      await apiRequest("/api/v1/reservations", {
-        method: "POST",
-        body: JSON.stringify({
-          listing_id: listingId,
-          reserved_portions: portions,
-          scheduled_pickup_at: scheduledIso,
-        }),
-      });
+      beginEligibilityRequest();
+      try {
+        await apiRequest("/api/v1/reservations", {
+          method: "POST",
+          body: JSON.stringify({
+            listing_id: listingId,
+            reserved_portions: portions,
+            scheduled_pickup_at: scheduledIso,
+          }),
+        });
+      } finally {
+        endEligibilityRequest();
+      }
       setReserveFormListingId(null);
       refreshData();
     } catch (err) {
@@ -338,13 +399,18 @@ export function RecipientDashboard() {
     try {
       const portions = parsePortionCount(editPortionsInput);
       const scheduledIso = buildTodayPickupIso(editTimeInput);
-      await apiRequest(`/api/v1/reservations/${reservationId}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          reserved_portions: portions,
-          scheduled_pickup_at: scheduledIso,
-        }),
-      });
+      beginEligibilityRequest();
+      try {
+        await apiRequest(`/api/v1/reservations/${reservationId}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            reserved_portions: portions,
+            scheduled_pickup_at: scheduledIso,
+          }),
+        });
+      } finally {
+        endEligibilityRequest();
+      }
       setEditingReservationId(null);
       refreshData();
     } catch (err) {
@@ -358,6 +424,7 @@ export function RecipientDashboard() {
 
   const handleCancelReservation = async (reservationId: number) => {
     setError(null);
+    beginEligibilityRequest();
     try {
       await apiRequest(`/api/v1/reservations/${reservationId}/cancel`, {
         method: "POST",
@@ -365,6 +432,8 @@ export function RecipientDashboard() {
       refreshData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to cancel");
+    } finally {
+      endEligibilityRequest();
     }
   };
 
@@ -694,7 +763,7 @@ export function RecipientDashboard() {
                         : `Reserved: ${formatEuropeanDateTime(r.reserved_at)}`}
                     </div>
                     
-                    <DisputeButton r={r} onDone={refreshData} />
+                    <DisputeButton r={r} onDone={refreshData} onRequestStart={beginEligibilityRequest} onRequestEnd={endEligibilityRequest} />
                     {r.status === "RESERVED" && (
                       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
                         <button

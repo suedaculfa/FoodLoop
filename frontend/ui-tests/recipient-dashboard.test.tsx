@@ -123,9 +123,15 @@ describe("recipient dashboard", () => {
       path.startsWith("/api/v1/listings?")
     )).toHaveLength(2));
     const location = screen.getByLabelText("Location");
+    const penaltyCalls = vi.mocked(apiRequest).mock.calls.filter(([path]) =>
+      path === "/api/v1/reservations/me/penalty"
+    ).length;
     fireEvent.change(location, { target: { value: "N" } });
     fireEvent.change(location, { target: { value: "No" } });
     fireEvent.change(location, { target: { value: "North" } });
+    expect(vi.mocked(apiRequest).mock.calls.filter(([path]) =>
+      path === "/api/v1/reservations/me/penalty"
+    )).toHaveLength(penaltyCalls);
     expect(vi.mocked(apiRequest).mock.calls.filter(([path]) =>
       path.startsWith("/api/v1/listings?")
     )).toHaveLength(2);
@@ -134,7 +140,166 @@ describe("recipient dashboard", () => {
     )).toHaveLength(3));
     const paths = vi.mocked(apiRequest).mock.calls.map(([path]) => path);
     expect(paths.filter((path) => path.startsWith("/api/v1/reservations/me?"))).toHaveLength(1);
-    expect(new URLSearchParams(paths[paths.length - 1].split("?")[1]).get("location")).toBe("North");
+    const listingPaths = paths.filter((path) => path.startsWith("/api/v1/listings?"));
+    expect(new URLSearchParams(listingPaths[listingPaths.length - 1].split("?")[1]).get("location")).toBe("North");
+  });
+
+  it("reuses reservation details, fetches new IDs, and invalidates removed or inaccessible reservations", async () => {
+    const user = userEvent.setup();
+    const first = listing(1, "First donation", "Seafood", "North");
+    const second = listing(2, "Second donation", "Seafood", "North");
+    let rows = [reservation(11, 1, "RESERVED")];
+    let fail = false;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/listings?")) return page([]) as T;
+      if (path === "/api/v1/listings/1") return first as T;
+      if (path === "/api/v1/listings/2") return second as T;
+      if (path.startsWith("/api/v1/reservations/me?")) {
+        if (fail) throw new Error("Reservations unavailable");
+        return page(rows) as T;
+      }
+      if (path.endsWith("/cancel")) return {} as T;
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByText(/Reservation #11.*First donation/);
+    rows = [reservation(11, 1, "RESERVED"), reservation(12, 2, "RESERVED")];
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await screen.findByText(/Reservation #12.*Second donation/);
+    expect(vi.mocked(apiRequest).mock.calls.filter(([path]) => path === "/api/v1/listings/1")).toHaveLength(1);
+    expect(vi.mocked(apiRequest).mock.calls.filter(([path]) => path === "/api/v1/listings/2")).toHaveLength(1);
+
+    rows = [reservation(12, 2, "RESERVED")];
+    await user.click(within(screen.getByText(/Reservation #12/).closest(".card") as HTMLElement).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByText(/Reservation #11/)).toBeNull());
+    fail = true;
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await screen.findByText(/Reservations unavailable/);
+    expect(screen.queryByText(/Second donation/)).toBeNull();
+    rows = [reservation(11, 1, "RESERVED"), reservation(12, 2, "RESERVED")];
+    fail = false;
+    await user.click(screen.getByRole("button", { name: "Retry reservations" }));
+    await screen.findByText(/Reservation #11.*First donation/);
+    await screen.findByText(/Reservation #12.*Second donation/);
+    expect(vi.mocked(apiRequest).mock.calls.filter(([path]) => path === "/api/v1/listings/1")).toHaveLength(2);
+    expect(vi.mocked(apiRequest).mock.calls.filter(([path]) => path === "/api/v1/listings/2")).toHaveLength(2);
+  });
+
+  it("reuses an in-flight listing detail request across reservation refreshes", async () => {
+    const user = userEvent.setup();
+    let finishDetail: ((value: unknown) => void) | undefined;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/listings?")) return page([]) as T;
+      if (path.startsWith("/api/v1/reservations/me?")) return page([reservation(11, 1, "RESERVED")]) as T;
+      if (path === "/api/v1/listings/1") return new Promise<T>((resolve) => { finishDetail = (value) => resolve(value as T); });
+      if (path.endsWith("/cancel")) return {} as T;
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByText(/Reservation #11/);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(vi.mocked(apiRequest).mock.calls.filter(([path]) =>
+      path.startsWith("/api/v1/reservations/me?")
+    )).toHaveLength(2));
+    expect(vi.mocked(apiRequest).mock.calls.filter(([path]) => path === "/api/v1/listings/1")).toHaveLength(1);
+    await act(async () => { finishDetail?.(listing(1, "First donation", "Seafood", "North")); });
+    expect(await screen.findByText(/Reservation #11.*First donation/)).toBeTruthy();
+  });
+
+  it("revalidates eligibility after retrying a failed reservation read", async () => {
+    const user = userEvent.setup();
+    let fail = true;
+    let checks = 0;
+    let finishPenalty: ((value: unknown) => void) | undefined;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") {
+        checks += 1;
+        if (checks === 1) return { blocked_until: null } as T;
+        return new Promise<T>((resolve) => { finishPenalty = (value) => resolve(value as T); });
+      }
+      if (path.startsWith("/api/v1/reservations/me?")) {
+        if (fail) throw new Error("Reservations unavailable");
+        return page([]) as T;
+      }
+      if (path.startsWith("/api/v1/listings?")) return page([listing(1, "Available", "Seafood", "North")]) as T;
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByText("Reservations unavailable");
+    await waitFor(() => expect(checks).toBe(1));
+    fail = false;
+    await user.click(screen.getByRole("button", { name: "Retry reservations" }));
+    await waitFor(() => expect(finishPenalty).toBeDefined());
+    const reserve = screen.getByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
+    expect(reserve.disabled).toBe(true);
+    await act(async () => { finishPenalty?.({ blocked_until: "2030-01-02T10:00:00Z" }); });
+    expect(await screen.findByText(/3 no-shows in 30 days/)).toBeTruthy();
+    expect(reserve.disabled).toBe(true);
+  });
+
+  it("waits for superseded listing reads before rechecking eligibility", async () => {
+    const user = userEvent.setup();
+    let finishPage: ((value: unknown) => void) | undefined;
+    let finishPenalty: ((value: unknown) => void) | undefined;
+    let checks = 0;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") {
+        checks += 1;
+        if (checks === 1) return { blocked_until: null } as T;
+        return new Promise<T>((resolve) => { finishPenalty = (value) => resolve(value as T); });
+      }
+      if (path.startsWith("/api/v1/reservations/me?")) return page([]) as T;
+      if (path.startsWith("/api/v1/listings?")) {
+        const params = new URLSearchParams(path.split("?")[1]);
+        if (params.get("page") === "2") return new Promise<T>((resolve) => { finishPage = (value) => resolve(value as T); });
+        return { ...page([listing(1, "Available", "Seafood", "North")]), page_size: 1, total_records: 2 } as T;
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByRole("heading", { name: "Available" });
+    await waitFor(() => expect((screen.getByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement).disabled).toBe(false));
+    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.selectOptions(screen.getByLabelText("Food type"), "Seafood");
+    await screen.findByRole("heading", { name: "Available" });
+    expect((screen.getByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(checks).toBe(1);
+    await act(async () => { finishPage?.(page([])); });
+    await waitFor(() => expect(finishPenalty).toBeDefined());
+    expect((screen.getByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { finishPenalty?.({ blocked_until: "2030-01-02T10:00:00Z" }); });
+    expect(await screen.findByText(/3 no-shows in 30 days/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("rechecks eligibility after a rejected reservation", async () => {
+    const user = userEvent.setup();
+    let checks = 0;
+    let finishPenalty: ((value: unknown) => void) | undefined;
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") {
+        checks += 1;
+        if (checks === 1) return { blocked_until: null } as T;
+        return new Promise<T>((resolve) => { finishPenalty = (value) => resolve(value as T); });
+      }
+      if (path === "/api/v1/reservations") throw new Error("Reservation rejected");
+      if (path.startsWith("/api/v1/reservations/me?")) return page([]) as T;
+      if (path.startsWith("/api/v1/listings?")) return page([listing(1, "Available", "Seafood", "North")]) as T;
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByRole("heading", { name: "Available" });
+    const reserve = screen.getByRole("button", { name: "Reserve Portions" }) as HTMLButtonElement;
+    await waitFor(() => expect(reserve.disabled).toBe(false));
+    await user.click(reserve);
+    await user.click(screen.getByRole("button", { name: "Confirm Reserve" }));
+    expect(await screen.findByText("Reservation rejected")).toBeTruthy();
+    await waitFor(() => expect(finishPenalty).toBeDefined());
+    expect((screen.getByRole("button", { name: "Confirm Reserve" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => { finishPenalty?.({ blocked_until: "2030-01-02T10:00:00Z" }); });
+    expect(await screen.findByText(/3 no-shows in 30 days/)).toBeTruthy();
   });
 
   it("shows all stock counts including zero reserved and completed portions", async () => {

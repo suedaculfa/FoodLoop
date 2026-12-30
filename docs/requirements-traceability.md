@@ -60,6 +60,14 @@ reservation titles across filters, debounced location requests, and
 restriction refresh after a failed check. Real API and browser acceptance
 remain outstanding.
 
+PR #12 follow-up for FR-REC-01, FR-REC-05, FR-REC-11 and FR-REC-13
+(BL-FR-08 and BL-FR-06) on 2026-12-30, from `frontend`: `npm test` passed
+3 Node tests and 27 Vitest tests; `npm run lint` passed with 8 warnings;
+`npm run build` passed. Mocked UI tests cover reservation detail cache reuse
+and invalidation, overlapping listing reads, reservation retry, and rejected
+reservation eligibility checks. Real API and browser acceptance remain
+outstanding.
+
 ## Functional requirement traceability
 
 DR-25 approves the current-behavior portions of MVP FR IDs within each row's
