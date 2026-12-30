@@ -300,7 +300,8 @@ task.
 | BL-AI-02 | P2 | Deferred | AI integration agent; Frontend agent; Security agent; QA agent | Reopen DR-15 and DR-17 through human approval | Do not implement Donor AI drafting in the current MVP; if reopened, require editable drafts and explicit Donor submission | - |
 | BL-FE-01 | P1 | Not started | Frontend agent; Backend agent; QA agent | BL-TEST-03, BL-API-01, BL-DEC-21 | Implement the DR-21 fixed server-side category list and validate it on listing create/update; align category filtering across API/UI and all loaded pages; migrate or handle legacy category values | - |
 | BL-FE-02 | P1 | In progress; owner decision; mentor notification pending, may override (DR-34 pattern) | Frontend agent; QA agent; Human approver | None | Design foundation and AppShell (Stitch design system): implement design tokens, fonts, shared UI components, role-based AppShell, and restyle the existing Donor, Recipient, and Admin dashboards. Preserve FR-AUTH-13 role routing and FR-AUTH-08/NFR-SEC-04 cookie-based session behavior. Make visual and structural changes only; add no API endpoints, business rules, or behavior changes. Source: [FoodLoop design system](./design/stitch/stitch_foodloop_AllScreens/stitch_foodloop_dashboard_style_guide/foodloop_design_system.md). | - |
-| BL-FE-03 | P1 | In progress; owner decision; mentor notification pending, may override (DR-34 pattern) | Frontend agent; QA agent; Human approver | BL-FE-02 | Implement the Stitch Recipient reservation modal, inline portion/pickup validation errors, and My Reservations status filter. Preserve FR-AUTH-08 cookie sessions and FR-AUTH-13 role routing. Use existing APIs and UI components; add no backend or API changes. Test supported interactions and error states. | - |
+| BL-FE-03 | P1 | In progress; owner decision; mentor notification pending, may override (DR-34 pattern) | Frontend agent; QA agent; Human approver | BL-FE-02 | Implement the Stitch Recipient reservation modal, inline portion/pickup validation errors, My Reservations status filter, and decorative category bands on Recipient listing cards. Preserve FR-AUTH-08 cookie sessions and FR-AUTH-13 role routing. Use existing APIs and UI components; add no backend or API changes. Test supported interactions and error states. | - |
+| BL-FE-04 | P2 | Decision pending | Product owner; Mentor; Frontend agent; Backend agent | Backend: file upload and storage (new BL-API item required) | Discuss real listing-photo upload, storage, display, validation, security, cost, and access with the mentor on 2026-12-31. No architecture or implementation is approved. | - |
 | BL-PERF-01 | P1 | Not started; future release evidence | QA agent; Platform/DevOps agent | BL-CI-01, BL-DEV-DEPLOY-01 | Measure the existing 100-virtual-user and P95 target in an approved environment; retain conditions and results without claiming a production SLO | - |
 | BL-PERF-02 | P1 | Not started; future release evidence | Backend agent; QA agent; Architecture agent; Human approver | BL-TEST-02, BL-PERF-01 | Overdue-reservation processing runs on most API requests, including reads, in addition to the 60-second worker approved in DR-04; it loads every `RESERVED` reservation and `Reservations.status` has no index (finding C24); measure the effect under BL-PERF-01 conditions and, if it is a bottleneck, propose a design; any lifecycle or schema change needs human approval and migration tests; API deadline validation must stay independent of the worker | - |
 
@@ -337,6 +338,12 @@ environment and full real API/browser acceptance were not independently
 verified. BL-FE-03 remains in progress pending mentor notification and full
 acceptance. BL-FR-04, BL-FR-06, and BL-FR-08 also remain in progress. The
 BL-FR-08 Donor screen remains outside this task.
+
+On 2026-12-30, from `frontend`, `npm test` passed 3 Node and 36 Vitest tests;
+`npm run build` passed; `npm run lint` passed with the same 7 baseline warnings.
+For FR-REC-01 under BL-FE-03, mocked UI tests cover category bands, unknown
+categories, visible category labels, and failure to load the icon font.
+Real-browser verification of the category bands remains outstanding.
 
 ## BL-TEST-02 / BL-CORE-01 / BL-CORE-02 evidence
 
