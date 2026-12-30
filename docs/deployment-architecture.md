@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Deployment Architecture
 description: Draft current deployment facts and approved development-only Azure architecture
-ms.date: 2026-12-28
+ms.date: 2026-12-30
 ---
 
 ## Document control
@@ -33,10 +33,19 @@ defaults to `true`.
 GitHub Actions runs the 44-test SQL Server-backed backend suite and frontend
 lint and build checks; the final PR #5 head `62cefa5` passed these checks in
 run `49900581665`. PR #6 contains documentation/workflow changes, not
-application implementation or test evidence. CI does not build/publish the
-application image or deploy. Local Compose reads its SQL Server password from
-an untracked environment file under BL-SEC-04. Azure SQL deployment credentials
-must use the separate DR-19 Container Apps secret.
+application implementation or test evidence. A build-only image job has been
+added under BL-CI-03. For PR #15 commit
+`ef849483cae6d5bd61c47f9fcb541d0aba116b1d`, the PR-triggered
+[frontend lint/build](https://github.com/suedaculfa/FoodLoop/actions/runs/52743618709/job/163242742685),
+[SQL Server backend tests](https://github.com/suedaculfa/FoodLoop/actions/runs/52743618709/job/163242742659),
+and [Docker image build](https://github.com/suedaculfa/FoodLoop/actions/runs/52743618709/job/163242742356)
+all passed. The frontend job did not run Vitest. CI does not publish the image
+or deploy. A main-based isolated worktree at base `713ef56` with the BL-CI-03
+changes built locally without `backend/public`, and the image contains
+`/app/public/index.html`; runtime behavior was not verified. Local Compose
+reads its SQL Server password from an untracked environment file under
+BL-SEC-04. Azure SQL deployment credentials must use the separate DR-19
+Container Apps secret.
 
 ## Approved development target
 
