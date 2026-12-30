@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Decision Register
 description: FoodLoop decision records with approval status, implementation gates, and backlog references
-ms.date: 2026-12-28
+ms.date: 2026-12-30
 ---
 
 ## Document control
@@ -59,7 +59,7 @@ dependent work is marked done.
 | DR-35 | Invalidate copied sessions server-side on logout and Admin block by storing `token_version` on the user and incrementing it on each event. Protected requests reject tokens with an older version. Approved 2026-12-28 by Olcay Unver. | Approved | FR-AUTH-09, FR-ADMIN-08 | BL-FR-11 |
 | DR-36 | Gate Recipient AI with `AI_ENABLED`, default off; AI never publishes listings. Responses are in Turkish and include only eligible, open listings. When there are no results or the AI service fails, show a clear message and fall back to the normal listing view. Do not send personal data to the provider. Preserve DR-09 and DR-14, including the no-prompt-logging and provider-retention release conditions. Approved 2026-12-28 by Olcay Unver. | Approved | FR-AI-REC-01 to FR-AI-REC-10, NFR-PRIV-01 | BL-AI-01, BL-AI-05 |
 | DR-37 | Set `no_show_at` to the occurrence cutoff, not the time a delayed job runs: scheduled pickup plus 15 minutes under DR-02; when no scheduled pickup exists, use the DR-02 listing-deadline fallback. Approved 2026-12-28 by Olcay Unver. | Approved | FR-SYS-03, FR-SYS-07 | BL-FR-12 |
-| DR-38 | The 24-hour dispute window is inclusive: accept a dispute submitted exactly 24 hours after `no_show_at`. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-14 | BL-TEST-03 |
+| DR-38 | The 24-hour dispute window is inclusive: accept a dispute submitted exactly 24 hours after `no_show_at`. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-14 | BL-TEST-04 |
 | DR-39 | Any other dispute still pending 48 hours after it was opened is escalated to Admin; the dispute remains pending until resolved. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-10, FR-DON-11, FR-REC-14, FR-ADMIN-13, FR-SYS-07 | BL-FR-13 |
 | DR-40 | Re-application by a rejected organization is out of MVP and is deferred to Post-MVP. This does not defer the in-MVP organization rejection behavior. Approved 2026-12-28 by Olcay Unver. | Approved | FR-ADMIN-02 | BL-FR-01 |
 
