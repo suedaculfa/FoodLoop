@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Implementation Backlog
 description: Human-approved FoodLoop decision records and prioritized implementation tasks with dependencies and acceptance criteria
-ms.date: 2026-12-29
+ms.date: 2026-12-31
 ---
 
 ## Document control
@@ -298,6 +298,7 @@ task.
 | BL-FE-02 | P1 | In progress; owner decision; mentor notification pending, may override (DR-34 pattern) | Frontend agent; QA agent; Human approver | None | Design foundation and AppShell (Stitch design system): implement design tokens, fonts, shared UI components, role-based AppShell, and restyle the existing Donor, Recipient, and Admin dashboards. Preserve FR-AUTH-13 role routing and FR-AUTH-08/NFR-SEC-04 cookie-based session behavior. Make visual and structural changes only; add no API endpoints, business rules, or behavior changes. Source: [FoodLoop design system](./design/stitch/stitch_foodloop_AllScreens/stitch_foodloop_dashboard_style_guide/foodloop_design_system.md). | - |
 | BL-PERF-01 | P1 | Not started; future release evidence | QA agent; Platform/DevOps agent | BL-CI-01, BL-DEV-DEPLOY-01 | Measure the existing 100-virtual-user and P95 target in an approved environment; retain conditions and results without claiming a production SLO | - |
 | BL-PERF-02 | P1 | Not started; future release evidence | Backend agent; QA agent; Architecture agent; Human approver | BL-TEST-02, BL-PERF-01 | Overdue-reservation processing runs on most API requests, including reads, in addition to the 60-second worker approved in DR-04; it loads every `RESERVED` reservation and `Reservations.status` has no index (finding C24); measure the effect under BL-PERF-01 conditions and, if it is a bottleneck, propose a design; any lifecycle or schema change needs human approval and migration tests; API deadline validation must stay independent of the worker | - |
+| BL-PERF-03 | P2 | Not started; proposed follow-up | Frontend agent; Backend agent; QA agent; Human approver | None; related: BL-FR-08 | In an approved disposable test environment, measure cold initial Recipient Dashboard loads with 10 and 50 distinct reservation listing IDs. Record API request counts, load timing, available SQL-query evidence, environment, dataset, and method. Assess whether optimization is needed; preserve FR-REC-05 and FR-REC-11 and obtain approval for any API contract change. Human performance acceptance remains pending. | PR #12 head `011dcf7`: source-derived theoretical upper bound of 53 dashboard API requests for a single production-mode mount, excluding the session/profile request. Development React StrictMode may trigger additional mount effects and requests. Latency and database impact are unmeasured. No approved disposable SQL Server test environment is available. |
 
 ## BL-FE-02 evidence
 

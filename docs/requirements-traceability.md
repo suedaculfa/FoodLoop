@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Requirements Traceability
 description: Mapping from FoodLoop requirements to source evidence, existing tests, and remaining verification
-ms.date: 2026-12-29
+ms.date: 2026-12-31
 ---
 
 ## Document control
@@ -131,6 +131,14 @@ For FR-REC-01 and BL-FR-08, the Recipient listings API uses offset pagination.
 If listings change between page requests, results can be missed or repeated.
 This known limitation is accepted for the current task. Recipient continuation
 has mocked UI test coverage; real API and browser acceptance remain open.
+
+For FR-REC-05 and FR-REC-11, PR #12 head `011dcf7` may issue one
+listing-detail request per distinct reservation listing during a cold initial
+load. The source-derived theoretical upper bound is 53 dashboard API requests
+for a single production-mode mount, excluding the session/profile request.
+Development React StrictMode may trigger additional mount effects and requests.
+Latency and database impact remain unmeasured. BL-PERF-03 tracks measurement
+and possible optimization. Human performance acceptance remains pending.
 
 The Recipient UI sends category and location parameters on each page. The API
 uses case-insensitive substring matching, rather than the previous UI's
