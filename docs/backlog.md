@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Implementation Backlog
 description: Human-approved FoodLoop decision records and prioritized implementation tasks with dependencies and acceptance criteria
-ms.date: 2026-12-30
+ms.date: 2026-12-31
 ---
 
 ## Document control
@@ -90,9 +90,9 @@ evidence.
 | BL-FR-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-02 | Under DR-26, prevent deadline changes earlier than existing pickup times; notify affected Recipients when listing time changes; allow their cancellation without penalty; test donor ownership and unchanged state on rejected edits | - |
 | BL-FR-04 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-27, retain the existing pickup date when editing a reservation unless the Recipient explicitly changes it; test date and time edits | - |
 | BL-FR-05 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-28, route a repeat reservation attempt for the same Recipient/listing to the existing reservation editor; do not add a uniqueness constraint; test partial reservations and ownership | - |
-| BL-FR-06 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-29, show a warning and disable Reserve when penalty lookup fails; re-enable only after a successful lookup; test loading, error, and recovery states | - |
+| BL-FR-06 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-29, show a warning and disable Reserve when penalty lookup fails; re-enable only after a successful lookup; test loading, error, and recovery states | Recipient UI and mocked API tests include restriction refresh, recovery, and revalidation after reads and mutations; browser and real API acceptance remain outstanding. See [traceability](./requirements-traceability.md). |
 | BL-FR-07 | P2 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-30, make pickup confirmation informational and idempotent and add optional reason codes to no-show and dispute records; add migrations and test omitted/present codes and repeated confirmation | - |
-| BL-FR-08 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-31, add user-initiated "Load more" to Donor listings, Recipient listings, and reservation screens; add automated pagination tests and verify no duplicate/missing results for unchanged data; see the accepted offset-pagination limitation in traceability | - |
+| BL-FR-08 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-31, add user-initiated "Load more" to Donor listings, Recipient listings, and reservation screens; add automated pagination tests and verify no duplicate/missing results for unchanged data; see the accepted offset-pagination limitation in traceability | Recipient listings and mocked API tests include cached filter-independent reservation details and debounced location requests; Donor listings and reservation screens remain outstanding. See [traceability](./requirements-traceability.md). |
 | BL-FR-09 | P1 | Not started | Frontend agent; Backend agent; QA agent | BL-API-01, BL-TEST-03 | Under DR-32, show users by name and email on the organization detail page and let Admins block/unblock the selected user; add automated tests for the correct selected target and authorization | - |
 | BL-FR-10 | P1 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-33, persist user-block reason, acting Admin, and action time; return the data only to authorized Admin reads and test persistence/access control | - |
 | BL-FR-11 | P0 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-35, add `token_version`; increment on logout and Admin block, and reject previously issued tokens on protected requests; test logout, block, and unaffected current sessions | - |
@@ -188,6 +188,11 @@ BL-TEST-03 satisfies its prerequisite for BL-FR-08 and BL-FR-06. The mentor
 will be informed and may override this decision. Keep BL-TEST-03 in progress
 until frontend CI passes and the mentor has been informed.
 
+On 2026-12-29, the owner authorized BL-FR-08 and BL-FR-06 work to proceed
+while mentor notification is pending. The mentor will be informed on
+2026-12-31 and may override the owner decision. This exception does not mark
+BL-TEST-03 Done or waive its remaining closure conditions.
+
 | Task ID | Priority | Status | Responsible agent role | Dependencies | Acceptance criteria | Commit/PR |
 |---|---|---|---|---|---|---|
 | BL-TEST-01 | P0 | Done | QA agent; Backend agent | Approved documentation baseline | Added SQL Server-backed health, registration, login, and unauthorized-access tests; documented invocation; historical PR #1 suite including Docker SPA tests: 8 passed against SQL Server. PR #5's current full backend baseline is 44 passed in Actions run `49900581665`. | `cc8058c`; PR #1; merged as `696120c` |
@@ -197,6 +202,7 @@ until frontend CI passes and the mentor has been informed.
 | BL-DB-01 | P1 | Not started | QA agent; Backend agent | BL-TEST-01 | Verify migration upgrade from an empty database and a supported existing revision; record recovery expectations | - |
 | BL-CI-01 | P0 | Done | Platform/DevOps agent; QA agent; Backend agent; Frontend agent | BL-TEST-01 | Added GitHub Actions backend-test and frontend lint/build jobs with no deployment; user confirmed GitHub Actions passed after ODBC Driver 18 installation | `ea846c9`; PR #1; merged as `696120c` |
 | BL-API-01 | P0 | Not started | Architecture agent; Backend agent; QA agent | BL-TEST-01, BL-CI-01 | Capture OpenAPI for the approved current routes; test authorization, methods, schemas, status codes, and existing FastAPI error behavior | - |
+| BL-API-02 | TBD | Decision pending | Product Owner agent; Backend agent; QA agent; Human approver | Mentor decision | **Konum aramasında Türkçe karakter ve aksan duyarsızlığı:** Discuss accent-insensitive collation (for example, `Turkish_CI_AI`), a normalized search column, or acceptance of current behavior. Verify Turkish dotted and dotless `i` separately if a change is selected; define acceptance criteria after the decision. No option is approved. | Mentor discussion planned for 2026-12-31. Local SQL Server `Turkish_CI_AS` substring search: `Kadıköy` matched 0 records; `Kadikoy` matched 5. |
 | BL-CI-02 | P2 | Not started | Platform/DevOps agent; Security agent; QA agent | BL-CI-01 | Upload backend test results and frontend lint/build output as workflow artifacts (current CI keeps only job logs; finding C26); decide and document the trigger policy because `push` and `pull_request` both run on branch work; cache backend dependencies; add dependency and secret scanning suited to the repository; add no deployment step | - |
 
 ## M2: Combined Docker image
@@ -292,6 +298,7 @@ task.
 | BL-FE-02 | P1 | In progress; owner decision; mentor notification pending, may override (DR-34 pattern) | Frontend agent; QA agent; Human approver | None | Design foundation and AppShell (Stitch design system): implement design tokens, fonts, shared UI components, role-based AppShell, and restyle the existing Donor, Recipient, and Admin dashboards. Preserve FR-AUTH-13 role routing and FR-AUTH-08/NFR-SEC-04 cookie-based session behavior. Make visual and structural changes only; add no API endpoints, business rules, or behavior changes. Source: [FoodLoop design system](./design/stitch/stitch_foodloop_AllScreens/stitch_foodloop_dashboard_style_guide/foodloop_design_system.md). | - |
 | BL-PERF-01 | P1 | Not started; future release evidence | QA agent; Platform/DevOps agent | BL-CI-01, BL-DEV-DEPLOY-01 | Measure the existing 100-virtual-user and P95 target in an approved environment; retain conditions and results without claiming a production SLO | - |
 | BL-PERF-02 | P1 | Not started; future release evidence | Backend agent; QA agent; Architecture agent; Human approver | BL-TEST-02, BL-PERF-01 | Overdue-reservation processing runs on most API requests, including reads, in addition to the 60-second worker approved in DR-04; it loads every `RESERVED` reservation and `Reservations.status` has no index (finding C24); measure the effect under BL-PERF-01 conditions and, if it is a bottleneck, propose a design; any lifecycle or schema change needs human approval and migration tests; API deadline validation must stay independent of the worker | - |
+| BL-PERF-03 | P2 | Not started; proposed follow-up | Frontend agent; Backend agent; QA agent; Human approver | None; related: BL-FR-08 | In an approved disposable test environment, measure cold initial Recipient Dashboard loads with 10 and 50 distinct reservation listing IDs. Record API request counts, load timing, available SQL-query evidence, environment, dataset, and method. Assess whether optimization is needed; preserve FR-REC-05 and FR-REC-11 and obtain approval for any API contract change. Human performance acceptance remains pending. | PR #12 head `011dcf7`: source-derived theoretical upper bound of 53 dashboard API requests for a single production-mode mount, excluding the session/profile request. Development React StrictMode may trigger additional mount effects and requests. Latency and database impact are unmeasured. No approved disposable SQL Server test environment is available. |
 
 ## BL-FE-02 evidence
 

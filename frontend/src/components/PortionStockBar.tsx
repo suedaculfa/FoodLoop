@@ -3,6 +3,7 @@ interface PortionStockBarProps {
   available: number;
   reserved: number;
   completed: number;
+  showZeroCounts?: boolean;
 }
 
 export function PortionStockBar({
@@ -10,6 +11,7 @@ export function PortionStockBar({
   available,
   reserved,
   completed,
+  showZeroCounts = false,
 }: PortionStockBarProps) {
   const safeTotal = Math.max(1, total);
   const completedPct = Math.min(100, Math.max(0, (completed / safeTotal) * 100));
@@ -34,12 +36,12 @@ export function PortionStockBar({
           {total} portions available
         </span>
         <span>
-          {completed > 0 && (
+          {(showZeroCounts || completed > 0) && (
             <span style={{ color: "#354739", marginRight: 8 }}>
               ● {completed} picked up
             </span>
           )}
-          {reserved > 0 && (
+          {(showZeroCounts || reserved > 0) && (
             <span style={{ color: "#1558b0" }}>● {reserved} reserved</span>
           )}
         </span>
