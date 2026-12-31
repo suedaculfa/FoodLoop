@@ -1,7 +1,7 @@
 ---
 title: FoodLoop HVE Core Agentic SDLC
 description: Developer guide for the repository's HVE Core requirements, planning, implementation, testing, review, and documentation workflow
-ms.date: 2026-12-28
+ms.date: 2026-12-31
 ---
 
 ## Purpose
@@ -18,7 +18,7 @@ resources, or production deployment.
 Read the following sources before starting a task:
 
 * [Decision register](./decisions.md) for decision statuses: approved DR-01
-  through DR-33 and DR-35 through DR-40, owner-decided DR-34, and any later
+  through DR-33 and DR-35 through DR-41, owner-decided DR-34, and any later
   open decisions.
 * [Backlog](./backlog.md) for task IDs, dependencies, status, and acceptance
   criteria.
@@ -52,7 +52,7 @@ explicitly approved by a decision or a separate recorded human approval remains
 draft. NFR-TEST-01, for example, has no approval recorded in DR-01 through
 DR-18. Stop and seek human approval when the requested scope extends beyond
 the recorded approval; an affected-ID reference or backlog status is not itself
-approval. DR-19 through DR-33 and DR-35 through DR-40 are approved; DR-34 is
+approval. DR-19 through DR-33 and DR-35 through DR-41 are approved; DR-34 is
 an owner decision, and the mentor will be informed and may override it.
 Approval does not mean implementation or verification is complete.
 

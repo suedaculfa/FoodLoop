@@ -173,7 +173,8 @@ describe("recipient dashboard", () => {
     render(<RecipientDashboard />);
 
     expect(await screen.findByRole("heading", { name: "Available listing" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Already reserved" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Already reserved" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit Reservation" })).toBeTruthy();
     const activeCard = screen.getByText(/Reservation #11/).closest(".card");
     const completedCard = screen.getByText(/Reservation #12/).closest(".card");
     expect(activeCard).not.toBeNull();
@@ -886,7 +887,29 @@ describe("recipient dashboard", () => {
     )).toBe(true));
   });
 
-  it("filters and loads reservation pages without changing the existing listing guard", async () => {
+  it("routes an available listing with an active reservation to its editor", async () => {
+    const user = userEvent.setup();
+    const active = reservation(11, 1, "RESERVED");
+    const item = listing(1, "Already reserved", "Seafood", "North");
+    vi.mocked(apiRequest).mockImplementation(async <T,>(path: string): Promise<T> => {
+      if (path === "/api/v1/reservations/me/penalty") return { blocked_until: null } as T;
+      if (path.startsWith("/api/v1/listings?")) return page([item]) as T;
+      if (path === "/api/v1/listings/1") return item as T;
+      if (path.startsWith("/api/v1/reservations/me?")) {
+        return page([active]) as T;
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    render(<RecipientDashboard />);
+    await screen.findByText(/Reservation #11/);
+    await user.click(await screen.findByRole("button", { name: "Edit Reservation" }));
+    expect(await screen.findByRole("button", { name: "Update Reservation" })).toBeTruthy();
+    expect(vi.mocked(apiRequest).mock.calls.some(([path, options]) =>
+      path === "/api/v1/reservations" && options?.method === "POST"
+    )).toBe(false);
+  });
+
+  it("filters and loads reservation pages while retaining listing edit access", async () => {
     const user = userEvent.setup();
     const active = reservation(11, 1, "RESERVED");
     const completed = [reservation(12, 2, "COMPLETED"), reservation(13, 3, "COMPLETED")];
@@ -908,7 +931,7 @@ describe("recipient dashboard", () => {
     await user.selectOptions(screen.getByLabelText("Reservation status"), "COMPLETED");
     expect(await screen.findByText(/Reservation #12/)).toBeTruthy();
     expect(screen.queryByText(/Reservation #11/)).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Already reserved" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit Reservation" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Load more reservations" }));
     expect(await screen.findByText(/Reservation #13/)).toBeTruthy();
     expect(screen.getAllByText(/Reservation #12/)).toHaveLength(1);

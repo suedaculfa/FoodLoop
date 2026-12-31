@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
-from threading import Barrier
+from datetime import datetime, timedelta, timezone
+from threading import Barrier, Event
 from uuid import uuid4
 
 import pytest
@@ -19,6 +19,7 @@ from app.modules.listings.router import (
     recalculate_listing_status,
     release_overdue_reservations,
 )
+from app.modules.reservations import router as reservations_router
 from app.modules.organizations.models import Organization
 from app.modules.reservations.models import Reservation
 from app.modules.reservations.penalties import get_blocked_until
@@ -193,18 +194,25 @@ def test_concurrent_partial_reservations_never_exceed_stock(database_engine: Eng
     with test_sessions() as db:
         donor_org = create_org(db, "DONOR")
         donor_user = create_user(db, donor_org, "DONOR")
-        recipient_org = create_org(db, "RECIPIENT")
-        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        recipients = []
+        for _ in range(3):
+            recipient_org = create_org(db, "RECIPIENT")
+            recipients.append(
+                (recipient_org, create_user(db, recipient_org, "RECIPIENT"))
+            )
         listing = create_listing(db, donor_org, donor_user, stock=10)
         now = get_db_utc_now(db)
         db.commit()
         listing_id = listing.listing_id
-        recipient_org_id = recipient_org.organization_id
-        recipient_user_id = recipient_user.user_id
+        recipient_ids = [
+            (recipient_org.organization_id, recipient_user.user_id)
+            for recipient_org, recipient_user in recipients
+        ]
 
     barrier = Barrier(3)
 
-    def reserve(portions: int) -> tuple[int, int | None]:
+    def reserve(request: tuple[int, int, int]) -> tuple[int, int | None]:
+        portions, recipient_org_id, recipient_user_id = request
         with test_sessions() as db:
             recipient_org_row = db.get(Organization, recipient_org_id)
             recipient_user_row = db.get(User, recipient_user_id)
@@ -225,7 +233,11 @@ def test_concurrent_partial_reservations_never_exceed_stock(database_engine: Eng
                 return error.status_code, None
 
     with ThreadPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(reserve, [6, 6, 3]))
+        requests = [
+            (portions, *recipient_ids[index])
+            for index, portions in enumerate([6, 6, 3])
+        ]
+        results = list(pool.map(reserve, requests))
 
     successes = [portions for code, portions in results if code == status.HTTP_201_CREATED]
     failures = [code for code, _ in results if code != status.HTTP_201_CREATED]
@@ -259,6 +271,421 @@ def test_concurrent_partial_reservations_never_exceed_stock(database_engine: Eng
         for reservation in active_reservations:
             reservation.status = "CANCELLED"
         db.commit()
+
+
+def test_recipient_can_have_only_one_active_reservation_per_listing(
+    database_engine: Engine,
+):
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
+    with test_sessions() as db:
+        donor_org = create_org(db, "DONOR")
+        donor_user = create_user(db, donor_org, "DONOR")
+        recipient_org = create_org(db, "RECIPIENT")
+        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        listing = create_listing(db, donor_org, donor_user, stock=10)
+        now = get_db_utc_now(db)
+        db.commit()
+
+        payload = ReservationCreateRequest(
+            listing_id=listing.listing_id,
+            reserved_portions=2,
+            scheduled_pickup_at=now + timedelta(hours=2),
+        )
+        create_reservation(payload, db, (recipient_user, recipient_org))
+
+        with pytest.raises(HTTPException) as error:
+            create_reservation(payload, db, (recipient_user, recipient_org))
+        assert error.value.status_code == status.HTTP_409_CONFLICT
+        assert error.value.detail == "You already have an active reservation for this listing"
+        db.rollback()
+
+        existing = db.scalar(
+            select(Reservation).where(
+                Reservation.listing_id == listing.listing_id,
+                Reservation.recipient_organization_id == recipient_org.organization_id,
+            )
+        )
+        existing.status = "CANCELLED"
+        db.commit()
+
+        replacement = create_reservation(payload, db, (recipient_user, recipient_org))
+        assert replacement.status == "RESERVED"
+
+
+def test_daily_reservation_limit_uses_istanbul_midnight_and_all_statuses(
+    database_engine: Engine, monkeypatch
+):
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
+    now = [datetime(2030, 1, 1, 20, 59, 59, tzinfo=timezone.utc)]
+    monkeypatch.setattr(reservations_router, "get_db_utc_now", lambda _db: now[0])
+
+    with test_sessions() as db:
+        donor_org = create_org(db, "DONOR")
+        donor_user = create_user(db, donor_org, "DONOR")
+        recipient_org = create_org(db, "RECIPIENT")
+        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        deadline = now[0] + timedelta(days=2)
+        listings = [
+            create_listing(db, donor_org, donor_user, deadline=deadline)
+            for _ in range(5)
+        ]
+        db.flush()
+        db.add_all(
+            [
+                Reservation(
+                    listing_id=listings[0].listing_id,
+                    recipient_organization_id=recipient_org.organization_id,
+                    reserved_by_user_id=recipient_user.user_id,
+                    reserved_portions=1,
+                    status="COMPLETED",
+                    reserved_at=datetime(2030, 1, 1, 20, 0, tzinfo=timezone.utc),
+                ),
+                Reservation(
+                    listing_id=listings[1].listing_id,
+                    recipient_organization_id=recipient_org.organization_id,
+                    reserved_by_user_id=recipient_user.user_id,
+                    reserved_portions=1,
+                    status="CANCELLED",
+                    reserved_at=datetime(2030, 1, 1, 20, 15, tzinfo=timezone.utc),
+                ),
+                Reservation(
+                    listing_id=listings[2].listing_id,
+                    recipient_organization_id=recipient_org.organization_id,
+                    reserved_by_user_id=recipient_user.user_id,
+                    reserved_portions=1,
+                    status="NO_SHOW",
+                    reserved_at=datetime(2029, 12, 31, 20, 30, tzinfo=timezone.utc),
+                    no_show_at=datetime(2029, 12, 31, 20, 30, tzinfo=timezone.utc),
+                ),
+                Reservation(
+                    listing_id=listings[3].listing_id,
+                    recipient_organization_id=recipient_org.organization_id,
+                    reserved_by_user_id=recipient_user.user_id,
+                    reserved_portions=1,
+                    status="COMPLETED",
+                    reserved_at=datetime(2029, 12, 31, 20, 0, tzinfo=timezone.utc),
+                ),
+            ]
+        )
+        db.commit()
+
+        def reserve(listing_index: int):
+            return create_reservation(
+                ReservationCreateRequest(
+                    listing_id=listings[listing_index].listing_id,
+                    reserved_portions=1,
+                    scheduled_pickup_at=now[0] + timedelta(hours=2),
+                ),
+                db,
+                (recipient_user, recipient_org),
+            )
+
+        third_today = reserve(4)
+        assert third_today.status == "RESERVED"
+        with pytest.raises(HTTPException) as error:
+            reserve(3)
+        assert error.value.status_code == status.HTTP_409_CONFLICT
+        assert error.value.detail == "You have reached the daily limit of 3 reservations"
+        db.rollback()
+
+        assert db.scalar(
+            select(func.count())
+            .select_from(Reservation)
+            .where(Reservation.recipient_organization_id == recipient_org.organization_id)
+        ) == 5
+
+        now[0] = datetime(2030, 1, 1, 21, 0, tzinfo=timezone.utc)
+        next_day = reserve(3)
+        assert next_day.status == "RESERVED"
+
+
+def test_daily_reservation_limit_serializes_concurrent_cross_listing_requests(
+    database_engine: Engine,
+):
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
+    with test_sessions() as db:
+        donor_org = create_org(db, "DONOR")
+        donor_user = create_user(db, donor_org, "DONOR")
+        recipient_org = create_org(db, "RECIPIENT")
+        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        listings = [
+            create_listing(db, donor_org, donor_user, stock=10)
+            for _ in range(4)
+        ]
+        now = get_db_utc_now(db)
+        db.add_all(
+            [
+                Reservation(
+                    listing_id=listings[0].listing_id,
+                    recipient_organization_id=recipient_org.organization_id,
+                    reserved_by_user_id=recipient_user.user_id,
+                    reserved_portions=1,
+                    status="CANCELLED",
+                    reserved_at=now,
+                ),
+                Reservation(
+                    listing_id=listings[1].listing_id,
+                    recipient_organization_id=recipient_org.organization_id,
+                    reserved_by_user_id=recipient_user.user_id,
+                    reserved_portions=1,
+                    status="COMPLETED",
+                    reserved_at=now,
+                ),
+            ]
+        )
+        db.commit()
+        listing_ids = [listing.listing_id for listing in listings[2:]]
+        recipient_org_id = recipient_org.organization_id
+        recipient_user_id = recipient_user.user_id
+
+    barrier = Barrier(2)
+
+    def reserve(listing_id: int) -> int:
+        with test_sessions() as db:
+            recipient_org_row = db.get(Organization, recipient_org_id)
+            recipient_user_row = db.get(User, recipient_user_id)
+            barrier.wait(timeout=10)
+            try:
+                create_reservation(
+                    ReservationCreateRequest(
+                        listing_id=listing_id,
+                        reserved_portions=1,
+                        scheduled_pickup_at=now + timedelta(hours=2),
+                    ),
+                    db,
+                    (recipient_user_row, recipient_org_row),
+                )
+                return status.HTTP_201_CREATED
+            except HTTPException as error:
+                db.rollback()
+                return error.status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(reserve, listing_ids))
+
+    assert results.count(status.HTTP_201_CREATED) == 1
+    assert results.count(status.HTTP_409_CONFLICT) == 1
+
+    with test_sessions() as db:
+        assert db.scalar(
+            select(func.count())
+            .select_from(Reservation)
+            .where(Reservation.recipient_organization_id == recipient_org_id)
+        ) == 3
+
+
+def test_daily_limit_stays_serialized_when_overdue_cleanup_runs(
+    database_engine: Engine, monkeypatch
+):
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
+    with test_sessions() as db:
+        donor_org = create_org(db, "DONOR")
+        donor_user = create_user(db, donor_org, "DONOR")
+        recipient_org = create_org(db, "RECIPIENT")
+        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        overdue_recipient = create_org(db, "RECIPIENT")
+        overdue_user = create_user(db, overdue_recipient, "RECIPIENT")
+        listings = [
+            create_listing(db, donor_org, donor_user, stock=10)
+            for _ in range(4)
+        ]
+        now = get_db_utc_now(db)
+        overdue_listing = create_listing(
+            db,
+            donor_org,
+            donor_user,
+            stock=1,
+            status="RESERVED",
+            deadline=now + timedelta(hours=6),
+        )
+        db.add_all(
+            [
+                Reservation(
+                    listing_id=listings[0].listing_id,
+                    recipient_organization_id=recipient_org.organization_id,
+                    reserved_by_user_id=recipient_user.user_id,
+                    reserved_portions=1,
+                    status="CANCELLED",
+                    reserved_at=now,
+                ),
+                Reservation(
+                    listing_id=listings[1].listing_id,
+                    recipient_organization_id=recipient_org.organization_id,
+                    reserved_by_user_id=recipient_user.user_id,
+                    reserved_portions=1,
+                    status="COMPLETED",
+                    reserved_at=now,
+                ),
+                Reservation(
+                    listing_id=overdue_listing.listing_id,
+                    recipient_organization_id=overdue_recipient.organization_id,
+                    reserved_by_user_id=overdue_user.user_id,
+                    reserved_portions=1,
+                    scheduled_pickup_at=now - timedelta(minutes=20),
+                    status="RESERVED",
+                    reserved_at=now - timedelta(hours=1),
+                ),
+            ]
+        )
+        db.commit()
+        listing_ids = [listing.listing_id for listing in listings[2:]]
+        overdue_reservation_id = db.scalar(
+            select(Reservation.reservation_id).where(
+                Reservation.listing_id == overdue_listing.listing_id
+            )
+        )
+        recipient_org_id = recipient_org.organization_id
+        recipient_user_id = recipient_user.user_id
+
+    monkeypatch.setattr(reservations_router, "get_db_utc_now", lambda _db: now)
+    cleanup_barrier = Barrier(2)
+    original_cleanup = reservations_router.release_overdue_reservations
+
+    def synchronized_cleanup(db: Session, cleanup_now: datetime) -> int:
+        cleanup_barrier.wait(timeout=10)
+        return original_cleanup(db, cleanup_now)
+
+    monkeypatch.setattr(
+        reservations_router, "release_overdue_reservations", synchronized_cleanup
+    )
+
+    def reserve(listing_id: int) -> int:
+        with test_sessions() as db:
+            recipient_org_row = db.get(Organization, recipient_org_id)
+            recipient_user_row = db.get(User, recipient_user_id)
+            try:
+                create_reservation(
+                    ReservationCreateRequest(
+                        listing_id=listing_id,
+                        reserved_portions=1,
+                        scheduled_pickup_at=now + timedelta(hours=2),
+                    ),
+                    db,
+                    (recipient_user_row, recipient_org_row),
+                )
+                return status.HTTP_201_CREATED
+            except HTTPException as error:
+                db.rollback()
+                return error.status_code
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(reserve, listing_ids))
+
+    assert results.count(status.HTTP_201_CREATED) == 1
+    assert results.count(status.HTTP_409_CONFLICT) == 1
+
+    with test_sessions() as db:
+        assert db.get(Reservation, overdue_reservation_id).status == "NO_SHOW"
+        assert db.scalar(
+            select(func.count())
+            .select_from(Reservation)
+            .where(Reservation.recipient_organization_id == recipient_org_id)
+        ) == 3
+
+
+def test_reservation_waiting_across_istanbul_midnight_uses_creation_time(
+    database_engine: Engine, monkeypatch
+):
+    test_sessions = sessionmaker(autocommit=False, autoflush=False, bind=database_engine)
+    before_midnight = datetime(2030, 1, 1, 20, 59, 59, tzinfo=timezone.utc)
+    after_midnight = datetime(2030, 1, 1, 21, 0, tzinfo=timezone.utc)
+    with test_sessions() as db:
+        donor_org = create_org(db, "DONOR")
+        donor_user = create_user(db, donor_org, "DONOR")
+        recipient_org = create_org(db, "RECIPIENT")
+        recipient_user = create_user(db, recipient_org, "RECIPIENT")
+        listings = [
+            create_listing(
+                db,
+                donor_org,
+                donor_user,
+                stock=10,
+                deadline=datetime(2030, 1, 3, tzinfo=timezone.utc),
+            )
+            for _ in range(4)
+        ]
+        db.add_all(
+            [
+                Reservation(
+                    listing_id=listings[index].listing_id,
+                    recipient_organization_id=recipient_org.organization_id,
+                    reserved_by_user_id=recipient_user.user_id,
+                    reserved_portions=1,
+                    status=reservation_status,
+                    reserved_at=datetime(2030, 1, 1, 20, 0, tzinfo=timezone.utc),
+                )
+                for index, reservation_status in enumerate(
+                    ("CANCELLED", "COMPLETED", "NO_SHOW")
+                )
+            ]
+        )
+        db.commit()
+        recipient_org_id = recipient_org.organization_id
+        recipient_user_id = recipient_user.user_id
+        listing_id = listings[3].listing_id
+
+    lock_holder = test_sessions()
+    locked_recipient = lock_holder.scalar(
+        select(Organization)
+        .where(Organization.organization_id == recipient_org_id)
+        .with_hint(Organization, "WITH (UPDLOCK, ROWLOCK)", "mssql")
+    )
+    assert locked_recipient is not None
+
+    lock_attempted = Event()
+    request_finished = Event()
+    clock_values = iter((before_midnight, after_midnight))
+    monkeypatch.setattr(
+        reservations_router, "get_db_utc_now", lambda _db: next(clock_values)
+    )
+    original_scalar = Session.scalar
+
+    def signal_lock_attempt(
+        db: Session, statement, *args, **kwargs
+    ):
+        if db.info.get("watch_recipient_lock"):
+            lock_attempted.set()
+        return original_scalar(db, statement, *args, **kwargs)
+
+    monkeypatch.setattr(Session, "scalar", signal_lock_attempt)
+
+    def reserve_after_lock_wait() -> int:
+        try:
+            with test_sessions() as db:
+                recipient_org_row = db.get(Organization, recipient_org_id)
+                recipient_user_row = db.get(User, recipient_user_id)
+                db.info["watch_recipient_lock"] = True
+                reservation = create_reservation(
+                    ReservationCreateRequest(
+                        listing_id=listing_id,
+                        reserved_portions=1,
+                        scheduled_pickup_at=after_midnight + timedelta(hours=2),
+                    ),
+                    db,
+                    (recipient_user_row, recipient_org_row),
+                )
+                return reservation.reservation_id
+        finally:
+            request_finished.set()
+
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(reserve_after_lock_wait)
+            try:
+                assert lock_attempted.wait(timeout=10)
+                assert not request_finished.wait(timeout=0.2)
+            finally:
+                lock_holder.commit()
+            reservation_id = future.result(timeout=10)
+    finally:
+        lock_holder.close()
+
+    with test_sessions() as db:
+        created = db.get(Reservation, reservation_id)
+        assert created.reserved_at == after_midnight
+        assert created.reserved_at.astimezone(
+            reservations_router.RESERVATION_LIMIT_TIMEZONE
+        ).date().isoformat() == "2030-01-02"
 
 
 def test_donor_cancellation_requires_no_active_reservations(database_engine: Engine):

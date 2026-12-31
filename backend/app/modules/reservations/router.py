@@ -1,4 +1,6 @@
+from datetime import datetime, time, timedelta, timezone
 from enum import Enum
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
@@ -29,6 +31,9 @@ from app.modules.reservations.schemas import (
 
 router = APIRouter(prefix="/api/v1/reservations", tags=["Reservations"])
 
+DAILY_RESERVATION_LIMIT = 3
+RESERVATION_LIMIT_TIMEZONE = ZoneInfo("Europe/Istanbul")
+
 
 class ReservationStatusFilter(str, Enum):
     ALL = "ALL"
@@ -45,9 +50,27 @@ def create_reservation(
     recipient_ctx: tuple[User, Organization] = Depends(require_approved_recipient),
 ):
     current_user, recipient_org = recipient_ctx
-    now_utc = get_db_utc_now(db)
-    release_overdue_reservations(db, now_utc)
+    cleanup_now_utc = get_db_utc_now(db)
+    release_overdue_reservations(db, cleanup_now_utc)
 
+    # Serialize reservation creation for each Recipient across different listings.
+    locked_recipient = db.scalar(
+        select(Organization)
+        .where(Organization.organization_id == recipient_org.organization_id)
+        .with_hint(Organization, "WITH (UPDLOCK, ROWLOCK)", "mssql")
+        .execution_options(populate_existing=True)
+    )
+    if locked_recipient is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Recipient organization not found",
+        )
+
+    listing = lock_listing(db, payload.listing_id)
+    if not listing:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
+
+    now_utc = get_db_utc_now(db)
     blocked_until = get_blocked_until(db, recipient_org.organization_id, now_utc)
     if blocked_until:
         raise HTTPException(
@@ -58,14 +81,25 @@ def create_reservation(
             ),
         )
 
-    listing = lock_listing(db, payload.listing_id)
-    if not listing:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Listing not found")
-
     if listing.donor_organization_id == recipient_org.organization_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Organizations cannot reserve their own listings",
+        )
+
+    existing_active_reservation = db.scalar(
+        select(Reservation.reservation_id)
+        .where(
+            Reservation.listing_id == listing.listing_id,
+            Reservation.recipient_organization_id == recipient_org.organization_id,
+            Reservation.status == "RESERVED",
+        )
+        .limit(1)
+    )
+    if existing_active_reservation is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You already have an active reservation for this listing",
         )
 
     if listing.status != "OPEN" or listing.pickup_deadline <= now_utc:
@@ -101,6 +135,26 @@ def create_reservation(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Only {available_portions} portion(s) remaining in stock",
+        )
+
+    local_day = now_utc.astimezone(RESERVATION_LIMIT_TIMEZONE).date()
+    local_day_start = datetime.combine(
+        local_day, time.min, tzinfo=RESERVATION_LIMIT_TIMEZONE
+    )
+    local_day_end = local_day_start + timedelta(days=1)
+    reservations_today = db.scalar(
+        select(func.count())
+        .select_from(Reservation)
+        .where(
+            Reservation.recipient_organization_id == recipient_org.organization_id,
+            Reservation.reserved_at >= local_day_start.astimezone(timezone.utc),
+            Reservation.reserved_at < local_day_end.astimezone(timezone.utc),
+        )
+    ) or 0
+    if reservations_today >= DAILY_RESERVATION_LIMIT:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"You have reached the daily limit of {DAILY_RESERVATION_LIMIT} reservations",
         )
 
     reservation = Reservation(

@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Acceptance Scenarios
 description: Business acceptance scenarios derived from approved decisions and the current functional requirements
-ms.date: 2026-12-28
+ms.date: 2026-12-31
 ---
 
 ## Document control
@@ -34,6 +34,35 @@ specified here; follow the current FastAPI behavior approved in DR-07.
 * **Then** exactly one request succeeds, the other is rejected, and reserved
   plus completed portions never exceed the listing total.
 * **Verification:** verified at the stock-integrity level by `test_concurrent_partial_reservations_never_exceed_stock`, which uses separate database sessions and asserts allocated portions do not exceed stock; BL-TEST-02.
+
+### AS-18 A Recipient has one active reservation per listing
+
+* **Source:** DR-03, DR-28 as amended by DR-41; FR-REC-02, FR-REC-09, FR-REC-12; BL-FR-05.
+* **Given** a Recipient organization with an active `RESERVED` reservation for
+  a listing that still has available stock.
+* **When** that organization attempts another reservation for the same listing.
+* **Then** the backend rejects the duplicate and the UI routes the Recipient
+  to edit the existing reservation instead.
+* **And** after the reservation is no longer `RESERVED`, a new reservation may
+  be created if the listing and stock rules allow it.
+* **Verification:** verified by SQL Server test `test_recipient_can_have_only_one_active_reservation_per_listing` and the passing mocked UI repeat-attempt editor regression in `npm test`; BL-FR-05.
+
+### AS-19 Three reservations per Europe/Istanbul calendar day
+
+* **Source:** DR-41; FR-REC-02, FR-REC-09; BL-FR-05.
+* **Given** a Recipient organization that has created fewer than 3
+  reservations since 00:00 Europe/Istanbul time.
+* **When** it successfully creates reservations across any listings.
+* **Then** the first 3 creations succeed, and a further creation is rejected
+  until the next Europe/Istanbul calendar day begins.
+* **And** every successful creation counts regardless of whether its current
+  status is `RESERVED`, `CANCELLED`, `COMPLETED`, or `NO_SHOW`.
+* **And** a failed attempt does not count; cancelling or completing a
+  reservation does not restore the allowance.
+* **Verification:** verified by SQL Server tests `test_daily_reservation_limit_uses_istanbul_midnight_and_all_statuses`, `test_daily_reservation_limit_serializes_concurrent_cross_listing_requests`, `test_daily_limit_stays_serialized_when_overdue_cleanup_runs`, and `test_reservation_waiting_across_istanbul_midnight_uses_creation_time`; all passed in the full 49-test backend suite; BL-FR-05.
+
+The portion maximum remains the listing's available stock under DR-03; DR-41
+does not define or approve an additional numeric cap.
 
 ## Pickup, no-show, and penalties
 
