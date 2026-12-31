@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Requirements Traceability
 description: Mapping from FoodLoop requirements to source evidence, existing tests, and remaining verification
-ms.date: 2026-12-29
+ms.date: 2026-12-31
 ---
 
 ## Document control
@@ -41,11 +41,13 @@ dispute-resolution behavior on `CANCELLED` listings.
 
 BL-TEST-03 local frontend validation on 2026-12-29: `npm test` passed 3 Node
 tests and 7 Vitest tests, with UI test type-checking; `npm run build` passed;
-`npm run lint` passed with 7 pre-existing warnings. The UI tests mock API
-responses and do not establish backend authorization or browser acceptance.
-The DR-38 database boundary remains unverified under BL-TEST-04.
-PR #11 head `5e14997` passed frontend and backend CI in Actions run
-`52546909291`; mentor notification for BL-TEST-03 is still pending.
+`npm run lint` passed with 7 pre-existing warnings. Hosted Actions run
+[52546909291](https://github.com/suedaculfa/FoodLoop/actions/runs/52546909291)
+passed the same frontend checks and 44 backend SQL Server tests. The UI tests
+mock API responses and run in jsdom; they are not real API/browser integration
+tests and do not establish backend authorization or browser acceptance. The
+DR-38 database boundary remains unverified under BL-TEST-04. Mentor
+notification for BL-TEST-03 is still pending.
 
 BL-FR-08 and BL-FR-06 Recipient validation on 2026-12-29, from `frontend`:
 `npm test` passed 3 Node tests and 18 Vitest tests; `npm run build` passed;
@@ -60,6 +62,36 @@ do not establish full real API, browser, or backend business-rule acceptance.
 The user reported manual checks of reservation, partial reservation, status
 filtering, date retention, cancellation, and the mobile modal; the test
 environment was not independently verified.
+
+PR #12 review fixes for FR-REC-01, FR-REC-04, FR-REC-05, FR-REC-11 and
+FR-REC-13 (BL-FR-08 and BL-FR-06) on 2026-12-30, from `frontend`:
+`npm test` passed 3 Node tests and 22 Vitest tests; `npm run lint` passed
+with 7 existing warnings; `npm run build` passed. Mocked UI tests cover
+reservation titles across filters, debounced location requests, and
+restriction refresh after a failed check. Real API and browser acceptance
+remain outstanding.
+
+PR #12 follow-up for FR-REC-01, FR-REC-05, FR-REC-11 and FR-REC-13
+(BL-FR-08 and BL-FR-06) on 2026-12-30, from `frontend`: `npm test` passed
+3 Node tests and 27 Vitest tests; `npm run lint` passed with 8 warnings;
+`npm run build` passed. Mocked UI tests cover reservation detail cache reuse
+and invalidation, overlapping listing reads, reservation retry, and rejected
+reservation eligibility checks. Real API and browser acceptance remain
+outstanding.
+
+PR #13 integration preparation, with current main merged into the PR branch:
+`npm test` passed 3 Node tests and 46 Vitest tests across 3 files;
+`npm run lint` passed with 9 warnings; `npm run build` passed. The combined
+mocked Recipient suite retains reservation-detail caching and invalidation,
+in-flight request reuse, eligibility revalidation, retry, overlapping reads,
+and visible-detail retention across a late reservation-guard response alongside
+status filtering, pagination, reservation modal validation, date/DST handling,
+errors, accessibility, and category-band presentation.
+Lint reports 3 warnings in `RecipientDashboard.tsx`; the other 6 are in
+existing Donor, Admin, AuthContext, and Disputes files. This is local
+merge-preparation evidence, not a hosted CI result. Real API/browser acceptance,
+backend business-rule acceptance, mentor acceptance, DR-38 boundary coverage,
+and performance measurement remain pending.
 
 ## Functional requirement traceability
 
@@ -98,7 +130,7 @@ dispute behavior. Existing general dispute tests do not verify AS-13 or AS-14.
 |---|---|---|---|
 | FR-AUTH-01 to FR-AUTH-05 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/organizations/models.py` | T-AUTH-01 registration validation and atomic record creation | SQL Server-backed registration test exists |
 | FR-AUTH-06 to FR-AUTH-12 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-AUTH-02 login/cookie; T-AUTH-03 roles, active user, and organization approval | Login, cookie, incorrect-password, and unauthenticated-access tests exist; role and approval matrices remain absent |
-| FR-AUTH-13 to FR-AUTH-18 | `../frontend/src/App.tsx`; `../frontend/src/context/AuthContext.tsx`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/auth/router.py` | T-AUTH-04 role routing; T-AUTH-05 registration defaults and validation | Registration and login source coverage exists; frontend role-routing tests are absent |
+| FR-AUTH-13 to FR-AUTH-18 | `../frontend/src/App.tsx`; `../frontend/src/context/AuthContext.tsx`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/auth/router.py` | T-AUTH-04 role routing; T-AUTH-05 registration defaults and validation | Vitest role-navigation tests cover Donor, Recipient, and Admin dashboards, navigation anchors, and unauthenticated redirect with a mocked API; registration defaults and validation tests remain absent |
 | FR-DON-01 to FR-DON-05 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-01 create/update/cancel ownership and state; T-DON-02 committed-stock edit boundaries | Active-reservation cancellation rejection and terminal-state status codes are verified against SQL Server |
 | FR-DON-06 to FR-DON-07 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-03 listing ownership, filters, and pagination | None found |
 | FR-DON-08 to FR-DON-11 | `../backend/app/modules/reservations/router.py`; `../frontend/src/pages/DonorDashboard.tsx`; `../frontend/src/components/Disputes.tsx` | T-DON-04 owning-Donor confirmation/completion; T-DON-05 approved dispute lifecycle; BL-CORE-03 | None found |
@@ -139,6 +171,17 @@ deferred pending mentor guidance on multiple active reservations.
 The existing listing-visibility check examines only the first 50 unfiltered
 reservations. An active reservation beyond that page may leave its listing
 visible; this check does not guarantee prevention of repeat attempts.
+
+For FR-REC-05 and FR-REC-11, PR #12 head `011dcf7` may issue one
+listing-detail request per distinct reservation listing during a cold initial
+load. The source-derived theoretical upper bound is 53 dashboard API requests
+for a single production-mode mount, excluding the session/profile request.
+Development React StrictMode may trigger additional mount effects and requests.
+This estimate predates the later reservation-detail caching and invalidation
+work; it is not an estimate for the integrated code. Current request counts,
+latency, and database impact remain unmeasured. BL-PERF-03 tracks measurement
+in an approved disposable environment. Human performance acceptance remains
+pending.
 
 The Recipient UI sends category and location parameters on each page. The API
 uses case-insensitive substring matching, rather than the previous UI's
