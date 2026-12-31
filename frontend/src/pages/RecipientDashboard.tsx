@@ -530,14 +530,16 @@ export function RecipientDashboard() {
     }
   }, [loadingMore]);
 
-  const activeReservedListingIds = useMemo(() => {
-    const ids = new Set<number>();
+  const activeReservationsByListing = useMemo(() => {
+    const reservationsByListing = new Map<number, Reservation[]>();
     for (const r of reservationGuard) {
       if (r.status === "RESERVED") {
-        ids.add(r.listing_id);
+        const reservations = reservationsByListing.get(r.listing_id) ?? [];
+        reservations.push(r);
+        reservationsByListing.set(r.listing_id, reservations);
       }
     }
-    return ids;
+    return reservationsByListing;
   }, [reservationGuard]);
 
   const openReserveBox = (item: FoodListing) => {
@@ -664,7 +666,7 @@ export function RecipientDashboard() {
 
   const visibleListings = useMemo(() => {
     return listings.filter((item) => {
-      if (activeReservedListingIds.has(item.listing_id)) {
+      if ((activeReservationsByListing.get(item.listing_id)?.length ?? 0) > 1) {
         return false;
       }
       if (item.available_portions <= 0) {
@@ -672,7 +674,7 @@ export function RecipientDashboard() {
       }
       return true;
     });
-  }, [listings, activeReservedListingIds]);
+  }, [listings, activeReservationsByListing]);
 
   const currentPortions = parsePortionCount(reservePortionsInput);
   const reserveTimeOptions = localDateTimeOptions(reserveTimeInput);
@@ -822,9 +824,19 @@ export function RecipientDashboard() {
                 <Button
                   style={{ marginTop: 14 }}
                   disabled={penalty.status !== "clear"}
-                  onClick={() => openReserveBox(item)}
+                  onClick={() => {
+                    const existingReservation =
+                      activeReservationsByListing.get(item.listing_id)?.[0];
+                    if (existingReservation) {
+                      startEditingReservation(existingReservation);
+                    } else {
+                      openReserveBox(item);
+                    }
+                  }}
                 >
-                  Reserve Portions
+                  {activeReservationsByListing.has(item.listing_id)
+                    ? "Edit Reservation"
+                    : "Reserve Portions"}
                 </Button>
               </Card>
           ))}

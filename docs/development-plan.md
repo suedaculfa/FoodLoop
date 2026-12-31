@@ -1,12 +1,12 @@
 ---
 title: FoodLoop Development Plan
 description: Draft decision-led implementation sequence for establishing a documentation-driven Agentic SDLC
-ms.date: 2026-12-28
+ms.date: 2026-12-31
 ---
 
 ## Document control
 
-> **Status: DRAFT. DR-01 through DR-33 and DR-35 through DR-40 are approved; DR-34 is an owner decision, and the mentor will be informed and may override it. This document orders future implementation and does not authorize code changes in this documentation task.**
+> **Status: DRAFT. DR-01 through DR-33 and DR-35 through DR-41 are approved; DR-34 is an owner decision, and the mentor will be informed and may override it. This document orders future implementation and does not authorize code changes in this documentation task.**
 
 ## Objective
 
@@ -60,7 +60,7 @@ ADR-001 does not state this exception. It is not approved; see the
 
 ## Phase 0: Record the approved baseline
 
-* Record the status of DR-01 through DR-40 in the decision register, including
+* Record the status of DR-01 through DR-41 in the decision register, including
   DR-34 as an owner decision and the mentor notification follow-up.
 * Align requirements, architecture, traceability, backlog, and milestones
   with those outcomes.
@@ -131,6 +131,7 @@ required.
 * Preserve `CANCELLED` as terminal.
 * Reject Donor cancellation while active reservations exist.
 * Keep API-level deadline validation independent of the in-process worker.
+* Under DR-41, enforce the active-reservation and three-per-Europe/Istanbul-day limits, route repeats to editing, and retain the existing stock-only portion bound (BL-FR-05).
 * Implement the approved Recipient cancellation cutoff, deadline-change
   notification and penalty-free cancellation, reservation-edit date
   retention, repeat-reservation routing, penalty-lookup warning, reason codes,

@@ -88,7 +88,7 @@ register is not implementation or acceptance evidence.
 | BL-FR-02 | P0 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-02 | Enforce the DR-24 Recipient cancellation cutoff in the API and hide cancellation in the UI after the cutoff; test scheduled-pickup and listing-deadline fallback boundaries, no-show timing, and penalty behavior; preserve DR-12 terminal listings | - |
 | BL-FR-03 | P1 | Not started | Backend agent; Frontend agent; QA agent | BL-TEST-02 | Under DR-26, prevent deadline changes earlier than existing pickup times; notify affected Recipients when listing time changes; allow their cancellation without penalty; test donor ownership and unchanged state on rejected edits | - |
 | BL-FR-04 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-27, retain the existing pickup date when editing a reservation unless the Recipient explicitly changes it; test date and time edits | Mocked UI tests cover unchanged and explicitly changed pickup dates; real API and browser acceptance remain outstanding. |
-| BL-FR-05 | P1 | Not started | Frontend agent; QA agent | BL-TEST-03 | Under DR-28, route a repeat reservation attempt for the same Recipient/listing to the existing reservation editor; do not add a uniqueness constraint; test partial reservations and ownership | - |
+| BL-FR-05 | P1 | Done | Backend agent; Frontend agent; QA agent | BL-TEST-02, BL-TEST-03 | Under DR-41 (amending DR-28), enforce at most one active (`RESERVED`) reservation per Recipient organization/listing and at most 3 created reservations per Europe/Istanbul calendar day, counting all statuses by original creation time; failed attempts do not count. Route repeat attempts to editing the existing reservation, preserve partial allocation, bound portions only by available stock, and test ownership, limits, midnight boundaries, and concurrent requests. | Backend: isolated SQL Server `python -m pytest -q tests`: 49 passed, including same-listing, Istanbul-midnight, concurrent cross-listing with existing reservations, overdue-cleanup concurrency, lock-wait across midnight, and existing stock/lifecycle regressions. Frontend: `npm test`: 3 Node and 47 Vitest tests passed; `npm run build` passed; `npm run lint` passed with 9 existing warnings. `git diff --check` passed. See traceability. |
 | BL-FR-06 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-29, show a warning and disable Reserve when penalty lookup fails; re-enable only after a successful lookup; test loading, error, and recovery states | Integrated PR #13 frontend validation: `npm test` passed 3 Node and 46 Vitest tests; lint and production build passed. Mocked Recipient tests cover loading, restriction, failure, recovery, and revalidation after reads and mutations. Real API/browser and backend business-rule acceptance remain outstanding. See [traceability](./requirements-traceability.md). |
 | BL-FR-07 | P2 | Not started | Backend agent; QA agent | BL-DB-01, BL-TEST-02 | Under DR-30, make pickup confirmation informational and idempotent and add optional reason codes to no-show and dispute records; add migrations and test omitted/present codes and repeated confirmation | - |
 | BL-FR-08 | P1 | In progress | Frontend agent; QA agent | BL-TEST-03 | Under DR-31, add user-initiated "Load more" to Donor listings, Recipient listings, and reservation screens; add automated pagination tests and verify no duplicate/missing results for unchanged data; see the accepted offset-pagination limitation in traceability | Integrated PR #13 frontend validation: `npm test` passed 3 Node and 46 Vitest tests; lint and production build passed. Combined Recipient tests retain PR #12 cache, in-flight request, eligibility, retry, overlapping-read, and late-guard-response regressions plus PR #13 filtering, pagination, modal, date/DST, error, accessibility, and category-band coverage. Real API/browser acceptance remains outstanding. Donor listings and reservation screens outside the Recipient dashboard remain open. See [traceability](./requirements-traceability.md). |
@@ -98,10 +98,11 @@ register is not implementation or acceptance evidence.
 | BL-FR-12 | P1 | Not started | Backend agent; QA agent | BL-TEST-02 | Under DR-37, set `no_show_at` to scheduled pickup plus 15 minutes or the listing-deadline fallback, independent of job execution time; test delayed jobs and exact boundaries | - |
 | BL-FR-13 | P1 | Not started | Backend agent; QA agent | BL-TEST-02 | Under DR-39, escalate any other dispute still pending 48 hours after it was opened to Admin while leaving it pending; preserve the separate DR-22 insufficient-stock clock and penalty exclusion; test both timers and authorization | - |
 
-BL-FR-05 is deferred for the Recipient reservation screen task. Multiple active
-reservations for the same Recipient organization and listing require mentor
-guidance on which reservation to edit. Preserve the current behavior until
-that decision is recorded.
+DR-41 records the mentor guidance from 2026-12-31 and amends DR-28's
+no-uniqueness clause while retaining its edit-existing-reservation behavior.
+BL-FR-05 now covers the backend and frontend enforcement. Its implementation
+and acceptance tests are complete; evidence is recorded in the task row and
+traceability matrix.
 
 ## HVE Core workflow integration
 
@@ -282,7 +283,7 @@ task.
 | C18 - Azure SQL authentication and migration/seed execution were undecided | P1 | Resolved by DR-19 and DR-20; implementation remains in BL-DEV-DEPLOY-01. |
 | C19 - Admin UI cannot identify the user ID needed to block or unblock | P1 | UI implementation is open under BL-FR-09; DR-32 approves a name/email user list on organization details. |
 | C20 - Editing a reservation resets the pickup date; default time can pass the deadline | P1 | Pickup-date retention approved by DR-27; implement under BL-FR-04. |
-| C21 - UI hides additional partial reservations although DR-03 adds no uniqueness rule | P2 | Repeat-attempt editing approved by DR-28; implement under BL-FR-05. |
+| C21 - UI hides additional partial reservations although DR-03 adds no uniqueness rule | P2 | DR-41 amends DR-28; BL-FR-05 routes a repeated listing action to the existing reservation editor and enforces the active-reservation limit. |
 | C22 - AI prompts require English output while listings are Turkish; fallback and location matching can miss | P1 | Open; BL-AI-03. |
 | C23 - Recommendation endpoint has no provider timeout or per-user limit | P1 | Open; BL-AI-04 (limits need approval). |
 | C24 - Overdue-reservation processing runs on most requests; no index on reservation status | P1 | Open; BL-PERF-02 (measure first). |

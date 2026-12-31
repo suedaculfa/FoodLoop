@@ -110,6 +110,7 @@ affected FR-to-DR links are:
 | DR-26 | FR-DON-02, FR-REC-03, FR-REC-10 |
 | DR-27 | FR-REC-15 |
 | DR-28 | FR-REC-02, FR-REC-09, FR-REC-12 |
+| DR-41 (amends DR-28) | FR-REC-02, FR-REC-09, FR-REC-12 |
 | DR-29 | FR-REC-13 |
 | DR-30 | FR-DON-08, FR-REC-14, FR-SYS-03 |
 | DR-31 | FR-DON-06, FR-REC-01, FR-REC-11 |
@@ -136,8 +137,8 @@ dispute behavior. Existing general dispute tests do not verify AS-13 or AS-14.
 | FR-DON-08 to FR-DON-11 | `../backend/app/modules/reservations/router.py`; `../frontend/src/pages/DonorDashboard.tsx`; `../frontend/src/components/Disputes.tsx` | T-DON-04 owning-Donor confirmation/completion; T-DON-05 approved dispute lifecycle; BL-CORE-03 | None found |
 | FR-DON-11 | Existing dispute resolution; DR-22 and DR-23 insufficient-stock behavior | AS-13 and AS-14: conflict, unchanged state, stock safety, and owning Donor acceptance after escalation | General dispute transitions are partially tested; the specified insufficient-stock and post-escalation behavior is unverified |
 | FR-DON-12 to FR-DON-15 | `../backend/app/modules/listings/schemas.py` | T-DON-06 input bounds, timezone, and future-deadline validation | None found |
-| FR-REC-01 to FR-REC-06 | `../backend/app/modules/listings/router.py`; `../frontend/src/pages/RecipientDashboard.tsx` | T-REC-01 browse/detail/filter consistency; T-REC-02 stock enrichment; partial-reservation allocation and cancellation edge cases; BL-CORE-01 | `test_concurrent_partial_reservations_never_exceed_stock` asserts separate-session 409 conflict and committed stock total; cancellation and terminal-state tests pass |
-| FR-REC-07 to FR-REC-10 | `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/schemas.py` | T-REC-03 eligibility, partial portions, concurrency, ownership, and pickup-time validation; BL-TEST-02 | Barrier-synchronized separate-session SQL Server concurrency test passes; all test databases are uniquely named per run |
+| FR-REC-01, FR-REC-03 to FR-REC-08, FR-REC-10 | `../backend/app/modules/listings/router.py`; `../frontend/src/pages/RecipientDashboard.tsx`; `../backend/app/modules/reservations/router.py` | T-REC-01 browse/detail/filter consistency; T-REC-02 stock enrichment; allocation, cancellation, and eligibility; BL-CORE-01 | `test_concurrent_partial_reservations_never_exceed_stock` asserts separate-session 409 conflict and committed stock total; cancellation and terminal-state tests pass |
+| FR-REC-02, FR-REC-09, FR-REC-12 | `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/models.py`; `../frontend/src/pages/RecipientDashboard.tsx` | BL-FR-05, DR-41: one active reservation per Recipient organization/listing, repeat-attempt editing, 3 reservation creations per Europe/Istanbul calendar day, original creation timestamp independent of final status, and stock-only portion bound | Full backend SQL Server suite: 49 passed, including `test_recipient_can_have_only_one_active_reservation_per_listing`, `test_daily_reservation_limit_uses_istanbul_midnight_and_all_statuses`, `test_daily_reservation_limit_serializes_concurrent_cross_listing_requests`, `test_daily_limit_stays_serialized_when_overdue_cleanup_runs`, and `test_reservation_waiting_across_istanbul_midnight_uses_creation_time`. Frontend `npm test`: 3 Node and 47 Vitest tests passed, including the mocked repeat-attempt editor regression. |
 | FR-REC-11 to FR-REC-15 | `../backend/app/modules/reservations/router.py`; `../backend/app/modules/reservations/penalties.py`; `../frontend/src/components/Disputes.tsx` | T-REC-04 reservation filtering/edit/cancel; T-REC-05 approved block and dispute boundaries; BL-TEST-02 | Cancellation, no-show, dispute, and suspension tests pass against SQL Server |
 | FR-REC-14 | Existing dispute transitions; DR-22 and DR-23 insufficient-stock behavior | AS-13 and AS-14: pending review status and DR-23 non-countable rejection exception | General dispute transitions are partially tested; review visibility and the exception are unverified |
 | FR-ADMIN-01 to FR-ADMIN-10 | `../backend/app/modules/admin/router.py`; `../backend/app/modules/admin/schemas.py`; `../frontend/src/pages/AdminDashboard.tsx` | T-ADMIN-01 review/suspension/user-status transitions | `test_suspension_cancels_reservations_and_preserves_cancelled_listings` passes against SQL Server |
@@ -166,11 +167,16 @@ including the listing-deadline fallback and boundary tests. Backend follow-up
 BL-FR-03 must implement the DR-26 deadline guard, affected-Recipient
 notification, and penalty-free cancellation. Until those backend capabilities
 are available and verified, this frontend task does not hide cancellation or
-display a donor-time-change banner. BL-FR-05 repeat-attempt routing is also
-deferred pending mentor guidance on multiple active reservations.
-The existing listing-visibility check examines only the first 50 unfiltered
+display a donor-time-change banner. BL-FR-05's repeat-attempt routing and reservation limits are governed by
+DR-41, which amends DR-28; backend and frontend evidence is recorded in its
+requirement row above. BL-FR-05 validation: backend `python -m pytest -q
+tests` (49 passed) against the isolated SQL Server test container; frontend
+`npm test` (3 Node, 47 Vitest passed); `npm run build` passed; `npm run lint`
+passed with 9 existing warnings.
+The Recipient UI's listing check still examines only the first 50 unfiltered
 reservations. An active reservation beyond that page may leave its listing
-visible; this check does not guarantee prevention of repeat attempts.
+visible without an edit shortcut, but the backend rejects a duplicate
+reservation under DR-41.
 
 For FR-REC-05 and FR-REC-11, PR #12 head `011dcf7` may issue one
 listing-detail request per distinct reservation listing during a cold initial

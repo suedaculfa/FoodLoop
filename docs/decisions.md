@@ -1,7 +1,7 @@
 ---
 title: FoodLoop Decision Register
 description: FoodLoop decision records with approval status, implementation gates, and backlog references
-ms.date: 2026-12-30
+ms.date: 2026-12-31
 ---
 
 ## Document control
@@ -10,7 +10,8 @@ ms.date: 2026-12-30
 > 2026-12-14; DR-22 and DR-23 were approved on 2026-12-17. DR-19 through
 > DR-21, DR-24 through DR-33, and DR-35 through DR-40 were approved on
 > 2026-12-28. DR-34 is an owner decision recorded on 2026-12-28; the mentor
-> will be informed and may override it.**
+> will be informed and may override it. DR-41 was approved at the mentor
+> meeting on 2026-12-31.**
 
 The first 15 records preserve the identifiers in the current working FRS.
 DR-16 to DR-18 record additional scope and deployment decisions. Approval
@@ -62,11 +63,13 @@ dependent work is marked done.
 | DR-38 | The 24-hour dispute window is inclusive: accept a dispute submitted exactly 24 hours after `no_show_at`. Approved 2026-12-28 by Olcay Unver. | Approved | FR-REC-14 | BL-TEST-04 |
 | DR-39 | Any other dispute still pending 48 hours after it was opened is escalated to Admin; the dispute remains pending until resolved. Approved 2026-12-28 by Olcay Unver. | Approved | FR-DON-10, FR-DON-11, FR-REC-14, FR-ADMIN-13, FR-SYS-07 | BL-FR-13 |
 | DR-40 | Re-application by a rejected organization is out of MVP and is deferred to Post-MVP. This does not defer the in-MVP organization rejection behavior. Approved 2026-12-28 by Olcay Unver. | Approved | FR-ADMIN-02 | BL-FR-01 |
+| DR-41 | At the FoodLoop mentor meeting on 2026-12-31 (source: user-provided approved meeting outcome), a Recipient organization may have at most one active (`RESERVED`) reservation for a listing; a repeat attempt routes to editing that reservation. This supersedes only DR-28's prohibition on a per-Recipient/listing uniqueness constraint; DR-28's edit-routing behavior remains. A Recipient organization may create at most 3 reservations per Europe/Istanbul calendar day, counted by the original creation timestamp regardless of later status; cancellation or completion does not restore allowance, and failed attempts do not count. The current model stores this creation timestamp as `reserved_at`. Reservation portions remain positive and bounded by available listing stock; no additional numeric portion cap is introduced. Future limits should be configurable, but no configuration system is implemented by this decision. | Approved | FR-REC-02, FR-REC-09, FR-REC-12 | BL-FR-05 |
 
 ## Decision status
 
-RQ-16 is resolved by DR-34 (owner decision). No open decision remains in this
-register as of 2026-12-28.
+RQ-16 is resolved by DR-34 (owner decision). RQ-09 and the reservation-limit
+policy are resolved by DR-41, which amends DR-28 as stated above. No open
+decision remains in this register as of 2026-12-31.
 
 ## Decision record workflow
 
@@ -106,3 +109,9 @@ and may override it; BL-DEC-34 records the owner decision and mentor
 notification follow-up. BL-FR-01 authorizes the FR
 approval and decision traceability updates; linked implementation items
 remain Not started unless otherwise stated.
+
+DR-41 was approved at the FoodLoop mentor meeting on 2026-12-31. Its source is
+the user-provided approved meeting outcome in this task. It clarifies the
+daily reservation count, its Europe/Istanbul calendar boundary, status
+independence, the same-listing active-reservation limit, and the stock-only
+portion bound. BL-FR-05 tracks implementation and acceptance evidence.
