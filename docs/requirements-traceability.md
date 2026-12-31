@@ -41,11 +41,13 @@ dispute-resolution behavior on `CANCELLED` listings.
 
 BL-TEST-03 local frontend validation on 2026-12-29: `npm test` passed 3 Node
 tests and 7 Vitest tests, with UI test type-checking; `npm run build` passed;
-`npm run lint` passed with 7 pre-existing warnings. The UI tests mock API
-responses and do not establish backend authorization or browser acceptance.
-The DR-38 database boundary remains unverified under BL-TEST-04.
-PR #11 head `5e14997` passed frontend and backend CI in Actions run
-`52546909291`; mentor notification for BL-TEST-03 is still pending.
+`npm run lint` passed with 7 pre-existing warnings. Hosted Actions run
+[52546909291](https://github.com/suedaculfa/FoodLoop/actions/runs/52546909291)
+passed the same frontend checks and 44 backend SQL Server tests. The UI tests
+mock API responses and run in jsdom; they are not real API/browser integration
+tests and do not establish backend authorization or browser acceptance. The
+DR-38 database boundary remains unverified under BL-TEST-04. Mentor
+notification for BL-TEST-03 is still pending.
 
 BL-FR-08 and BL-FR-06 Recipient validation on 2026-12-29, from `frontend`:
 `npm test` passed 3 Node tests and 18 Vitest tests; `npm run build` passed;
@@ -105,7 +107,7 @@ dispute behavior. Existing general dispute tests do not verify AS-13 or AS-14.
 |---|---|---|---|
 | FR-AUTH-01 to FR-AUTH-05 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/organizations/models.py` | T-AUTH-01 registration validation and atomic record creation | SQL Server-backed registration test exists |
 | FR-AUTH-06 to FR-AUTH-12 | `../backend/app/modules/auth/router.py`; `../backend/app/modules/auth/dependencies.py`; `../backend/app/core/security.py` | T-AUTH-02 login/cookie; T-AUTH-03 roles, active user, and organization approval | Login, cookie, incorrect-password, and unauthenticated-access tests exist; role and approval matrices remain absent |
-| FR-AUTH-13 to FR-AUTH-18 | `../frontend/src/App.tsx`; `../frontend/src/context/AuthContext.tsx`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/auth/router.py` | T-AUTH-04 role routing; T-AUTH-05 registration defaults and validation | Registration and login source coverage exists; frontend role-routing tests are absent |
+| FR-AUTH-13 to FR-AUTH-18 | `../frontend/src/App.tsx`; `../frontend/src/context/AuthContext.tsx`; `../backend/app/modules/auth/schemas.py`; `../backend/app/modules/auth/router.py` | T-AUTH-04 role routing; T-AUTH-05 registration defaults and validation | Vitest role-navigation tests cover Donor, Recipient, and Admin dashboards, navigation anchors, and unauthenticated redirect with a mocked API; registration defaults and validation tests remain absent |
 | FR-DON-01 to FR-DON-05 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-01 create/update/cancel ownership and state; T-DON-02 committed-stock edit boundaries | Active-reservation cancellation rejection and terminal-state status codes are verified against SQL Server |
 | FR-DON-06 to FR-DON-07 | `../backend/app/modules/listings/router.py`; `../backend/app/modules/listings/schemas.py` | T-DON-03 listing ownership, filters, and pagination | None found |
 | FR-DON-08 to FR-DON-11 | `../backend/app/modules/reservations/router.py`; `../frontend/src/pages/DonorDashboard.tsx`; `../frontend/src/components/Disputes.tsx` | T-DON-04 owning-Donor confirmation/completion; T-DON-05 approved dispute lifecycle; BL-CORE-03 | None found |
