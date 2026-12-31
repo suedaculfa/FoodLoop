@@ -28,7 +28,7 @@ requirements](./non-functional-requirements.md), and
 | [test_frontend_serving.py](../backend/tests/test_frontend_serving.py) | React static assets, SPA refresh, and unknown API 404 behavior | Browser interactions, navigation, forms, and API error UX |
 | [test_admin_seed.py](../backend/tests/test_admin_seed.py) | Required/minimum-length Admin secret, hashing, rotation, and no secret in seeder output | Deployment secret injection and full image/log inspection |
 | [test_reservation_lifecycle.py](../backend/tests/test_reservation_lifecycle.py) | Separate-session partial-allocation concurrency; cancellation, terminal-state, no-show, completion, dispute, suspension, and test-database safety behavior | Full role/organization matrix, rolling no-show policy boundaries, deployed scale-to-zero behavior |
-| [ui-tests](../frontend/ui-tests) | Mocked API tests for role navigation, Recipient filtering and pagination, reservation states, penalty status, and visible errors | Real API/browser integration, Donor and reservation pagination, and Admin user selection |
+| [ui-tests](../frontend/ui-tests) | Mocked API tests for role navigation, Recipient filtering and pagination, reservation states, penalty status, and visible errors; cookie-client credential setting | Real API/browser integration, Donor pagination, and Admin user selection |
 | [ci.yml](../.github/workflows/ci.yml) | SQL Server backend tests; frontend lint, tests, and production build | Docker build/publish, migration upgrade/recovery, and Azure deployment |
 
 PR #5's final head `62cefa5` recorded a full SQL Server backend run of
@@ -54,6 +54,15 @@ BL-FR-08 and BL-FR-06 Recipient validation on 2026-12-29, from `frontend`:
 `npm run lint` passed with 7 pre-existing warnings. The Recipient UI tests
 mock API responses and do not establish real API or browser acceptance.
 
+BL-FE-03, BL-FR-04, BL-FR-06, and Recipient reservations under BL-FR-08 on
+2026-12-29, from `frontend`: `npm test` passed 3 Node tests and 32 Vitest
+tests, `npm run build` passed, and `npm run lint` passed with the same 7
+warnings as the pre-change baseline. These UI tests mock API responses and
+do not establish full real API, browser, or backend business-rule acceptance.
+The user reported manual checks of reservation, partial reservation, status
+filtering, date retention, cancellation, and the mobile modal; the test
+environment was not independently verified.
+
 PR #12 review fixes for FR-REC-01, FR-REC-04, FR-REC-05, FR-REC-11 and
 FR-REC-13 (BL-FR-08 and BL-FR-06) on 2026-12-30, from `frontend`:
 `npm test` passed 3 Node tests and 22 Vitest tests; `npm run lint` passed
@@ -69,6 +78,20 @@ PR #12 follow-up for FR-REC-01, FR-REC-05, FR-REC-11 and FR-REC-13
 and invalidation, overlapping listing reads, reservation retry, and rejected
 reservation eligibility checks. Real API and browser acceptance remain
 outstanding.
+
+PR #13 integration preparation, with current main merged into the PR branch:
+`npm test` passed 3 Node tests and 46 Vitest tests across 3 files;
+`npm run lint` passed with 9 warnings; `npm run build` passed. The combined
+mocked Recipient suite retains reservation-detail caching and invalidation,
+in-flight request reuse, eligibility revalidation, retry, overlapping reads,
+and visible-detail retention across a late reservation-guard response alongside
+status filtering, pagination, reservation modal validation, date/DST handling,
+errors, accessibility, and category-band presentation.
+Lint reports 3 warnings in `RecipientDashboard.tsx`; the other 6 are in
+existing Donor, Admin, AuthContext, and Disputes files. This is local
+merge-preparation evidence, not a hosted CI result. Real API/browser acceptance,
+backend business-rule acceptance, mentor acceptance, DR-38 boundary coverage,
+and performance measurement remain pending.
 
 ## Functional requirement traceability
 
@@ -134,13 +157,31 @@ If listings change between page requests, results can be missed or repeated.
 This known limitation is accepted for the current task. Recipient continuation
 has mocked UI test coverage; real API and browser acceptance remain open.
 
+FR-REC-11 reservation continuation also uses offset pagination and has the
+same changing-data limitation. Mocked tests cover status filtering, successive
+pages, retry, and stale responses; real API and browser acceptance remain open.
+
+Backend follow-up BL-FR-02 must enforce the DR-24 cancellation cutoff,
+including the listing-deadline fallback and boundary tests. Backend follow-up
+BL-FR-03 must implement the DR-26 deadline guard, affected-Recipient
+notification, and penalty-free cancellation. Until those backend capabilities
+are available and verified, this frontend task does not hide cancellation or
+display a donor-time-change banner. BL-FR-05 repeat-attempt routing is also
+deferred pending mentor guidance on multiple active reservations.
+The existing listing-visibility check examines only the first 50 unfiltered
+reservations. An active reservation beyond that page may leave its listing
+visible; this check does not guarantee prevention of repeat attempts.
+
 For FR-REC-05 and FR-REC-11, PR #12 head `011dcf7` may issue one
 listing-detail request per distinct reservation listing during a cold initial
 load. The source-derived theoretical upper bound is 53 dashboard API requests
 for a single production-mode mount, excluding the session/profile request.
 Development React StrictMode may trigger additional mount effects and requests.
-Latency and database impact remain unmeasured. BL-PERF-03 tracks measurement
-and possible optimization. Human performance acceptance remains pending.
+This estimate predates the later reservation-detail caching and invalidation
+work; it is not an estimate for the integrated code. Current request counts,
+latency, and database impact remain unmeasured. BL-PERF-03 tracks measurement
+in an approved disposable environment. Human performance acceptance remains
+pending.
 
 The Recipient UI sends category and location parameters on each page. The API
 uses case-insensitive substring matching, rather than the previous UI's

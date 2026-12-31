@@ -9,7 +9,39 @@ import type {
 import { FOOD_TYPES } from "../utils/categories";
 import { formatEuropeanDateTime, localTimeZoneName } from "../utils/dateFormat";
 import { DisputeButton } from "../components/Disputes";
-import { Alert, Button, Card, EmptyState, Select, StatusBadge, TextField } from "../components/ui";
+import { Alert, Button, Card, EmptyState, Modal, Select, StatusBadge, TextField } from "../components/ui";
+
+type ReservationFilter = "ALL" | Reservation["status"];
+const reservationFilters: { value: ReservationFilter; label: string }[] = [
+  { value: "ALL", label: "All" },
+  { value: "RESERVED", label: "Active" },
+  { value: "COMPLETED", label: "Completed" },
+  { value: "CANCELLED", label: "Cancelled" },
+  { value: "NO_SHOW", label: "No-show" },
+];
+
+const categoryArtwork = new Map<string, { icon: string; color: string }>([
+  ["fast food", { icon: "lunch_dining", color: "#fef6d8" }],
+  ["traditional food", { icon: "dinner_dining", color: "#fce8e6" }],
+  ["seafood", { icon: "set_meal", color: "#e8f1fc" }],
+  ["grill", { icon: "outdoor_grill", color: "#fff0e5" }],
+  ["homemade food", { icon: "soup_kitchen", color: "#e6f4ea" }],
+  ["street food", { icon: "takeout_dining", color: "#fef6d8" }],
+  ["bakery & pastry", { icon: "bakery_dining", color: "#fff0e5" }],
+  ["dessert", { icon: "icecream", color: "#fce8e6" }],
+  ["meat", { icon: "kebab_dining", color: "#fce8e6" }],
+  ["bakery", { icon: "bakery_dining", color: "#fff0e5" }],
+  ["produce", { icon: "eco", color: "#e6f4ea" }],
+  ["non-perishable", { icon: "inventory_2", color: "#fef6d8" }],
+  ["dairy", { icon: "egg_alt", color: "#e8f1fc" }],
+  ["prepared meals", { icon: "dinner_dining", color: "#e6f4ea" }],
+]);
+const fallbackArtwork = { icon: "restaurant", color: "#ebefe5" };
+
+function artworkForCategory(category: string) {
+  const parts = category.split(" · ");
+  return categoryArtwork.get(parts[parts.length - 1].trim().toLowerCase()) ?? fallbackArtwork;
+}
 
 type PenaltyState =
   | { status: "loading" | "unverified" | "clear" }
@@ -19,12 +51,15 @@ function sanitizePortionInput(rawValue: string): string {
   return rawValue.replace(/^0+(?=\d)/, "");
 }
 
-function parsePortionCount(rawValue: string): number {
+function formatPickupLocation(location: string): string {
+  return location.replace(/^\s*\/\s*—\s*/, "");
+}
+
+function parsePortionCount(rawValue: string): number | null {
   const parsed = Number(rawValue);
-  if (!Number.isFinite(parsed) || parsed < 1) {
-    return 1;
-  }
-  return Math.floor(parsed);
+  return /^\d+$/.test(rawValue) && Number.isSafeInteger(parsed) && parsed > 0
+    ? parsed
+    : null;
 }
 
 function ReservationPortionBoxes({
@@ -77,39 +112,45 @@ function ReservationPortionBoxes({
   );
 }
 
-function buildTodayPickupIso(hhmm: string): string {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm.trim());
-  if (!match) {
-    throw new Error("Pickup time must be in 24-hour HH:mm format (e.g. 16:00)");
-  }
-  const now = new Date();
-  const target = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    Number(match[1]),
-    Number(match[2]),
-    0,
-    0
-  );
-  if (target.getTime() <= now.getTime()) {
-    target.setDate(target.getDate() + 1);
-  }
-  return target.toISOString();
+function localDateTimeValue(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const part = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${part(date.getMonth() + 1)}-${part(date.getDate())}T${part(date.getHours())}:${part(date.getMinutes())}`;
 }
 
-function isoToHhMm(iso?: string | null): string {
-  if (!iso) return "16:00";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "16:00";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(
-    d.getMinutes()
-  ).padStart(2, "0")}`;
+function localDateTimeOptions(value: string): Date[] {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return [];
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime()) || localDateTimeValue(date.toISOString()) !== value) return [];
+  const offsets = new Set<number>();
+  for (let hours = -48; hours <= 48; hours += 6) {
+    offsets.add(new Date(date.getTime() + hours * 3600000).getTimezoneOffset());
+  }
+  return [...offsets]
+    .map((offset) => new Date(date.getTime() + (offset - date.getTimezoneOffset()) * 60000))
+    .filter((option) => localDateTimeValue(option.toISOString()) === value)
+    .sort((a, b) => a.getTime() - b.getTime());
+}
+
+function offsetLabel(date: Date): string {
+  const minutes = -date.getTimezoneOffset();
+  const sign = minutes >= 0 ? "+" : "-";
+  const absolute = Math.abs(minutes);
+  return `UTC${sign}${String(Math.floor(absolute / 60)).padStart(2, "0")}:${String(absolute % 60).padStart(2, "0")}`;
 }
 
 export function RecipientDashboard() {
+  const [categoryFontLoaded, setCategoryFontLoaded] = useState(false);
   const [listings, setListings] = useState<FoodListing[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [reservationGuard, setReservationGuard] = useState<Reservation[]>([]);
+  const [reservationFilter, setReservationFilter] = useState<ReservationFilter>("ALL");
+  const [reservationPage, setReservationPage] = useState(1);
+  const [reservationHasMore, setReservationHasMore] = useState(false);
+  const [reservationsLoading, setReservationsLoading] = useState(true);
+  const [reservationsLoadingMore, setReservationsLoadingMore] = useState(false);
+  const [reservationReload, setReservationReload] = useState(0);
   const [reservationListings, setReservationListings] = useState<Map<number, FoodListing>>(new Map());
   const [foodTypeFilter, setFoodTypeFilter] = useState<string>("ALL");
   const [locationSearch, setLocationSearch] = useState<string>("");
@@ -119,6 +160,7 @@ export function RecipientDashboard() {
   const [reservationsAvailable, setReservationsAvailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reservationError, setReservationError] = useState<string | null>(null);
+  const [reservationGuardError, setReservationGuardError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -128,27 +170,55 @@ export function RecipientDashboard() {
   const [reservationRefresh, setReservationRefresh] = useState(0);
   const requestId = useRef(0);
   const penaltyRequestId = useRef(0);
+  const reservationRequestId = useRef(0);
   const pendingEligibilityRequests = useRef(0);
   const reservationListingsRef = useRef(new Map<number, FoodListing>());
+  const reservationGuardListingIds = useRef(new Set<number>());
+  const visibleReservationListingIds = useRef(new Set<number>());
   const listingDetailRequests = useRef(new Map<number, Promise<FoodListing>>());
   const errorRef = useRef<HTMLDivElement>(null);
   const listingsHeadingRef = useRef<HTMLHeadingElement>(null);
+  const reservationsHeadingRef = useRef<HTMLHeadingElement>(null);
   const penaltyAreaRef = useRef<HTMLElement>(null);
   const focusAfterLoad = useRef(false);
 
-  const [reserveFormListingId, setReserveFormListingId] = useState<
-    number | null
-  >(null);
+  useEffect(() => {
+    let active = true;
+    if (!document.fonts) {
+      console.warn("Material Symbols font loading is unavailable; category icons are hidden.");
+      return;
+    }
+    document.fonts.load('24px "Material Symbols Outlined"')
+      .then((fonts) => {
+        if (fonts.length === 0) {
+          console.warn("Material Symbols font was not found; category icons are hidden.");
+        } else if (active) {
+          setCategoryFontLoaded(true);
+        }
+      })
+      .catch((error: unknown) => {
+        console.warn("Material Symbols font could not load; category icons are hidden.", error);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const [reserveListing, setReserveListing] = useState<FoodListing | null>(null);
   const [reservePortionsInput, setReservePortionsInput] =
     useState<string>("1");
-  const [reserveTimeInput, setReserveTimeInput] = useState<string>("16:00");
+  const [reserveTimeInput, setReserveTimeInput] = useState("");
+  const [reserveTimeChoice, setReserveTimeChoice] = useState("");
+  const [reservePortionError, setReservePortionError] = useState<string | null>(null);
+  const [reserveTimeError, setReserveTimeError] = useState<string | null>(null);
+  const [reserveError, setReserveError] = useState<string | null>(null);
   const [reserving, setReserving] = useState(false);
 
   const [editingReservationId, setEditingReservationId] = useState<
     number | null
   >(null);
   const [editPortionsInput, setEditPortionsInput] = useState<string>("1");
-  const [editTimeInput, setEditTimeInput] = useState<string>("16:00");
+  const [editTimeInput, setEditTimeInput] = useState("");
+  const [editTimeChoice, setEditTimeChoice] = useState("");
+  const [originalEditTime, setOriginalEditTime] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
   const listingPath = useCallback((requestedPage: number) => {
@@ -174,6 +244,41 @@ export function RecipientDashboard() {
     pendingEligibilityRequests.current -= 1;
     if (pendingEligibilityRequests.current === 0) refreshPenalty();
   }, [refreshPenalty]);
+
+  const loadReservationListingDetails = useCallback((rows: Reservation[], isCurrent: () => boolean) => {
+    const ids = [...new Set(rows.map((item) => item.listing_id))];
+    ids.forEach((id) => {
+      if (reservationListingsRef.current.has(id)) return;
+      let request = listingDetailRequests.current.get(id);
+      if (!request) {
+        request = apiRequest<FoodListing>(`/api/v1/listings/${id}`);
+        listingDetailRequests.current.set(id, request);
+        request.finally(() => {
+          if (listingDetailRequests.current.get(id) === request) {
+            listingDetailRequests.current.delete(id);
+          }
+        }).catch(() => {});
+      }
+      request
+        .then((detail) => {
+          if (!isCurrent()) return;
+          reservationListingsRef.current = new Map(reservationListingsRef.current).set(id, detail);
+          setReservationListings(reservationListingsRef.current);
+        })
+        .catch(() => {});
+    });
+  }, []);
+
+  const reconcileReservationListingCache = useCallback((source: "guard" | "visible", rows: Reservation[]) => {
+    const ids = new Set(rows.map((item) => item.listing_id));
+    if (source === "guard") reservationGuardListingIds.current = ids;
+    else visibleReservationListingIds.current = ids;
+    const retainedIds = new Set([...reservationGuardListingIds.current, ...visibleReservationListingIds.current]);
+    reservationListingsRef.current = new Map(
+      [...reservationListingsRef.current].filter(([id]) => retainedIds.has(id))
+    );
+    setReservationListings(reservationListingsRef.current);
+  }, []);
 
   useEffect(() => {
     if (locationSearch === debouncedLocation) return;
@@ -216,54 +321,79 @@ export function RecipientDashboard() {
   }, [loadListings, dataRefresh]);
 
   useEffect(() => {
+    if (reservationFilter === "ALL") return;
     let active = true;
     beginEligibilityRequest();
     apiRequest<PaginatedResponse<Reservation>>("/api/v1/reservations/me?page=1&page_size=50")
       .then((result) => {
         if (!active) return;
-        setReservations(result.data);
-        setReservationError(null);
+        setReservationGuard(result.data);
+        setReservationGuardError(null);
         setReservationsAvailable(true);
         setLoadingReservations(false);
-        const ids = [...new Set(result.data.map((item) => item.listing_id))];
-        const currentIds = new Set(ids);
-        reservationListingsRef.current = new Map(
-          [...reservationListingsRef.current].filter(([id]) => currentIds.has(id))
-        );
-        setReservationListings(reservationListingsRef.current);
-        ids.forEach((id) => {
-          if (reservationListingsRef.current.has(id)) return;
-          let request = listingDetailRequests.current.get(id);
-          if (!request) {
-            request = apiRequest<FoodListing>(`/api/v1/listings/${id}`);
-            listingDetailRequests.current.set(id, request);
-            request.finally(() => {
-              if (listingDetailRequests.current.get(id) === request) {
-                listingDetailRequests.current.delete(id);
-              }
-            }).catch(() => {});
-          }
-          request
-            .then((detail) => {
-              if (!active) return;
-              reservationListingsRef.current = new Map(reservationListingsRef.current).set(id, detail);
-              setReservationListings(reservationListingsRef.current);
-            })
-            .catch(() => {});
-        });
+        reconcileReservationListingCache("guard", result.data);
+        loadReservationListingDetails(result.data, () => active);
       })
       .catch((err) => {
         if (!active) return;
-        setReservationError(err instanceof Error ? err.message : "Failed to load data");
+        setReservationGuardError(err instanceof Error ? err.message : "Failed to verify reservations");
         setReservationsAvailable(false);
-        setReservations([]);
-        reservationListingsRef.current = new Map();
-        setReservationListings(reservationListingsRef.current);
+        setReservationGuard([]);
+        reconcileReservationListingCache("guard", []);
         setLoadingReservations(false);
       })
       .finally(endEligibilityRequest);
     return () => { active = false; };
-  }, [dataRefresh, reservationRefresh, beginEligibilityRequest, endEligibilityRequest]);
+  }, [dataRefresh, reservationRefresh, reservationFilter, beginEligibilityRequest, endEligibilityRequest, loadReservationListingDetails, reconcileReservationListingCache]);
+
+  useEffect(() => {
+    let active = true;
+    const currentRequest = ++reservationRequestId.current;
+    const params = new URLSearchParams({
+      page: "1",
+      page_size: "50",
+      status: reservationFilter,
+    });
+    setReservationsLoading(true);
+    beginEligibilityRequest();
+    apiRequest<PaginatedResponse<Reservation>>(`/api/v1/reservations/me?${params}`)
+      .then((result) => {
+        if (!active || currentRequest !== reservationRequestId.current) return;
+        setReservations(result.data);
+        setReservationPage(result.page);
+        setReservationHasMore(result.page * result.page_size < result.total_records);
+        setReservationError(null);
+        reconcileReservationListingCache("visible", result.data);
+        if (reservationFilter === "ALL") {
+          setReservationGuard(result.data);
+          setReservationGuardError(null);
+          setReservationsAvailable(true);
+          setLoadingReservations(false);
+          reconcileReservationListingCache("guard", result.data);
+        }
+        loadReservationListingDetails(result.data, () => active && currentRequest === reservationRequestId.current);
+      })
+      .catch((err: unknown) => {
+        if (active && currentRequest === reservationRequestId.current) {
+          setReservationError(err instanceof Error ? err.message : "Failed to load reservations");
+          if (reservationFilter === "ALL") {
+            setReservationsAvailable(false);
+            setReservationGuard([]);
+            reconcileReservationListingCache("visible", []);
+            reconcileReservationListingCache("guard", []);
+            setLoadingReservations(false);
+          }
+        }
+      })
+      .finally(() => {
+        if (currentRequest === reservationRequestId.current) setReservationsLoading(false);
+        endEligibilityRequest();
+      });
+    return () => {
+      active = false;
+      reservationRequestId.current += 1;
+    };
+  }, [reservationFilter, dataRefresh, reservationReload, reservationRefresh, beginEligibilityRequest, endEligibilityRequest, loadReservationListingDetails, reconcileReservationListingCache]);
 
   useEffect(() => {
     const updated = new Map(reservationListingsRef.current);
@@ -302,12 +432,71 @@ export function RecipientDashboard() {
   }, [penaltyRefresh]);
 
   useEffect(() => {
-    if (error || reservationError) errorRef.current?.focus();
-  }, [error, reservationError]);
+    if (error || reservationError || reservationGuardError) errorRef.current?.focus();
+  }, [error, reservationError, reservationGuardError]);
 
   const refreshData = () => {
+    reservationRequestId.current += 1;
+    setReservationsLoading(true);
+    setReservationsLoadingMore(false);
+    setReservationError(null);
     setLoadingReservations(true);
+    setReservationGuardError(null);
     setDataRefresh((value) => value + 1);
+  };
+
+  const changeReservationFilter = (filter: ReservationFilter) => {
+    if (filter === reservationFilter) return;
+    reservationRequestId.current += 1;
+    setReservationFilter(filter);
+    setReservations([]);
+    reconcileReservationListingCache("visible", []);
+    setReservationPage(1);
+    setReservationHasMore(false);
+    setReservationsLoading(true);
+    setReservationsLoadingMore(false);
+    setReservationError(null);
+  };
+
+  const loadMoreReservations = async () => {
+    if (reservationsLoadingMore || !reservationHasMore) return;
+    const currentRequest = reservationRequestId.current;
+    const params = new URLSearchParams({
+      page: String(reservationPage + 1),
+      page_size: "50",
+      status: reservationFilter,
+    });
+    setReservationsLoadingMore(true);
+    setReservationError(null);
+    beginEligibilityRequest();
+    try {
+      const result = await apiRequest<PaginatedResponse<Reservation>>(`/api/v1/reservations/me?${params}`);
+      if (currentRequest !== reservationRequestId.current) return;
+      setReservations((existing) => [...existing, ...result.data]);
+      reconcileReservationListingCache("visible", [...reservations, ...result.data]);
+      setReservationPage(result.page);
+      const more = result.page * result.page_size < result.total_records;
+      setReservationHasMore(more);
+      loadReservationListingDetails(result.data, () => currentRequest === reservationRequestId.current);
+      if (!more) reservationsHeadingRef.current?.focus();
+    } catch (err) {
+      if (currentRequest === reservationRequestId.current) {
+        setReservationError(err instanceof Error ? err.message : "Failed to load more reservations");
+      }
+    } finally {
+      if (currentRequest === reservationRequestId.current) setReservationsLoadingMore(false);
+      endEligibilityRequest();
+    }
+  };
+
+  const retryReservations = () => {
+    reservationRequestId.current += 1;
+    setReservationsLoading(true);
+    setReservationError(null);
+    setReservationGuardError(null);
+    setLoadingReservations(true);
+    setReservationReload((value) => value + 1);
+    setReservationRefresh((value) => value + 1);
   };
 
   const loadMore = async () => {
@@ -343,45 +532,73 @@ export function RecipientDashboard() {
 
   const activeReservedListingIds = useMemo(() => {
     const ids = new Set<number>();
-    for (const r of reservations) {
+    for (const r of reservationGuard) {
       if (r.status === "RESERVED") {
         ids.add(r.listing_id);
       }
     }
     return ids;
-  }, [reservations]);
+  }, [reservationGuard]);
 
   const openReserveBox = (item: FoodListing) => {
     if (penalty.status !== "clear") return;
-    setReserveFormListingId(item.listing_id);
+    setReserveListing(item);
     setReservePortionsInput("1");
-    setReserveTimeInput("16:00");
+    setReserveTimeInput("");
+    setReserveTimeChoice("");
+    setReservePortionError(null);
+    setReserveTimeError(null);
+    setReserveError(null);
   };
 
-  const handleReserve = async (listingId: number) => {
-    if (penalty.status !== "clear") return;
-    setError(null);
+  const handleReserve = async () => {
+    if (penalty.status !== "clear" || !reserveListing) return;
+    const portions = parsePortionCount(reservePortionsInput);
+    const options = localDateTimeOptions(reserveTimeInput);
+    const pickup = options.length === 1 ? options[0] : options.find((option) => option.toISOString() === reserveTimeChoice);
+    const deadline = new Date(reserveListing.pickup_deadline);
+    const portionError = portions === null
+      ? "Enter a positive whole number of portions."
+      : portions > reserveListing.available_portions
+        ? `Only ${reserveListing.available_portions} portion(s) left.`
+        : null;
+    let timeError: string | null = null;
+    if (options.length > 1 && !pickup) timeError = "Choose which occurrence of this local time to use.";
+    else if (!pickup) timeError = "Enter a valid pickup date and time.";
+    else if (pickup.getTime() <= Date.now()) timeError = "Pickup time must be in the future.";
+    else if (Number.isNaN(deadline.getTime())) timeError = "The listing deadline is invalid.";
+    else if (pickup.getTime() > deadline.getTime()) timeError = "Pickup time cannot be after the listing deadline.";
+    setReservePortionError(portionError);
+    setReserveTimeError(timeError);
+    setReserveError(null);
+    if (portionError || timeError || portions === null || !pickup) return;
     setReserving(true);
     try {
-      const portions = parsePortionCount(reservePortionsInput);
-      const scheduledIso = buildTodayPickupIso(reserveTimeInput);
       beginEligibilityRequest();
       try {
         await apiRequest("/api/v1/reservations", {
           method: "POST",
           body: JSON.stringify({
-            listing_id: listingId,
+            listing_id: reserveListing.listing_id,
             reserved_portions: portions,
-            scheduled_pickup_at: scheduledIso,
+            scheduled_pickup_at: pickup.toISOString(),
           }),
         });
       } finally {
         endEligibilityRequest();
       }
-      setReserveFormListingId(null);
+      setReserveListing(null);
       refreshData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to reserve");
+      const message = err instanceof Error ? err.message : "Failed to reserve";
+      if (message === "Scheduled pickup time must be in the future" ||
+          message === "Scheduled pickup time cannot be later than the listing pickup deadline") {
+        setReserveTimeError(message);
+      } else if (message.startsWith("Only ") && message.endsWith(" portion(s) remaining in stock")) {
+        setReservePortionError(message);
+      } else {
+        setReserveError(message);
+      }
     } finally {
       setReserving(false);
     }
@@ -390,7 +607,10 @@ export function RecipientDashboard() {
   const startEditingReservation = (resItem: Reservation) => {
     setEditingReservationId(resItem.reservation_id);
     setEditPortionsInput(String(resItem.reserved_portions));
-    setEditTimeInput(isoToHhMm(resItem.scheduled_pickup_at));
+    const value = resItem.scheduled_pickup_at ? localDateTimeValue(resItem.scheduled_pickup_at) : "";
+    setEditTimeInput(value);
+    setEditTimeChoice("");
+    setOriginalEditTime(value);
   };
 
   const handleSaveReservationEdit = async (reservationId: number) => {
@@ -398,14 +618,19 @@ export function RecipientDashboard() {
     setSavingEdit(true);
     try {
       const portions = parsePortionCount(editPortionsInput);
-      const scheduledIso = buildTodayPickupIso(editTimeInput);
+      if (portions === null) throw new Error("Enter a positive whole number of portions.");
+      const changedTime = editTimeInput !== originalEditTime || editTimeChoice !== "";
+      const options = changedTime ? localDateTimeOptions(editTimeInput) : [];
+      const pickup = options.length === 1 ? options[0] : options.find((option) => option.toISOString() === editTimeChoice);
+      if (changedTime && options.length > 1 && !pickup) throw new Error("Choose which occurrence of this local time to use.");
+      if (changedTime && !pickup) throw new Error("Enter a valid pickup date and time.");
       beginEligibilityRequest();
       try {
         await apiRequest(`/api/v1/reservations/${reservationId}`, {
           method: "PATCH",
           body: JSON.stringify({
             reserved_portions: portions,
-            scheduled_pickup_at: scheduledIso,
+            ...(pickup ? { scheduled_pickup_at: pickup.toISOString() } : {}),
           }),
         });
       } finally {
@@ -449,18 +674,18 @@ export function RecipientDashboard() {
     });
   }, [listings, activeReservedListingIds]);
 
+  const currentPortions = parsePortionCount(reservePortionsInput);
+  const reserveTimeOptions = localDateTimeOptions(reserveTimeInput);
+  const editTimeOptions = localDateTimeOptions(editTimeInput);
+
   return (
     <div className="container">
       <h2 style={{ marginTop: 0 }}>Recipient Dashboard</h2>
-      {(reservationError || error) && (
+      {(error || (reservationGuardError && !reservationError)) && (
         <div ref={errorRef} tabIndex={-1}>
           <Alert variant="error">
-            {reservationError || error}
-            {reservationError && <>{" "}<Button variant="secondary" onClick={() => {
-              setLoadingReservations(true);
-              setReservationError(null);
-              setReservationRefresh((value) => value + 1);
-            }}>Retry reservations</Button></>}
+            {error || reservationGuardError}
+            {reservationGuardError && <>{" "}<Button variant="secondary" onClick={retryReservations}>Retry reservations</Button></>}
           </Alert>
         </div>
       )}
@@ -533,11 +758,28 @@ export function RecipientDashboard() {
         />
       ) : (
         <div className="grid">
-          {visibleListings.map((item) => {
-            const isFormOpen = reserveFormListingId === item.listing_id;
-
-            return (
+          {visibleListings.map((item) => (
               <Card key={item.listing_id}>
+                <div
+                  aria-hidden="true"
+                  data-testid="category-artwork"
+                  style={{
+                    aspectRatio: "16 / 5",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: artworkForCategory(item.food_category).color,
+                    borderRadius: "var(--radius-md)",
+                    color: "var(--color-primary)",
+                    marginBottom: 16,
+                  }}
+                >
+                  {categoryFontLoaded && (
+                    <span className="material-symbols-outlined" style={{ fontSize: 48 }}>
+                      {artworkForCategory(item.food_category).icon}
+                    </span>
+                  )}
+                </div>
                 <div
                   style={{
                     display: "flex",
@@ -553,9 +795,11 @@ export function RecipientDashboard() {
                 </div>
 
                 <h4 style={{ margin: "4px 0 8px" }}>{item.title}</h4>
-                <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
-                  {item.description}
-                </p>
+                {item.description?.trim() && (
+                  <p style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                    {item.description}
+                  </p>
+                )}
 
                 <PortionStockBar
                   total={item.portion_count}
@@ -567,7 +811,7 @@ export function RecipientDashboard() {
 
                 <div style={{ fontSize: "0.85rem", marginTop: 12 }}>
                   <div>
-                    <strong>Location:</strong> {item.pickup_location}
+                    <strong>Location:</strong> {formatPickupLocation(item.pickup_location)}
                   </div>
                   <div>
                     <strong>Deadline:</strong>{" "}
@@ -575,81 +819,15 @@ export function RecipientDashboard() {
                   </div>
                 </div>
 
-                {isFormOpen ? (
-                  <div
-                    style={{
-                      marginTop: 12,
-                      padding: 10,
-                      borderRadius: 8,
-                      background: "#f8fafc",
-                      border: "1px solid var(--border)",
-                    }}
-                  >
-                    <div className="field">
-                      <label htmlFor={`reserve-portions-${item.listing_id}`}>Portions (max {item.available_portions})</label>
-                      <input
-                        id={`reserve-portions-${item.listing_id}`}
-                        aria-invalid={Number(reservePortionsInput) > item.available_portions}
-                        aria-describedby={Number(reservePortionsInput) > item.available_portions ? `reserve-error-${item.listing_id}` : undefined}
-                        type="number"
-                        min={1}
-                        max={item.available_portions}
-                        value={reservePortionsInput}
-                        onChange={(e) =>
-                          setReservePortionsInput(
-                            sanitizePortionInput(e.target.value)
-                          )
-                        }
-                      />
-                      {Number(reservePortionsInput) > item.available_portions && (
-                        <div id={`reserve-error-${item.listing_id}`} className="alert-error" role="alert">
-                          Only {item.available_portions} portion(s) left.
-                        </div>
-                      )}
-                    </div>
-                    <div className="field">
-                      <label htmlFor={`reserve-time-${item.listing_id}`}>Pickup Time (24h HH:mm), {localTimeZoneName()}</label>
-                      <input
-                        id={`reserve-time-${item.listing_id}`}
-                        type="text"
-                        value={reserveTimeInput}
-                        onChange={(e) => setReserveTimeInput(e.target.value)}
-                        placeholder="16:00"
-                      />
-                    </div>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button
-                        type="button"
-                        className="btn"
-                        disabled={reserving || penalty.status !== "clear"}
-                        onClick={() => handleReserve(item.listing_id)}
-                      >
-                        {reserving ? "Reserving..." : "Confirm Reserve"}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        disabled={
-                          reserving || Number(reservePortionsInput) > item.available_portions
-                        }
-                        onClick={() => setReserveFormListingId(null)}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <Button
-                    style={{ marginTop: 14 }}
-                    disabled={penalty.status !== "clear"}
-                    onClick={() => openReserveBox(item)}
-                  >
-                    Reserve Portions
-                  </Button>
-                )}
+                <Button
+                  style={{ marginTop: 14 }}
+                  disabled={penalty.status !== "clear"}
+                  onClick={() => openReserveBox(item)}
+                >
+                  Reserve Portions
+                </Button>
               </Card>
-            );
-          })}
+          ))}
         </div>
       )}
       {!loading && !loadingReservations && reservationsAvailable && locationSearch === debouncedLocation && hasMore && (
@@ -662,9 +840,115 @@ export function RecipientDashboard() {
         </div>
       )}
 
-      <h3 id="my-reservations" style={{ marginTop: 28 }}>My Reservations</h3>
-      {reservations.length === 0 ? (
-        <EmptyState title="You have no reservations yet." />
+      <Modal
+        open={reserveListing !== null}
+        onOpenChange={(open) => { if (!open && !reserving) setReserveListing(null); }}
+        title="Make a Reservation"
+      >
+        {reserveListing && (
+          <div className="grid gap-4">
+            {reserveError && <Alert variant="error">{reserveError}</Alert>}
+            {penalty.status !== "clear" && (
+              <Alert variant="warning">
+                Reservation status is not currently clear. Reservations are unavailable.
+                {penalty.status === "unverified" && (
+                  <Button variant="secondary" onClick={refreshPenalty}>Try again</Button>
+                )}
+              </Alert>
+            )}
+            <Card title={reserveListing.title} description={reserveListing.food_category}>
+              <p>{formatPickupLocation(reserveListing.pickup_location)}</p>
+              <p>Deadline: {formatEuropeanDateTime(reserveListing.pickup_deadline)}</p>
+              <p>{reserveListing.available_portions} of {reserveListing.portion_count} portions available</p>
+            </Card>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="flex items-end gap-2">
+                <Button
+                  variant="secondary"
+                  aria-label="Decrease portions"
+                  disabled={currentPortions === null || currentPortions <= 1}
+                  onClick={() => {
+                    if (currentPortions !== null) setReservePortionsInput(String(currentPortions - 1));
+                    setReservePortionError(null);
+                  }}
+                >−</Button>
+                <TextField
+                  label={`Portions (max ${reserveListing.available_portions})`}
+                  type="number"
+                  min={1}
+                  max={reserveListing.available_portions}
+                  value={reservePortionsInput}
+                  error={reservePortionError}
+                  onChange={(e) => {
+                    setReservePortionsInput(sanitizePortionInput(e.target.value));
+                    setReservePortionError(null);
+                  }}
+                />
+                <Button
+                  variant="secondary"
+                  aria-label="Increase portions"
+                  disabled={currentPortions === null || currentPortions >= reserveListing.available_portions}
+                  onClick={() => {
+                    if (currentPortions !== null) setReservePortionsInput(String(currentPortions + 1));
+                    setReservePortionError(null);
+                  }}
+                >+</Button>
+              </div>
+              <TextField
+                label={`Pickup date and time (${localTimeZoneName()})`}
+                type="datetime-local"
+                value={reserveTimeInput}
+                error={reserveTimeError}
+                onChange={(e) => {
+                  setReserveTimeInput(e.target.value);
+                  setReserveTimeChoice("");
+                  setReserveTimeError(null);
+                }}
+              />
+              {reserveTimeOptions.length > 1 && (
+                <Select label="Pickup time occurrence" value={reserveTimeChoice} onChange={(e) => {
+                  setReserveTimeChoice(e.target.value);
+                  setReserveTimeError(null);
+                }}>
+                  <option value="">{editTimeInput === originalEditTime ? "Keep original time" : "Choose an occurrence"}</option>
+                  {reserveTimeOptions.map((option) => <option key={option.toISOString()} value={option.toISOString()}>{offsetLabel(option)}</option>)}
+                </Select>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" disabled={reserving} onClick={() => setReserveListing(null)}>Cancel</Button>
+              <Button disabled={reserving || penalty.status !== "clear"} onClick={handleReserve}>
+                {reserving ? "Reserving..." : "Confirm Reserve"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <section aria-labelledby="my-reservations">
+      <h3 id="my-reservations" ref={reservationsHeadingRef} tabIndex={-1} style={{ marginTop: 28 }}>My Reservations</h3>
+      <Select
+        label="Reservation status"
+        value={reservationFilter}
+        onChange={(event) => {
+          const selected = reservationFilters.find((filter) => filter.value === event.target.value);
+          if (selected) changeReservationFilter(selected.value);
+        }}
+      >
+        {reservationFilters.map((filter) => (
+          <option key={filter.value} value={filter.value}>{filter.label}</option>
+        ))}
+      </Select>
+      {reservationError && (
+        <Alert variant="error">
+          {reservationError}
+          <Button variant="secondary" onClick={retryReservations}>Retry reservations</Button>
+        </Alert>
+      )}
+      {reservationsLoading ? (
+        <p role="status">Loading reservations...</p>
+      ) : reservations.length === 0 && !reservationError ? (
+        <EmptyState title={reservationFilter === "ALL" ? "You have no reservations yet." : "No reservations match this status."} />
       ) : (
         <div className="grid">
           {reservations.map((r) => {
@@ -705,14 +989,23 @@ export function RecipientDashboard() {
                       />
                     </div>
                     <div className="field">
-                      <label htmlFor={`edit-time-${r.reservation_id}`}>Pickup Time (24h HH:mm), {localTimeZoneName()}</label>
+                      <label htmlFor={`edit-time-${r.reservation_id}`}>Pickup date and time ({localTimeZoneName()})</label>
                       <input
                         id={`edit-time-${r.reservation_id}`}
-                        type="text"
+                        type="datetime-local"
                         value={editTimeInput}
-                        onChange={(e) => setEditTimeInput(e.target.value)}
+                        onChange={(e) => {
+                          setEditTimeInput(e.target.value);
+                          setEditTimeChoice("");
+                        }}
                       />
                     </div>
+                    {editTimeOptions.length > 1 && (
+                      <Select label="Pickup time occurrence" value={editTimeChoice} onChange={(e) => setEditTimeChoice(e.target.value)}>
+                        <option value="">Choose an occurrence</option>
+                        {editTimeOptions.map((option) => <option key={option.toISOString()} value={option.toISOString()}>{offsetLabel(option)}</option>)}
+                      </Select>
+                    )}
                     <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
                       <button
                         type="button"
@@ -791,6 +1084,19 @@ export function RecipientDashboard() {
           })}
         </div>
       )}
+      {!reservationsLoading && reservationHasMore && (
+        <div className="mt-6 text-center">
+          <Button
+            variant="secondary"
+            aria-label="Load more reservations"
+            disabled={reservationsLoadingMore}
+            onClick={loadMoreReservations}
+          >
+            {reservationsLoadingMore ? "Loading more..." : "Load more"}
+          </Button>
+        </div>
+      )}
+      </section>
     </div>
   );
 }
